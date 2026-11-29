@@ -2,6 +2,7 @@ package xyz.doikki.videoplayer.mdk;
 
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
+import android.util.Log;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 
@@ -18,6 +19,8 @@ import xyz.doikki.videoplayer.util.PlayerUtils;
  */
 public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListener {
 
+    private static final String TAG = "MDK-PLAYER";
+
     protected MDKPlayer mMediaPlayer;
     private int mBufferedPercent;
     private String mUrl;
@@ -28,9 +31,24 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
 
     @Override
     public void initPlayer() {
+        try {
+            createPlayer();
+            Log.i(TAG, "initPlayer");
+        } catch (Throwable e) {
+            // 内核初始化异常(UnsatisfiedLinkError 等)转播放错误,避免闪退整个应用
+            Log.e(TAG, "initPlayer failed", e);
+            if (mPlayerEventListener != null) mPlayerEventListener.onError();
+        }
+    }
+
+    private void createPlayer() {
         mMediaPlayer = new MDKPlayer();
         mMediaPlayer.setOnEventListener(this);
         setOptions();
+    }
+
+    /** 事件日志钩子,子类可覆写输出到应用诊断日志 */
+    protected void onMDKEvent(int what, int arg1, int arg2) {
     }
 
     @Override
@@ -66,27 +84,44 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
     @Override
     public void prepareAsync() {
         if (mMediaPlayer == null || mUrl == null) {
-            mPlayerEventListener.onError();
+            if (mPlayerEventListener != null) mPlayerEventListener.onError();
             return;
         }
         try {
-            // 与官方示例一致:先停止旧媒体,再设置新地址并开始播放
-            mMediaPlayer.setState(0);
+            // setMedia 会自行停掉上一个媒体(mdk changelog);
+            // 不能先 setState(0) 再 setState(1):mdk 的停止是异步的,紧跟的播放
+            // 会被吞掉(官方文档:final state is Stopped),表现为永不播放也不报错
             mMediaPlayer.setMedia(mUrl);
             mMediaPlayer.setState(1);
         } catch (Throwable e) {
-            mPlayerEventListener.onError();
+            Log.e(TAG, "prepare failed", e);
+            if (mPlayerEventListener != null) mPlayerEventListener.onError();
         }
     }
 
     @Override
     public void reset() {
-        if (mMediaPlayer != null) {
-            mMediaPlayer.setState(0);
-            // 与 IjkPlayer.reset 一致:reset 后重新应用选项
-            setOptions();
+        // 销毁并重建内核实例:复用实例的停止→播放存在异步竞态,
+        // 重建后每次 prepare 都从全新内核开始,与官方示例一致
+        destroyPlayer();
+        try {
+            createPlayer();
+        } catch (Throwable e) {
+            Log.e(TAG, "reset failed", e);
+            if (mPlayerEventListener != null) mPlayerEventListener.onError();
         }
         mBufferedPercent = 0;
+    }
+
+    private void destroyPlayer() {
+        final MDKPlayer player = mMediaPlayer;
+        mMediaPlayer = null;
+        if (player == null) return;
+        try {
+            player.destroy();
+        } catch (Throwable e) {
+            Log.e(TAG, "destroy failed", e);
+        }
     }
 
     @Override
@@ -110,7 +145,7 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
                 try {
                     player.destroy();
                 } catch (Throwable e) {
-                    e.printStackTrace();
+                    Log.e(TAG, "release failed", e);
                 }
             }
         }.start();
@@ -170,6 +205,7 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
 
     @Override
     public void onEvent(int what, int arg1, int arg2) {
+        onMDKEvent(what, arg1, arg2);
         if (mPlayerEventListener == null || mMediaPlayer == null) return;
         switch (what) {
             case MDKPlayer.MEDIA_PREPARED:

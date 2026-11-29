@@ -88,12 +88,13 @@ void JNI_OnUnload(JavaVM* vm, void* reserved)
 
 struct PlayerRef {
     ~PlayerRef() {
-        delete player;
+        // player 由 shared_ptr 持有:回调线程持锁期间析构会等待回调返回,
+        // 回调里通过 weak_ptr::lock() 拿实例,避免官方 FIXME 的悬空指针崩溃
         if (surface)
             jmi::getEnv()->DeleteGlobalRef(surface);
     }
 
-    Player* player = new Player();
+    std::shared_ptr<Player> player = std::make_shared<Player>();
     std::shared_ptr<jobject> spobj;
     jobject surface = nullptr; // GlobalRef
     int width = 0;
@@ -104,7 +105,7 @@ struct PlayerRef {
 
 Player* get(jlong obj_ptr) {
     auto r = reinterpret_cast<PlayerRef*>(obj_ptr);
-    return r->player;
+    return r->player.get();
 }
 
 static void ApplySurface(PlayerRef* r, bool destroySurface = false)
@@ -149,18 +150,25 @@ MDK_JNI(jlong, MDKPlayer_nativeCreate)
         delete p;
     });
     auto p = pr->player;
+    std::weak_ptr<Player> wp = pr->player; // 回调只持弱引用,不阻止内核析构
     std::weak_ptr<jobject> w = pr->spobj;
     p->setTimeout(20000, [w](int64_t t){
         PostEvent(w, MEDIA_ERROR, MEDIA_ERROR_TIMED_OUT);
         return true;
     });
-    p->onStateChanged([=](PlaybackState s){
+    p->onStateChanged([w, wp](PlaybackState s){
         if (s == State::Stopped) {
-            if (test_flag(p->mediaStatus() & MediaStatus::End)) // FIXME: invalid ptr p? called after nativeDestroy
+            auto player = wp.lock(); // 原版直接读裸指针,析构后回调会崩溃(上游 FIXME)
+            if (!player)
+                return;
+            if (test_flag(player->mediaStatus() & MediaStatus::End))
                 PostEvent(w, MEDIA_PLAYBACK_COMPLETE);
         }
     });
-    p->onMediaStatus([=](MediaStatus oldVal, MediaStatus newVal){
+    p->onMediaStatus([w, wp](MediaStatus oldVal, MediaStatus newVal){
+        auto player = wp.lock();
+        if (!player)
+            return false;
         if (flags_added(oldVal, newVal, MediaStatus::Buffering))
             PostEvent(w, MEDIA_INFO, MEDIA_INFO_BUFFERING_START);
         if (flags_removed(oldVal, newVal, MediaStatus::Buffering))

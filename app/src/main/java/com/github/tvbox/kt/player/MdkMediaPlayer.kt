@@ -17,16 +17,21 @@ import java.util.LinkedHashMap
  */
 class MdkMediaPlayer(context: Context) : MdkPlayer(context) {
 
+    override fun initPlayer() {
+        LOG.i("echo-mdk-initPlayer")
+        super.initPlayer()
+    }
+
     override fun setOptions() {
         super.setOptions()
         if (Hawk.get(HawkConfig.PLAYER_IS_LIVE, false)) {
-            LOG.i("echo-type-直播")
+            LOG.i("echo-mdk-type-直播")
             // mdk 直播低延迟参数(官方 wiki 推荐)
             mMediaPlayer.setProperty("avformat.fflags", "+nobuffer")
             mMediaPlayer.setProperty("avformat.analyzeduration", "10000")
             mMediaPlayer.setProperty("avformat.probesize", "1000")
         } else {
-            LOG.i("echo-type-点播")
+            LOG.i("echo-mdk-type-点播")
         }
     }
 
@@ -57,7 +62,22 @@ class MdkMediaPlayer(context: Context) : MdkPlayer(context) {
             e.printStackTrace()
         }
         setDataSourceHeader(headers)
+        LOG.i("echo-mdk-setDataSource path_len=${path?.length ?: 0} headers=${headers?.size ?: 0}")
         super.setDataSource(path, null)
+    }
+
+    override fun prepareAsync() {
+        LOG.i("echo-mdk-prepare")
+        super.prepareAsync()
+    }
+
+    override fun onMDKEvent(what: Int, arg1: Int, arg2: Int) {
+        LOG.i("echo-mdk-event what=$what arg1=$arg1 arg2=$arg2")
+    }
+
+    override fun release() {
+        LOG.i("echo-mdk-release")
+        super.release()
     }
 
     /** 解析 URL 类型 */
