@@ -25,6 +25,8 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
     private int mBufferedPercent;
     private String mUrl;
     private float mSpeed = 1.0f;
+    private int mLastReportedWidth;
+    private int mLastReportedHeight;
 
     public MdkPlayer(Context context) {
     }
@@ -44,6 +46,8 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
     private void createPlayer() {
         mMediaPlayer = new MDKPlayer();
         mMediaPlayer.setOnEventListener(this);
+        mLastReportedWidth = 0;
+        mLastReportedHeight = 0;
         setOptions();
     }
 
@@ -143,7 +147,22 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
 
     @Override
     public long getCurrentPosition() {
+        // VideoView 进度计时约 500ms 轮询一次,顺带上报视频尺寸:
+        // HLS 等流在 prepared 时 mediaInfo 可能还没有宽高,解码后才可用
+        checkVideoSize();
         return mMediaPlayer != null ? mMediaPlayer.position() : 0;
+    }
+
+    private void checkVideoSize() {
+        if (mMediaPlayer == null) return;
+        int[] size = mMediaPlayer.videoSize();
+        if (size == null || size.length != 2 || size[0] <= 0 || size[1] <= 0) return;
+        if (size[0] == mLastReportedWidth && size[1] == mLastReportedHeight) return;
+        mLastReportedWidth = size[0];
+        mLastReportedHeight = size[1];
+        if (mPlayerEventListener != null) {
+            mPlayerEventListener.onVideoSizeChanged(size[0], size[1]);
+        }
     }
 
     @Override
@@ -204,10 +223,7 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
                     mMediaPlayer.seek((int) PlayerUtils.safeTimeMs(startPosition));
                 }
                 markStartPositionApplied();
-                int[] size = mMediaPlayer.videoSize();
-                if (size != null && size.length == 2 && size[0] > 0 && size[1] > 0) {
-                    mPlayerEventListener.onVideoSizeChanged(size[0], size[1]);
-                }
+                checkVideoSize();
                 mPlayerEventListener.onPrepared();
                 break;
             case MDKPlayer.MEDIA_PLAYBACK_COMPLETE:

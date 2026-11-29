@@ -43,6 +43,15 @@ public class TextureRenderView extends TextureView implements IRenderView, Textu
     public void setVideoSize(int videoWidth, int videoHeight) {
         if (videoWidth > 0 && videoHeight > 0) {
             mMeasureHelper.setVideoSize(videoWidth, videoHeight);
+            // 上游 dkplayer 行为:缓冲区同步为视频尺寸。TextureView 不会自动
+            // 重设 SurfaceTexture 缓冲,mdk 等按窗口尺寸定视口的内核会一直
+            // 渲染在初始小块区域内(全屏后画面很小);重设后让内核重查窗口
+            if (mSurfaceTexture != null) {
+                mSurfaceTexture.setDefaultBufferSize(videoWidth, videoHeight);
+                if (mMediaPlayer != null && mSurface != null) {
+                    mMediaPlayer.setSurface(mSurface);
+                }
+            }
             requestLayout();
         }
     }

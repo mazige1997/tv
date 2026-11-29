@@ -89,7 +89,7 @@ public class MDKPlayer implements SurfaceHolder.Callback {
     }
 
     public void setSurface(Surface surface) {
-        setSurface(surface, 0, 0);
+        setSurface(surface, -1, -1); // 官方语义:-1 表示尺寸未知,由内核查询窗口
     }
 
     public void destroy() {
