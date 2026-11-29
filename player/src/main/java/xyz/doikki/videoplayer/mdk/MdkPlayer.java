@@ -136,19 +136,9 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
 
     @Override
     public void release() {
-        final MDKPlayer player = mMediaPlayer;
-        mMediaPlayer = null;
-        if (player == null) return;
-        new Thread() {
-            @Override
-            public void run() {
-                try {
-                    player.destroy();
-                } catch (Throwable e) {
-                    Log.e(TAG, "release failed", e);
-                }
-            }
-        }.start();
+        // 同步销毁:release 之后渲染视图的 Surface 可能马上释放,
+        // 异步销毁会让 mdk 渲染线程读到已失效的 ANativeWindow(快速切集时崩溃)
+        destroyPlayer();
     }
 
     @Override

@@ -12,11 +12,13 @@ import android.view.SurfaceView;
  * 与自编译的 libmdk-jni 配套。在官方基础上扩展:事件监听、TextureView Surface、音量与视频尺寸。
  */
 public class MDKPlayer implements SurfaceHolder.Callback {
+    // 事件码与 MDKPlayerJNI.cpp 的枚举一一对应(-1,0,1,2,3),
+    // 不是 android.media.MediaPlayer 的码值,勿凭经验推断
     public static final int MEDIA_ERROR = -1;
-    public static final int MEDIA_INFO = 2;
-    public static final int MEDIA_PLAYBACK_COMPLETE = 3;
-    public static final int MEDIA_PREPARED = 4;
-    public static final int MEDIA_BUFFERING_UPDATE = 5;
+    public static final int MEDIA_INFO = 0;
+    public static final int MEDIA_PREPARED = 1;
+    public static final int MEDIA_PLAYBACK_COMPLETE = 2;
+    public static final int MEDIA_BUFFERING_UPDATE = 3;
 
     public interface OnEventListener {
         void onEvent(int what, int arg1, int arg2);
