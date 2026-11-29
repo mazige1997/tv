@@ -871,7 +871,7 @@ class LivePlayActivity : BaseActivity() {
         if (address == null) {
             return false
         }
-        var lowerAddress = address.toLowerCase(Locale.ROOT)
+        var lowerAddress = address.lowercase()
         val queryIndex = lowerAddress.indexOf("?")
         if (queryIndex >= 0) {
             lowerAddress = lowerAddress.substring(0, queryIndex)
@@ -989,10 +989,10 @@ class LivePlayActivity : BaseActivity() {
         val compactName = trimName.replace("-", "").replace(" ", "")
         val cctvMatcher = Pattern.compile("(?i)^(CCTV\\d+(?:\\+|K)?)(?:[\\u4e00-\\u9fa5].*|$)").matcher(compactName)
         if (cctvMatcher.matches()) {
-            return cctvMatcher.group(1)!!.toUpperCase(Locale.ROOT)
+            return cctvMatcher.group(1)!!.uppercase()
         }
-        if (compactName.toUpperCase(Locale.ROOT).startsWith("CCTV")) {
-            return compactName.toUpperCase(Locale.ROOT)
+        if (compactName.uppercase().startsWith("CCTV")) {
+            return compactName.uppercase()
         }
         return trimName
     }
@@ -2825,7 +2825,7 @@ class LivePlayActivity : BaseActivity() {
 
     private fun isValidLiveProxyUrl(url: String?): Boolean {
         if (TextUtils.isEmpty(url)) return false
-        val lowerUrl = url!!.trim().toLowerCase(Locale.US)
+        val lowerUrl = url!!.trim().lowercase()
         return lowerUrl.startsWith("http://")
             || lowerUrl.startsWith("https://")
             || lowerUrl.startsWith("rtsp://")
@@ -3099,14 +3099,14 @@ class LivePlayActivity : BaseActivity() {
 
     private fun getFirstChannelByName(keyword: String?): Array<Int>? {
         if (TextUtils.isEmpty(keyword)) return null
-        val upperKeyword = keyword!!.toUpperCase(Locale.US)
+        val upperKeyword = keyword!!.uppercase()
         for (liveChannelGroup in liveChannelGroupList) {
             if (isNeedInputPassword(liveChannelGroup.groupIndex)) continue
             val groupChannels = liveChannelGroup.getLiveChannels()
             if (groupChannels == null || groupChannels.isEmpty()) continue
             for (item in groupChannels) {
                 if (TextUtils.isEmpty(item.getChannelName())) continue
-                if (item.getChannelName().toUpperCase(Locale.US).contains(upperKeyword)) {
+                if (item.getChannelName().uppercase().contains(upperKeyword)) {
                     return arrayOf(liveChannelGroup.groupIndex, item.channelIndex)
                 }
             }

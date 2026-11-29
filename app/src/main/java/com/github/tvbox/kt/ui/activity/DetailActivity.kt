@@ -62,7 +62,6 @@ import org.json.JSONObject
 import java.util.ArrayList
 import java.util.HashMap
 import java.util.HashSet
-import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.regex.Pattern
@@ -1693,8 +1692,8 @@ class DetailActivity : BaseActivity() {
         if (currentEpisode >= 0 && extractEpisodeNumber(targetName) == currentEpisode) {
             return 80
         }
-        val currentLower = currentName.toLowerCase(Locale.ROOT)
-        val targetLower = targetName.toLowerCase(Locale.ROOT)
+        val currentLower = currentName.lowercase()
+        val targetLower = targetName.lowercase()
         if (currentEpisode < 0 && currentName.length >= 2 && targetLower.contains(currentLower)) {
             return 70
         }
@@ -1711,7 +1710,7 @@ class DetailActivity : BaseActivity() {
         try {
             var text = name!!.replace(Regex("\\[.*?\\]|\\(.*?\\)"), "")
             text = text.replace(Regex("\\b(19|20)\\d{2}\\b"), "")
-            text = text.toLowerCase(Locale.ROOT).replace(Regex("2160p|1080p|720p|480p|4k|h26[45]|x26[45]|mp4"), "")
+            text = text.lowercase().replace(Regex("2160p|1080p|720p|480p|4k|h26[45]|x26[45]|mp4"), "")
             val matcher = Pattern.compile("(?i)(?:ep|\\u7b2c|e|[\\-\\.\\s])\\s?(\\d{1,4})").matcher(text)
             if (matcher.find()) {
                 return Integer.parseInt(matcher.group(1))
