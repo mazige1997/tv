@@ -7,8 +7,8 @@ plugins {
 }
 
 // ---------- Rust 原生核心 ----------
-// tvbox-core 以 cdylib 形式参与构建;CI 与本机(装了 cargo-ndk)会自动编译,
-// 未安装 Rust 工具链时回退使用预编译 .so,保证纯 Android 构建不被阻断。
+// tvbox-core 以 cdylib 形式参与构建;QuickJS JNI 也由同一任务生成。
+// 工具链或产物缺失时直接失败,避免打包无 JS 引擎或过期架构的 APK。
 val rustProjectDir = rootProject.projectDir.resolve("rust")
 val rustJniDir = rustProjectDir.resolve("jni")
 val rustLibName = "libtvbox_core.so"
@@ -24,16 +24,20 @@ tasks.register("buildRustCore") {
     // 输入跟踪 Rust 源码与清单,防止源码变更后任务被误判 up-to-date 而打包过期 .so
     inputs.dir(rustProjectDir.resolve("core/src"))
     inputs.dir(rustProjectDir.resolve("jni/src"))
+    inputs.dir(rootProject.projectDir.resolve("quickjs-rust/crates/quickjs/src"))
     inputs.file(rustProjectDir.resolve("core/Cargo.toml"))
     inputs.file(rustProjectDir.resolve("jni/Cargo.toml"))
+    inputs.file(rustProjectDir.resolve("Cargo.toml"))
+    inputs.file(rootProject.projectDir.resolve("quickjs-rust/crates/quickjs/Cargo.toml"))
+    inputs.file(rootProject.projectDir.resolve("quickjs-rust/Cargo.toml"))
+    inputs.file(rootProject.projectDir.resolve("quickjs-rust/Cargo.lock"))
     inputs.file(rustProjectDir.resolve("Cargo.lock"))
     doLast {
         val isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows
         val cargoHome = System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo"
         val cargo = File("$cargoHome/bin", if (isWindows) "cargo.exe" else "cargo")
         if (!cargo.exists()) {
-            logger.warn("[buildRustCore] 未检测到 cargo,跳过 Rust 编译,使用已存在的预编译 .so")
-            return@doLast
+            throw GradleException("未检测到 cargo;构建需要 Rust 工具链来生成 QuickJS JNI 库")
         }
         // AGP 在未安装 NDK 时访问 ndkDirectory 会抛异常,必须容错
         val ndkDir = try {
@@ -43,11 +47,11 @@ tasks.register("buildRustCore") {
             null
         }
         if (ndkDir == null) {
-            logger.warn("[buildRustCore] 未检测到 Android NDK,跳过 Rust 编译,使用已存在的预编译 .so")
-            return@doLast
+            throw GradleException("未检测到 Android NDK;构建需要交叉编译 QuickJS JNI 库")
         }
         val ndkBin = ndkDir.resolve("toolchains/llvm/prebuilt")
-            .listFiles()?.firstOrNull()?.resolve("bin") ?: return@doLast
+            .listFiles()?.firstOrNull()?.resolve("bin")
+            ?: throw GradleException("Android NDK 缺少 LLVM 工具链")
         val host = if (org.gradle.internal.os.OperatingSystem.current().isWindows) "windows-x86_64" else "linux-x86_64"
         rustAbis.forEach { abi ->
             val triple = when (abi) {
@@ -80,9 +84,17 @@ tasks.register("buildRustCore") {
             val exit = pb.start().waitFor()
             if (exit != 0) throw GradleException("Rust 编译失败: $abi")
             val so = rustTargetDir.resolve("$target/release/$rustLibName")
+            if (!so.isFile) {
+                throw GradleException("Rust 编译未生成 $abi/$rustLibName")
+            }
             val dest = rustOutDir.resolve(abi)
             dest.mkdirs()
-            so.copyTo(dest.resolve(rustLibName), overwrite = true)
+            val library = dest.resolve(rustLibName)
+            so.copyTo(library, overwrite = true)
+            val requiredSymbol = "Java_com_whl_quickjs_wrapper_QuickJSContext_createContext"
+            if (!String(library.readBytes(), Charsets.ISO_8859_1).contains(requiredSymbol)) {
+                throw GradleException("$abi/$rustLibName 缺少 QuickJS JNI 导出,拒绝打包")
+            }
         }
     }
 }

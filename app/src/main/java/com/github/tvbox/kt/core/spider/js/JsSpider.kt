@@ -14,6 +14,7 @@ import com.whl.quickjs.wrapper.JSCallFunction
 import com.whl.quickjs.wrapper.JSMethod
 import com.whl.quickjs.wrapper.JSObject
 import com.whl.quickjs.wrapper.JSUtils
+import com.whl.quickjs.wrapper.ModuleLoader
 import com.whl.quickjs.wrapper.QuickJSContext
 import com.whl.quickjs.wrapper.UriUtil
 import org.json.JSONArray
@@ -31,13 +32,12 @@ import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * QuickJS JS 爬虫,Kotlin 移植(与旧版 JsSpider 一致:支持 ES 模块/字节码/自定义 jsapi dex)。
+ * QuickJS JS 爬虫,Kotlin 移植(与旧版 JsSpider 一致:支持 ES 模块/自定义 jsapi dex)。
  */
 class JsSpider @Throws(Exception::class)
 constructor(private val key: String, private val api: String, private val dex: Class<*>?) : Spider() {
 
     companion object {
-        private const val BYTECODE_VERSION: Byte = 67
         private val EMPTY_MODULE_CODE = "const empty = null;\n" +
             "export default empty;\n" +
             "export const JSEncrypt = empty;\n" +
@@ -64,13 +64,6 @@ constructor(private val key: String, private val api: String, private val dex: C
             "        globalThis.__JS_SPIDER__ = typeof spider.default === 'function' ? spider.default() : spider.default\n" +
             "    }\n" +
             "}\n"
-
-        fun byteFF(bytes: ByteArray): ByteArray {
-            val newBt = ByteArray(bytes.size - 4)
-            newBt[0] = BYTECODE_VERSION
-            System.arraycopy(bytes, 5, newBt, 1, bytes.size - 5)
-            return newBt
-        }
     }
 
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -78,7 +71,6 @@ constructor(private val key: String, private val api: String, private val dex: C
     private var ctx: QuickJSContext? = null
     private var jsObject: JSObject? = null
     private var cat = false
-    private var emptyModuleBytecode: ByteArray? = null
     private val destroyed = AtomicBoolean(false)
 
     init {
@@ -306,36 +298,25 @@ constructor(private val key: String, private val api: String, private val dex: C
                     return@Callable null
                 }
                 var content = content0 ?: ""
-                if (content.startsWith("//bb")) {
+                if (content.startsWith("//bb") || content.startsWith("//DRPY")) {
+                    LOG.i("echo-bytecode-unsupported $api")
+                    return@Callable null
+                }
+                if (content.contains("__JS_SPIDER__")) {
+                    content = content.replace("__JS_SPIDER__\\s*=".toRegex(), "export default ")
+                }
+                if (content.contains("__jsEvalReturn") && !content.contains("export default")) {
                     cat = true
-                    val b = Base64.decode(content.replace("//bb", ""), 0)
-                    try {
-                        ctx!!.execute(byteFF(b))
-                        ctx!!.evaluateModule(
-                            String.format(SPIDER_STRING_CODE, "$key.js") + "globalThis.$key = globalThis.__JS_SPIDER__;",
-                            "tv_box_root.js"
-                        )
-                    } catch (th: Throwable) {
-                        LOG.i("echo-bytecode-execute-error $api, msg=" + th.message)
-                        return@Callable null
-                    }
-                } else {
-                    if (content.contains("__JS_SPIDER__")) {
-                        content = content.replace("__JS_SPIDER__\\s*=".toRegex(), "export default ")
-                    }
-                    if (content.contains("__jsEvalReturn") && !content.contains("export default")) {
-                        cat = true
-                    }
-                    try {
-                        ctx!!.evaluateModule(content, api)
-                        ctx!!.evaluateModule(
-                            String.format(SPIDER_STRING_CODE, api) + "globalThis.$key = globalThis.__JS_SPIDER__;",
-                            "tv_box_root.js"
-                        )
-                    } catch (th: Throwable) {
-                        LOG.i("echo-evaluateModule-error $api, msg=" + th.message)
-                        return@Callable null
-                    }
+                }
+                try {
+                    ctx!!.evaluateModule(content, api)
+                    ctx!!.evaluateModule(
+                        String.format(SPIDER_STRING_CODE, api) + "globalThis.$key = globalThis.__JS_SPIDER__;",
+                        "tv_box_root.js"
+                    )
+                } catch (th: Throwable) {
+                    LOG.i("echo-evaluateModule-error $api, msg=" + th.message)
+                    return@Callable null
                 }
                 jsObject = get(ctx!!.globalObject, key) as JSObject?
                 if (jsObject != null) jsObject!!.hold()
@@ -348,33 +329,18 @@ constructor(private val key: String, private val api: String, private val dex: C
 
     private fun createCtx() {
         ctx = QuickJSContext.create()
-        emptyModuleBytecode = ctx!!.compileModule(EMPTY_MODULE_CODE, "empty.js")
-        ctx!!.setModuleLoader(object : QuickJSContext.BytecodeModuleLoader() {
-            override fun getModuleBytecode(moduleName: String): ByteArray? {
-                val ss = FileUtils.loadModule(moduleName)
-                if (isInvalidModuleContent(ss)) {
-                    return compileEmptyModule(moduleName)
+        ctx!!.setModuleLoader(object : ModuleLoader() {
+            override fun isBytecodeMode(): Boolean = false
+
+            override fun getModuleBytecode(moduleName: String): ByteArray? = null
+
+            override fun getModuleStringCode(moduleName: String): String {
+                val source = FileUtils.loadModule(moduleName) ?: return EMPTY_MODULE_CODE
+                if (isInvalidModuleContent(source) || source.startsWith("//bb") || source.startsWith("//DRPY")) {
+                    LOG.i("echo-module-source-fallback $moduleName")
+                    return EMPTY_MODULE_CODE
                 }
-                val s = ss ?: return compileEmptyModule(moduleName)
-                return if (s.startsWith("//DRPY")) {
-                    try {
-                        val bytes = bytecode(Base64.decode(s.replace("//DRPY", ""), Base64.URL_SAFE))
-                        bytes ?: compileEmptyModule(moduleName)
-                    } catch (th: Throwable) {
-                        LOG.i("echo-bytecode-module-error $moduleName, msg=" + th.message)
-                        compileEmptyModule(moduleName)
-                    }
-                } else if (s.startsWith("//bb")) {
-                    try {
-                        val b = Base64.decode(s.replace("//bb", ""), 0)
-                        byteFF(b)
-                    } catch (th: Throwable) {
-                        LOG.i("echo-bytecode-module-error $moduleName, msg=" + th.message)
-                        compileEmptyModule(moduleName)
-                    }
-                } else {
-                    compileModule(moduleName, s)
-                }
+                return source
             }
 
             override fun moduleNormalizeName(moduleBaseName: String, moduleName: String): String {
@@ -410,37 +376,6 @@ constructor(private val key: String, private val api: String, private val dex: C
         val net = FileUtils.loadModule("net.js")
         if (!isInvalidModuleContent(net)) ctx!!.globalObject.getContext().evaluate(net)
         preloadTemplate()
-    }
-
-    private fun compileEmptyModule(moduleName: String): ByteArray? {
-        LOG.i("echo-getModuleBytecode empty :$moduleName")
-        return emptyModuleBytecode
-    }
-
-    private fun bytecode(bytes: ByteArray?): ByteArray? {
-        if (bytes == null || bytes.isEmpty()) return null
-        if (bytes[0] == BYTECODE_VERSION) return bytes
-        LOG.i("echo-bytecode-version-mismatch actual=" + bytes[0] + ", expected=" + BYTECODE_VERSION)
-        return null
-    }
-
-    private fun compileModule(moduleName: String, content: String): ByteArray? {
-        return try {
-            if (moduleName.contains("cheerio.min.js")) {
-                val bytecode = ctx!!.compileModule(content, "cheerio.min.js")
-                FileUtils.setCacheByte("cheerio.min", bytecode)
-                bytecode
-            } else if (moduleName.contains("crypto-js.js")) {
-                val bytecode = ctx!!.compileModule(content, "crypto-js.js")
-                FileUtils.setCacheByte("crypto-js", bytecode)
-                bytecode
-            } else {
-                ctx!!.compileModule(content, moduleName)
-            }
-        } catch (th: Throwable) {
-            LOG.i("echo-compileModule-error $moduleName, msg=" + th.message)
-            compileEmptyModule(moduleName)
-        }
     }
 
     private fun isInvalidModuleContent(content: String?): Boolean {

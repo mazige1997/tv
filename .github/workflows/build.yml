@@ -49,6 +49,22 @@ jobs:
         working-directory: rust
         run: cargo test -p tvbox-core --release --locked
 
+      - name: 检查 QuickJS JNI 桥接
+        working-directory: rust
+        run: cargo check -p tvbox-jni --locked
+
+      - name: 运行 QuickJS Rust 与 JS 回归测试
+        working-directory: quickjs-rust
+        run: |
+          cargo test -p quickjs --locked
+          cargo build --locked
+          for file in tests/t01_basics.js tests/t02_functions.js tests/t03_classes.js tests/t04_async.js tests/t05_stdlib.js tests/t06_modules.mjs tests/t07_edge.js tests/t08_spider_like.js; do
+            ./target/debug/qjs "$file"
+          done
+
+      - name: 验证可读爬虫工具库
+        run: ./quickjs-rust/target/debug/qjs quickjs-rust/tests/t09_utils.mjs
+
   build-release:
     name: 编译并发布 Release APK
     runs-on: ubuntu-latest
@@ -98,7 +114,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             build/rust-target
-          key: ${{ runner.os }}-cargo-android-${{ hashFiles('rust/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-android-${{ hashFiles('rust/Cargo.lock', 'quickjs-rust/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-android-
 
@@ -186,6 +202,7 @@ jobs:
           retention-days: 14
 
       - name: 创建/更新 GitHub Release 并上传 APK
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}

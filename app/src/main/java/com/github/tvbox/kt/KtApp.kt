@@ -19,7 +19,6 @@ import com.github.tvbox.kt.util.OkGoHelper
 import com.github.tvbox.kt.util.PlayerHelper
 import com.kingja.loadsir.core.LoadSir
 import com.orhanobut.hawk.Hawk
-import com.whl.quickjs.android.QuickJSLoader
 import me.jessyan.autosize.AutoSizeConfig
 import me.jessyan.autosize.unit.Subunits
 
@@ -53,7 +52,6 @@ class KtApp : Application() {
             .setSupportSP(false)
             .setSupportSubunits(Subunits.MM)
         PlayerHelper.init()
-        QuickJSLoader.init()
         // 播放器缓存清理移到后台线程:冷启动时缓存目录可能残留大量文件,主线程删除会造成卡顿
         Thread {
             try {

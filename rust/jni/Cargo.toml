@@ -11,4 +11,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 tvbox-core = { path = "../core" }
+quickjs = { path = "../../quickjs-rust/crates/quickjs" }
 jni = "0.21"

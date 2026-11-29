@@ -19,6 +19,8 @@ use tvbox_core::m3u8;
 use tvbox_core::proxy;
 use tvbox_core::url;
 
+mod quickjs;
+
 fn to_rust(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s)
         .map(|v| v.to_string_lossy().into_owned())

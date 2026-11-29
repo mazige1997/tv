@@ -8,6 +8,7 @@ captures/
 
 # Rust 构建产物
 rust/target/
+quickjs-rust/target/
 
 # IDE / 本机工具
 .idea/
