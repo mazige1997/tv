@@ -4,6 +4,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.kapt")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // ---------- Rust 原生核心 ----------
@@ -174,13 +175,10 @@ android {
         jvmTarget = "17"
     }
 
-    // Jetpack Compose:Kotlin 1.9.24 官方对应 compiler 1.5.14(配错会直接编译失败)。
+    // Jetpack Compose:使用 Kotlin 2.2.10 对应的 Compose 编译器插件。
     // 采用 ComposeView 混合方案,不引入 activity-compose,避免拉高 activity 版本与 appcompat 1.3.0 冲突。
     buildFeatures {
         compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.14"
     }
 
     lint {
