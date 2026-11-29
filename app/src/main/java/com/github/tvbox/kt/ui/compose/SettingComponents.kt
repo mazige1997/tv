@@ -1,37 +1,47 @@
 package com.github.tvbox.kt.ui.compose
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Switch
+import androidx.tv.material3.Text
 
 @Composable
-fun RowScope.SettingRow(
+fun SettingRow(
     label: String,
     value: String? = null,
+    checked: Boolean? = null,
     showArrow: Boolean = true,
     visible: Boolean = true,
-    weight: Float = 1f,
     onClick: () -> Unit
 ) {
     if (!visible) return
     TvListItem(
         title = label,
         value = value,
-        showArrow = showArrow,
-        modifier = Modifier.weight(weight),
-        onClick = onClick
+        showArrow = showArrow && checked == null,
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        trailingContent = checked?.let { enabled ->
+            { Switch(checked = enabled, onCheckedChange = null) }
+        }
     )
 }
 
 @Composable
-fun SettingRowGroup(content: @Composable RowScope.() -> Unit) {
-    Row(
+fun SettingRowGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(TvSpec.SpaceSm)
     ) {
         content()
     }
@@ -43,9 +53,27 @@ fun SettingGroupHeader(
     collapsed: Boolean,
     onClick: () -> Unit
 ) {
-    TvActionButton(
-        text = if (collapsed) "▸  $title" else "▾  $title",
+    Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
-    )
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .tvPointerClickable(onClick = onClick),
+        shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerSm)),
+        colors = ButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            focusedContentColor = MaterialTheme.colorScheme.primary
+        ),
+        scale = ButtonDefaults.scale(focusedScale = 1.0f),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = if (collapsed) "▸  $title" else "▾  $title",
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        )
+    }
 }

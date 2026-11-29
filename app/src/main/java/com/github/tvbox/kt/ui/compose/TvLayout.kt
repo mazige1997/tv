@@ -25,6 +25,7 @@ data class TvLayoutMetrics(
     val horizontalGutter: Dp,
     val verticalGutter: Dp,
     val contentGap: Dp,
+    val sectionGap: Dp,
     val cardWidth: Dp,
     val cardHeight: Dp,
     val gridColumns: Int,
@@ -44,6 +45,7 @@ val LocalTvLayoutMetrics = compositionLocalOf {
         horizontalGutter = 48.dp,
         verticalGutter = 20.dp,
         contentGap = 16.dp,
+        sectionGap = 28.dp,
         cardWidth = 132.dp,
         cardHeight = 198.dp,
         gridColumns = 6,
@@ -76,10 +78,15 @@ private fun rememberTvLayoutMetrics(width: Dp, height: Dp): TvLayoutMetrics {
     }
     return remember(width, height, windowSizeClass) {
         val horizontalGutter = (width * 0.05f).coerceIn(24.dp, 72.dp)
-        val verticalGutter = (height * 0.04f).coerceIn(12.dp, 32.dp)
+        val verticalGutter = (height * 0.045f).coerceIn(12.dp, 32.dp)
         val contentWidth = (width - horizontalGutter * 2).coerceAtLeast(240.dp)
         val compactHeight = height < 480.dp
-        val contentGap = if (contentWidth < 720.dp) 12.dp else 16.dp
+        val contentGap = when {
+            contentWidth < 600.dp -> 12.dp
+            contentWidth < 1_000.dp -> 16.dp
+            else -> 20.dp
+        }
+        val sectionGap = if (compactHeight) 20.dp else 28.dp
         val minimumCardWidth = when {
             contentWidth < 600.dp -> 104.dp
             contentWidth < 1_000.dp -> 120.dp
@@ -104,6 +111,7 @@ private fun rememberTvLayoutMetrics(width: Dp, height: Dp): TvLayoutMetrics {
             horizontalGutter = horizontalGutter,
             verticalGutter = verticalGutter,
             contentGap = contentGap,
+            sectionGap = sectionGap,
             cardWidth = cardWidth,
             cardHeight = cardWidth * 1.5f,
             gridColumns = columns,

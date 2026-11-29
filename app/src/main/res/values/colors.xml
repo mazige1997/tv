@@ -41,20 +41,20 @@
     <color name="color_text_primary">#FFFFFAE0</color>
 
     <!-- Unified dialog palette aligned with the TV Material 3 theme. -->
-    <color name="dialog_panel_bg">#FF1B2732</color>
+    <color name="dialog_panel_bg">#FF18232D</color>
     <color name="dialog_panel_stroke">#FF34434F</color>
-    <color name="dialog_control_bg">#FF1B2732</color>
+    <color name="dialog_control_bg">#FF1E2D38</color>
     <color name="dialog_control_bg_focused">#FF00594F</color>
     <color name="dialog_control_stroke">#FF34434F</color>
     <color name="dialog_control_stroke_focused">#FF02F8E1</color>
-    <color name="dialog_input_bg">#FF1B2732</color>
+    <color name="dialog_input_bg">#FF18232D</color>
     <color name="dialog_text_primary">#FFF5F7FA</color>
     <color name="dialog_text_hint">#FFB8C4CF</color>
 
     <!-- Tech-style focus palette shared by native rows, cards and lists. -->
     <color name="tech_focus_start">#FF123A4E</color>
     <color name="tech_focus_end">#FF0C1C28</color>
-    <color name="tech_panel_idle">#FF1B2732</color>
+    <color name="tech_panel_idle">#FF18232D</color>
     <color name="tech_stroke_idle">#FF34434F</color>
     <color name="tech_accent">#FF02F8E1</color>
     <color name="tech_group_title">#FF67E8F9</color>

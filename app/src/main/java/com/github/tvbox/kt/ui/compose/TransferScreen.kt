@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import java.io.File
@@ -57,7 +59,7 @@ fun TransferScreen(
                         .size((metrics.width * 0.20f).coerceIn(180.dp, 260.dp))
                         .background(
                             MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(16.dp)
+                            RoundedCornerShape(TvSpec.CornerLg)
                         )
                         .padding(12.dp)
                 ) {
@@ -125,7 +127,7 @@ fun TransferScreen(
                             .fillMaxSize()
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant,
-                                RoundedCornerShape(16.dp)
+                                RoundedCornerShape(TvSpec.CornerLg)
                             )
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -133,18 +135,36 @@ fun TransferScreen(
                         items(files, key = { it.absolutePath }) { file ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceSm)
                             ) {
-                                TvActionButton(
-                                    text = "${file.name}  ${readable(file.length())}",
+                                TvListItem(
+                                    title = file.name,
+                                    value = readable(file.length()),
+                                    showArrow = true,
                                     onClick = { onOpenFile(file) },
                                     modifier = Modifier.weight(1f)
                                 )
-                                TvActionButton(
-                                    text = "删除",
+                                Button(
                                     onClick = { onDeleteFile(file) },
-                                    modifier = Modifier.width(96.dp)
-                                )
+                                    modifier = Modifier
+                                        .width(88.dp)
+                                        .height(TvSpec.ActionHeight)
+                                        .tvPointerClickable(onClick = { onDeleteFile(file) }),
+                                    shape = ButtonDefaults.shape(RoundedCornerShape(50)),
+                                    colors = ButtonDefaults.colors(
+                                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                        focusedContainerColor = MaterialTheme.colorScheme.error,
+                                        focusedContentColor = MaterialTheme.colorScheme.onError
+                                    ),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = "删除",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }

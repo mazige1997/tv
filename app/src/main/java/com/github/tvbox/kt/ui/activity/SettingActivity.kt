@@ -8,6 +8,7 @@ import com.github.tvbox.kt.R
 import com.github.tvbox.kt.api.ApiConfig
 import com.github.tvbox.kt.base.BaseActivity
 import com.github.tvbox.kt.ui.compose.SettingScreen
+import com.github.tvbox.kt.ui.compose.TvAdaptiveLayout
 import com.github.tvbox.kt.ui.compose.TvTheme
 import com.github.tvbox.kt.util.AppManager
 import com.github.tvbox.kt.util.HawkConfig
@@ -53,7 +54,9 @@ class SettingActivity : BaseActivity() {
         currentLiveApi = Hawk.get(HawkConfig.LIVE_API_URL, "")
         findViewById<ComposeView>(R.id.settingComposeView).setContent {
             TvTheme {
-                SettingScreen(this)
+                TvAdaptiveLayout {
+                    SettingScreen(this@SettingActivity)
+                }
             }
         }
     }

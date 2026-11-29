@@ -78,7 +78,7 @@ fun TvHomeStatusBar(
             modifier = Modifier
                 .widthIn(max = 360.dp)
                 .tvPointerClickable(onClick = onSiteClick, onLongClick = onSiteLongClick),
-            shape = ButtonDefaults.shape(RoundedCornerShape(10.dp)),
+            shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerMd)),
             colors = ButtonDefaults.colors(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface,
@@ -96,7 +96,7 @@ fun TvHomeStatusBar(
                     .size(if (metrics.compactHeight) 30.dp else 34.dp)
                     .background(
                         MaterialTheme.colorScheme.primaryContainer,
-                        RoundedCornerShape(9.dp)
+                        RoundedCornerShape(TvSpec.CornerSm)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -107,7 +107,7 @@ fun TvHomeStatusBar(
                     modifier = Modifier.size(if (metrics.compactHeight) 20.dp else 22.dp)
                 )
             }
-            Spacer(modifier = Modifier.size(10.dp))
+            Spacer(modifier = Modifier.size(TvSpec.SpaceSm))
             Column(
                 modifier = Modifier.weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(1.dp)
@@ -139,7 +139,7 @@ fun TvHomeStatusBar(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             textAlign = TextAlign.End,
-            modifier = Modifier.padding(start = 16.dp)
+            modifier = Modifier.padding(start = TvSpec.SpaceLg)
         )
     }
 }
@@ -200,7 +200,7 @@ fun TvCategoryBar(
                             onClick = { onTabClick(index) },
                             modifier = Modifier
                                 .height(48.dp)
-                                .widthIn(min = 96.dp)
+                                .widthIn(min = TvSpec.TabMinWidth)
                                 .tvPointerClickable(onClick = { onTabClick(index) })
                                 .then(
                                     if (index == 0) {
@@ -234,7 +234,7 @@ fun TvCategoryBar(
                                 style = MaterialTheme.typography.titleSmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 18.dp)
+                                modifier = Modifier.padding(horizontal = TvSpec.SpaceLg)
                             )
                             if (tab.filterCount > 0) {
                                 Box(

@@ -24,10 +24,11 @@ object TvSpec {
 
     val CornerXs = 4.dp
     val CornerSm = 8.dp
-    val CornerMd = 10.dp
+    val CornerMd = 12.dp
     val CornerCard = 12.dp
-    val CornerChip = 12.dp
-    val CornerLg = 14.dp
+    val CornerChip = 8.dp
+    val CornerLg = 16.dp
+    val CornerXl = 28.dp
 
     val SpaceXs = 4.dp
     val SpaceSm = 8.dp
@@ -62,7 +63,9 @@ object TvColors {
     val RowText = Color(0xFFF5F7FA)
     val FocusStart = Color(0xFF123A4E)
     val FocusEnd = Color(0xFF0C1C28)
-    val PanelIdle = Color(0xFF1B2732)
+    val PanelIdle = Color(0xFF18232D)
+    val PanelElevated = Color(0xFF1E2D38)
+    val PanelStrong = Color(0xFF263946)
     val StrokeIdle = Color(0xFF34434F)
     val ScreenBg = Color(0xFF0B0F14)
     val BadgeBg = Color(0xCC0A1118)
@@ -77,16 +80,16 @@ private val TvShapes = Shapes(
 )
 
 private val LegacyTypography = Typography(
-    h4 = TextStyle(fontSize = TvSpec.Hero, fontWeight = FontWeight.Bold),
-    h5 = TextStyle(fontSize = TvSpec.Title, fontWeight = FontWeight.SemiBold),
-    h6 = TextStyle(fontSize = TvSpec.Heading, fontWeight = FontWeight.SemiBold),
-    subtitle1 = TextStyle(fontSize = TvSpec.Section, fontWeight = FontWeight.Medium),
-    subtitle2 = TextStyle(fontSize = TvSpec.Value, fontWeight = FontWeight.Medium),
-    body1 = TextStyle(fontSize = TvSpec.Body),
-    body2 = TextStyle(fontSize = TvSpec.Value),
-    button = TextStyle(fontSize = TvSpec.Value, fontWeight = FontWeight.Medium),
-    caption = TextStyle(fontSize = TvSpec.Caption),
-    overline = TextStyle(fontSize = TvSpec.Micro, fontWeight = FontWeight.Medium)
+    h4 = TextStyle(fontSize = TvSpec.Hero, lineHeight = 42.sp, fontWeight = FontWeight.Bold),
+    h5 = TextStyle(fontSize = TvSpec.Title, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+    h6 = TextStyle(fontSize = TvSpec.Heading, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+    subtitle1 = TextStyle(fontSize = TvSpec.Section, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
+    subtitle2 = TextStyle(fontSize = TvSpec.Value, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    body1 = TextStyle(fontSize = TvSpec.Body, lineHeight = 24.sp),
+    body2 = TextStyle(fontSize = TvSpec.Value, lineHeight = 20.sp),
+    button = TextStyle(fontSize = TvSpec.Value, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    caption = TextStyle(fontSize = TvSpec.Caption, lineHeight = 18.sp),
+    overline = TextStyle(fontSize = TvSpec.Micro, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
 )
 
 private val LegacyColors = darkColors(
@@ -135,21 +138,21 @@ private val TvColorScheme = androidx.tv.material3.darkColorScheme(
 
 private val TvTypography = androidx.tv.material3.Typography().let { default ->
     default.copy(
-        displayLarge = default.displayLarge.copy(fontSize = 44.sp, fontWeight = FontWeight.Bold),
-        displayMedium = default.displayMedium.copy(fontSize = 36.sp, fontWeight = FontWeight.Bold),
-        displaySmall = default.displaySmall.copy(fontSize = 32.sp, fontWeight = FontWeight.SemiBold),
-        headlineLarge = default.headlineLarge.copy(fontSize = 30.sp, fontWeight = FontWeight.SemiBold),
-        headlineMedium = default.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.SemiBold),
-        headlineSmall = default.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.SemiBold),
-        titleLarge = default.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.SemiBold),
-        titleMedium = default.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium),
-        titleSmall = default.titleSmall.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium),
-        bodyLarge = default.bodyLarge.copy(fontSize = 16.sp),
-        bodyMedium = default.bodyMedium.copy(fontSize = 14.sp),
-        bodySmall = default.bodySmall.copy(fontSize = 12.sp),
-        labelLarge = default.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-        labelMedium = default.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-        labelSmall = default.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        displayLarge = default.displayLarge.copy(fontSize = 44.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold),
+        displayMedium = default.displayMedium.copy(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold),
+        displaySmall = default.displaySmall.copy(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold),
+        headlineLarge = default.headlineLarge.copy(fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold),
+        headlineMedium = default.headlineMedium.copy(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
+        headlineSmall = default.headlineSmall.copy(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+        titleLarge = default.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+        titleMedium = default.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
+        titleSmall = default.titleSmall.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+        bodyLarge = default.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp),
+        bodyMedium = default.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+        bodySmall = default.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+        labelLarge = default.labelLarge.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+        labelMedium = default.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+        labelSmall = default.labelSmall.copy(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
     )
 }
 

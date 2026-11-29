@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,14 +55,29 @@ fun GridMediaScreen(
     TvAdaptiveLayout { metrics ->
         val gridState = rememberLazyGridState()
         var focusedIndex by remember { mutableStateOf(-1) }
+        var initialFocusRequested by remember { mutableStateOf(false) }
         val focusRequesters = remember(mediaItems.size) {
             List(mediaItems.size) { FocusRequester() }
         }
+        val mediaKeys = remember(mediaItems) {
+            derivedStateOf {
+                val counts = mutableMapOf<String, Int>()
+                mediaItems.map { item ->
+                    val base = "${item.sourceName}\u0001${item.name}\u0001${item.pic.orEmpty()}"
+                    val occurrence = counts.getOrDefault(base, 0)
+                    counts[base] = occurrence + 1
+                    "$base\u0001$occurrence"
+                }
+            }
+        }.value
         val itemHeightPx = with(LocalDensity.current) { metrics.cardHeight.toPx().toInt() }
 
-        LaunchedEffect(mediaItems.size) {
-            if (focusRequesters.isNotEmpty()) {
+        LaunchedEffect(mediaItems.isEmpty()) {
+            if (mediaItems.isEmpty()) {
+                initialFocusRequested = false
+            } else if (!initialFocusRequested && focusRequesters.isNotEmpty()) {
                 runCatching { focusRequesters[0].requestFocus() }
+                initialFocusRequested = true
             }
         }
 
@@ -122,14 +138,15 @@ fun GridMediaScreen(
                     state = gridState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .weight(1f),
+                        .weight(1f)
+                        .focusRestorer(),
                     contentPadding = PaddingValues(top = 16.dp, bottom = 40.dp),
                     horizontalArrangement = Arrangement.spacedBy(metrics.contentGap),
                     verticalArrangement = Arrangement.spacedBy(metrics.contentGap)
                 ) {
                     itemsIndexed(
                         items = mediaItems,
-                        key = { index, item -> "${item.sourceName}\u0001${item.name}\u0001$index" },
+                        key = { index, _ -> mediaKeys[index] },
                         contentType = { _, _ -> "media-card" }
                     ) { index, item ->
                         TvMediaCard(

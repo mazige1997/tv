@@ -1,5 +1,6 @@
 package com.github.tvbox.kt.ui.compose
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ data class LocalFileItem(
     val info: String
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LocalFileScreen(
     title: String,
@@ -34,7 +36,7 @@ fun LocalFileScreen(
 ) {
     TvAdaptiveLayout { metrics ->
         val focusRequester = remember { FocusRequester() }
-        LaunchedEffect(files.size) {
+        LaunchedEffect(path, files.isEmpty()) {
             if (files.isNotEmpty()) runCatching { focusRequester.requestFocus() }
         }
 
@@ -68,11 +70,12 @@ fun LocalFileScreen(
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRestorer(),
+                    verticalArrangement = Arrangement.spacedBy(TvSpec.SpaceSm)
                 ) {
-                    items(files, key = { "${it.type}\u0001${it.name}\u0001${it.info}" }) { file ->
-                        val index = files.indexOf(file)
+                    itemsIndexed(files, key = { _, file -> "${file.type}\u0001${file.name}\u0001${file.info}" }) { index, file ->
                         TvListItem(
                             title = "${file.type}  ${file.name}",
                             value = file.info,

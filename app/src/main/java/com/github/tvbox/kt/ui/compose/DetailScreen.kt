@@ -3,7 +3,6 @@ package com.github.tvbox.kt.ui.compose
 import android.widget.ImageView
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
@@ -192,14 +193,27 @@ fun DetailScreen(
                     InfoText(state.actor)
                     InfoText(state.director)
                 }
-                Box(modifier = Modifier.clickable { onPlayUrlClick() }) {
+                Button(
+                    onClick = onPlayUrlClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(36.dp)
+                        .tvPointerClickable(onClick = onPlayUrlClick),
+                    shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerSm)),
+                    colors = ButtonDefaults.colors(
+                        containerColor = Color.Transparent,
+                        contentColor = TvColors.ValueText,
+                        focusedContainerColor = TvColors.PanelElevated,
+                        focusedContentColor = MaterialTheme.colorScheme.primary
+                    ),
+                    scale = ButtonDefaults.scale(focusedScale = 1.0f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                ) {
                     Text(
                         text = state.playUrl,
-                        color = TvColors.ValueText,
-                        fontSize = TvSpec.Caption,
+                        style = MaterialTheme.typography.caption,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(bottom = 4.dp)
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Text(
@@ -405,15 +419,23 @@ private fun ActionButtons(
     onChangeSource: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    val metrics = LocalTvLayoutMetrics.current
+    LazyRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceSm)
     ) {
-        TvActionButton(playText, onPlay, modifier = Modifier.weight(1f))
-        TvActionButton("快速搜索", onQuickSearch, modifier = Modifier.weight(1f))
-        TvActionButton("简介", onDesc, modifier = Modifier.weight(1f))
-        TvActionButton(collectText, onCollect, modifier = Modifier.weight(1f))
-        TvActionButton("切源", onChangeSource, modifier = Modifier.weight(1f))
+        item(key = "play") {
+            TvActionButton(
+                text = playText,
+                onClick = onPlay,
+                emphasized = true,
+                modifier = Modifier.width(if (metrics.compactHeight) 144.dp else 176.dp)
+            )
+        }
+        item(key = "search") { TvActionButton("快速搜索", onQuickSearch) }
+        item(key = "desc") { TvActionButton("简介", onDesc) }
+        item(key = "collect") { TvActionButton(collectText, onCollect) }
+        item(key = "source") { TvActionButton("切源", onChangeSource) }
     }
 }
 

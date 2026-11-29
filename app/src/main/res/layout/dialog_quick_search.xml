@@ -5,8 +5,12 @@
     android:layout_height="match_parent">
 
     <LinearLayout
-        android:layout_width="@dimen/vs_720"
-        android:layout_height="@dimen/vs_600"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/vs_40"
+        android:layout_marginEnd="@dimen/vs_40"
+        android:layout_marginTop="@dimen/vs_30"
+        android:layout_marginBottom="@dimen/vs_30"
         android:layout_gravity="center"
         android:background="@drawable/shape_danmu_setting_bg"
         android:orientation="vertical"
@@ -14,7 +18,8 @@
 
         <TextView
             android:layout_width="match_parent"
-            android:layout_height="@dimen/vs_28"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/vs_40"
             android:focusable="false"
             android:focusableInTouchMode="false"
             android:gravity="left"
@@ -37,7 +42,8 @@
         <com.owen.tvrecyclerview.widget.TvRecyclerView
             android:id="@+id/mGridView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:clipChildren="false"
             android:clipToPadding="false"
             app:tv_horizontalSpacingWithMargins="@dimen/vs_5"

@@ -334,7 +334,7 @@ private fun UserHomePage(
                 ) {
                     TvFeaturedContent(
                         video = videos.first(),
-                        badge = sectionTitle,
+                        badge = "精选",
                         onClick = { onItemClick(videos.first()) },
                         onLongClick = { onItemLongClick(videos.first()) }
                     )
@@ -411,7 +411,7 @@ private fun UserHomePage(
             item(key = "featured", contentType = "featured") {
                 TvFeaturedContent(
                     video = videos.first(),
-                    badge = sectionTitle,
+                    badge = "精选",
                     onClick = { onItemClick(videos.first()) },
                     onLongClick = { onItemLongClick(videos.first()) }
                 )

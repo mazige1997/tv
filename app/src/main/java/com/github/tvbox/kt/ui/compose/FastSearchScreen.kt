@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.AssistChip
+import androidx.tv.material3.AssistChipDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
@@ -80,7 +82,7 @@ fun FastSearchScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                SearchStatus(state.statusLine1, state.statusLine2)
+                SearchStatus(state.statusLine1, state.statusLine2, metrics.compactHeight)
                 WordRow(
                     words = state.words,
                     onWordClick = onWordClick,
@@ -93,6 +95,11 @@ fun FastSearchScreen(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
+                val sideWidth = when {
+                    metrics.width < 900.dp -> 168.dp
+                    metrics.width < 1300.dp -> 200.dp
+                    else -> 220.dp
+                }
                 SiteColumn(
                     sites = state.sites,
                     selectedSite = state.selectedSite,
@@ -100,11 +107,10 @@ fun FastSearchScreen(
                     onFocus = onSiteFocus,
                     onClick = onSiteClick,
                     modifier = Modifier
-                        .width(200.dp)
+                        .width(sideWidth)
                         .fillMaxHeight()
-                        .padding(end = 16.dp)
+                        .padding(end = metrics.contentGap)
                 )
-                val sideWidth = 200.dp
                 val resultWidth = (
                     metrics.width - metrics.horizontalGutter * 2 - sideWidth - metrics.contentGap
                     ).coerceAtLeast(240.dp)
@@ -144,35 +150,35 @@ fun FastSearchScreen(
 }
 
 @Composable
-private fun SearchStatus(line1: String, line2: String) {
+private fun SearchStatus(line1: String, line2: String, compact: Boolean) {
     Column(
         modifier = Modifier
-            .width(200.dp)
+            .width(if (compact) 168.dp else 200.dp)
             .height(56.dp)
             .background(
-                MaterialTheme.colorScheme.surfaceVariant,
-                RoundedCornerShape(12.dp)
+                TvColors.PanelElevated,
+                RoundedCornerShape(TvSpec.CornerMd)
             )
             .border(
                 1.dp,
                 MaterialTheme.colorScheme.borderVariant,
-                RoundedCornerShape(12.dp)
+                RoundedCornerShape(TvSpec.CornerMd)
             )
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = line1,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             text = line2,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -190,11 +196,21 @@ private fun WordRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(words.size, key = { index -> "${words[index]}\u0001$index" }) { index ->
-            TvFilterChip(
-                text = words[index],
-                selected = false,
-                onClick = { onWordClick(words[index]) }
-            )
+            AssistChip(
+                onClick = { onWordClick(words[index]) },
+                modifier = Modifier
+                    .height(TvSpec.ActionHeight)
+                    .tvPointerClickable(onClick = { onWordClick(words[index]) }),
+                colors = AssistChipDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                scale = AssistChipDefaults.scale(focusedScale = 1.03f)
+            ) {
+                Text(text = words[index], style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
         }
     }
 }
@@ -214,8 +230,8 @@ private fun SiteColumn(
     ) {
         items(sites.size, key = { index -> "${sites[index]}\u0001$index" }) { index ->
             val name = sites[index]
-            TvFilterChip(
-                text = name,
+            TvListItem(
+                title = name,
                 selected = name == selectedSite,
                 onFocus = { onFocus(name) },
                 focusRequester = if (index == 0) firstFocusRequester else null,

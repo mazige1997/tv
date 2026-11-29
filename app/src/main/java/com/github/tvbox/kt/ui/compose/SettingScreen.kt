@@ -7,6 +7,7 @@ import android.os.Handler
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,8 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,12 +27,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.api.ApiConfig
 import com.github.tvbox.kt.api.DanmakuApi
@@ -65,6 +65,7 @@ import java.io.File
 @Composable
 fun SettingScreen(activity: BaseActivity) {
     val context = LocalContext.current
+    val metrics = LocalTvLayoutMetrics.current
 
     // ---- 每项的显示值:初值来自 Hawk,点击后写回并刷新 ----
     val debugOpen = remember { mutableStateOf(if (Hawk.get(HawkConfig.DEBUG_OPEN, false)) "已打开" else "已关闭") }
@@ -157,23 +158,29 @@ fun SettingScreen(activity: BaseActivity) {
         // 固定标题栏:与首页 TopBar 同一视觉语言
         SettingPageHeader(homeApi.value)
 
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scroll)
-                .padding(
-                    start = dimensionResource(R.dimen.vs_40),
-                    end = dimensionResource(R.dimen.vs_40),
-                    top = dimensionResource(R.dimen.vs_10),
-                    bottom = dimensionResource(R.dimen.vs_80)
-                ),
-            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vs_12))
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 1200.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(scroll)
+                    .padding(
+                        horizontal = metrics.horizontalGutter,
+                        top = metrics.verticalGutter / 2,
+                        bottom = metrics.verticalGutter * 2
+                    ),
+                verticalArrangement = Arrangement.spacedBy(metrics.contentGap)
+            ) {
         // ===== 配置与数据源 =====
         SettingGroupHeader("配置与数据源", collapsed["config"] == true) { toggleSection("config") }
         if (collapsed["config"] != true) {
             SettingRowGroup {
-                SettingRow("调试模式", debugOpen.value, visible = debugVisible.value) {
+                SettingRow("调试模式", checked = debugOpen.value == "已打开", visible = debugVisible.value) {
                     val next = !Hawk.get(HawkConfig.DEBUG_OPEN, false)
                     Hawk.put(HawkConfig.DEBUG_OPEN, next)
                     debugOpen.value = if (next) "已打开" else "已关闭"
@@ -208,7 +215,7 @@ fun SettingScreen(activity: BaseActivity) {
                 SettingRow("首页站源", homeApi.value) {
                     showHomeSource(context) { homeApi.value = it }
                 }
-                SettingRow("下次进入", homeLive.value) {
+                SettingRow("下次进入", checked = homeLive.value == "直播") {
                     val next = !Hawk.get(HawkConfig.DEFAULT_LOAD_LIVE, false)
                     Hawk.put(HawkConfig.DEFAULT_LOAD_LIVE, next)
                     homeLive.value = if (next) "直播" else "点播"
@@ -228,7 +235,7 @@ fun SettingScreen(activity: BaseActivity) {
                         homeRec.value = homeRecName(v)
                     }
                 }
-                SettingRow("首页多行", recStyle.value) {
+                SettingRow("首页多行", checked = recStyle.value == "是") {
                     val next = !Hawk.get(HawkConfig.HOME_REC_STYLE, false)
                     Hawk.put(HawkConfig.HOME_REC_STYLE, next)
                     recStyle.value = if (next) "是" else "否"
@@ -243,7 +250,7 @@ fun SettingScreen(activity: BaseActivity) {
                         searchView.value = searchViewName(v)
                     }
                 }
-                SettingRow("聚合搜索", fastSearch.value) {
+                SettingRow("聚合搜索", checked = fastSearch.value == "开启") {
                     val next = !Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)
                     Hawk.put(HawkConfig.FAST_SEARCH_MODE, next)
                     fastSearch.value = boolText(next)
@@ -276,7 +283,7 @@ fun SettingScreen(activity: BaseActivity) {
                         mediaCodec.value = v.name ?: ""
                     }
                 }
-                SettingRow("去广告", purify.value) {
+                SettingRow("去广告", checked = purify.value == "开启") {
                     val next = !Hawk.get(HawkConfig.M3U8_PURIFY, false)
                     Hawk.put(HawkConfig.M3U8_PURIFY, next)
                     purify.value = boolText(next)
@@ -292,7 +299,7 @@ fun SettingScreen(activity: BaseActivity) {
                         PlayerHelper.init()
                     }
                 }
-                SettingRow("自动换线", autoSwitch.value) {
+                SettingRow("自动换线", checked = autoSwitch.value == "开启") {
                     val next = !Hawk.get(HawkConfig.AUTO_SWITCH_LINE, true)
                     Hawk.put(HawkConfig.AUTO_SWITCH_LINE, next)
                     autoSwitch.value = boolText(next)
@@ -311,7 +318,7 @@ fun SettingScreen(activity: BaseActivity) {
                         com.github.tvbox.kt.ui.dialog.XWalkInitDialog(context).show()
                     }
                 }
-                SettingRow("历史合并", historyMerge.value) {
+                SettingRow("历史合并", checked = historyMerge.value == "开启") {
                     val next = !Hawk.get(HawkConfig.HISTORY_MERGE, false)
                     Hawk.put(HawkConfig.HISTORY_MERGE, next)
                     historyMerge.value = boolText(next)
@@ -331,7 +338,7 @@ fun SettingScreen(activity: BaseActivity) {
         SettingGroupHeader("弹幕设置", collapsed["danmu"] == true) { toggleSection("danmu") }
         if (collapsed["danmu"] != true) {
             SettingRowGroup {
-                SettingRow("弹幕", danmuOpen.value) {
+                SettingRow("弹幕", checked = danmuOpen.value == "开启") {
                     val next = !DanmuHelper.isOpen()
                     DanmuHelper.setOpen(next)
                     danmuOpen.value = boolText(next)
@@ -363,7 +370,7 @@ fun SettingScreen(activity: BaseActivity) {
                         scale.value = PlayerHelper.getScaleName(v)
                     }
                 }
-                SettingRow("窗口预览", preview.value) {
+                SettingRow("窗口预览", checked = preview.value == "开启") {
                     val next = !Hawk.get(HawkConfig.SHOW_PREVIEW, true)
                     Hawk.put(HawkConfig.SHOW_PREVIEW, next)
                     preview.value = boolText(next)
@@ -375,7 +382,7 @@ fun SettingScreen(activity: BaseActivity) {
         SettingGroupHeader("缓存与工具", collapsed["tools"] == true) { toggleSection("tools") }
         if (collapsed["tools"] != true) {
             SettingRowGroup {
-                SettingRow("IJK缓存", ijkCache.value) {
+                SettingRow("IJK缓存", checked = ijkCache.value == "开启") {
                     val next = !Hawk.get(HawkConfig.IJK_CACHE_PLAY, false)
                     Hawk.put(HawkConfig.IJK_CACHE_PLAY, next)
                     ijkCache.value = boolText(next)
@@ -387,13 +394,13 @@ fun SettingScreen(activity: BaseActivity) {
                 SettingRow("关于") { AboutDialog(context).show() }
             }
             SettingRowGroup {
-                SettingRow("边下边播", playCache.value) {
+                SettingRow("边下边播", checked = playCache.value == "开启") {
                     val next = !Hawk.get(HawkConfig.PLAY_CACHE, false)
                     Hawk.put(HawkConfig.PLAY_CACHE, next)
                     playCache.value = boolText(next)
                     Toast.makeText(context, if (next) "边下边播已开启,下次播放生效" else "边下边播已关闭", Toast.LENGTH_SHORT).show()
                 }
-                SettingRow("日志落盘", logDisk.value) {
+                SettingRow("日志落盘", checked = logDisk.value == "开启") {
                     val next = !Hawk.get(HawkConfig.LOG_DISK, true)
                     Hawk.put(HawkConfig.LOG_DISK, next)
                     LOG.diskEnabled = next
@@ -406,29 +413,30 @@ fun SettingScreen(activity: BaseActivity) {
         }
     }
 }
+}
 
 /** 设置页标题栏:左侧"设置"+青色强调,右侧当前站源,与首页 TopBar 风格统一。 */
 @Composable
 private fun SettingPageHeader(siteName: String) {
+    val metrics = LocalTvLayoutMetrics.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(dimensionResource(R.dimen.vs_50))
+            .height(64.dp)
             .background(TvColors.BadgeBg)
-            .padding(horizontal = dimensionResource(R.dimen.vs_40)),
+            .padding(horizontal = metrics.horizontalGutter),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = "设置",
-            color = Color.White,
-            fontSize = TvSpec.Title,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.weight(1f))
         Text(
             text = siteName,
-            color = TvColors.ValueText,
-            fontSize = TvSpec.Body,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
