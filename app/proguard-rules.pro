@@ -202,6 +202,10 @@
 -keep class tv.danmaku.ijk.** { *; }
 -dontwarn tv.danmaku.ijk.**
 
+# MDK(libmdk-jni 按类名/方法名绑定,必须原样保留)
+-keep class com.mediadevkit.sdk.** { *; }
+-dontwarn com.mediadevkit.sdk.**
+
 # ExoPlayer
 -keep class androidx.media3.** { *; }
 -dontwarn androidx.media3.**

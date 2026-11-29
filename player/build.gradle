@@ -5,10 +5,24 @@ plugins {
 android {
     namespace 'com.github.tvbox.osc.player'
     compileSdkVersion 36
+    ndkVersion "25.2.9519653"
 
     defaultConfig {
         minSdkVersion 23
         targetSdkVersion 28
+        // libmdk.so 依赖 libc++_shared.so,与 mdk-sdk 保持一致
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_shared"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
     }
 
     buildTypes {

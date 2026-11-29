@@ -15,6 +15,7 @@ quickjs-rust/target/
 .vscode/
 *.iml
 .workbuddy/
+.zcode/
 
 # 日志与生成文件
 *.log

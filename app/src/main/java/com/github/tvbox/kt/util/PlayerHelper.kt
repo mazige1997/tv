@@ -6,6 +6,8 @@ import com.github.tvbox.kt.api.ApiConfig
 import com.github.tvbox.kt.bean.IJKCode
 import com.github.tvbox.kt.player.ExoMediaPlayerFactory
 import com.github.tvbox.kt.player.IjkMediaPlayer
+import com.github.tvbox.kt.player.MdkMediaPlayer
+import com.github.tvbox.kt.player.MdkPlayerFactory
 import com.github.tvbox.kt.player.SurfaceRenderViewFactory
 import com.github.tvbox.kt.player.thirdparty.Kodi
 import com.github.tvbox.kt.player.thirdparty.MXPlayer
@@ -72,6 +74,8 @@ object PlayerHelper {
             } catch (th: Throwable) {
                 th.printStackTrace()
             }
+        } else if (playerType == 3) {
+            playerFactory = MdkPlayerFactory()
         } else {
             playerFactory = ExoMediaPlayerFactory.create()
         }
@@ -106,6 +110,8 @@ object PlayerHelper {
             } catch (th: Throwable) {
                 th.printStackTrace()
             }
+        } else if (playType == 3) {
+            playerFactory = MdkPlayerFactory()
         } else {
             playerFactory = ExoMediaPlayerFactory.create()
         }
@@ -139,6 +145,7 @@ object PlayerHelper {
             val playersInfo = HashMap<Int, String>()
             playersInfo[1] = "IJK播放器"
             playersInfo[2] = "EXO播放器"
+            playersInfo[3] = "MDK播放器"
             playersInfo[10] = "MX播放器"
             playersInfo[11] = "Reex播放器"
             playersInfo[12] = "Kodi播放器"
@@ -156,6 +163,7 @@ object PlayerHelper {
             val playersExist = HashMap<Int, Boolean>()
             playersExist[1] = true
             playersExist[2] = true
+            playersExist[3] = true
             playersExist[10] = MXPlayer.getPackageInfo() != null
             playersExist[11] = ReexPlayer.getPackageInfo() != null
             playersExist[12] = Kodi.getPackageInfo() != null

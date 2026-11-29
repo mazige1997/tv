@@ -32,6 +32,13 @@ class ExoMediaPlayerFactory : PlayerFactory<ExoPlayer>() {
     }
 }
 
+/** MDK 工厂,与 ExoMediaPlayerFactory 同构。 */
+class MdkPlayerFactory : PlayerFactory<MdkMediaPlayer>() {
+    override fun createPlayer(context: Context): MdkMediaPlayer {
+        return MdkMediaPlayer(context)
+    }
+}
+
 /** 轨道信息,Kotlin 移植(与旧版 TrackInfoBean/TrackInfo 一致)。 */
 class TrackInfoBean {
     var trackId = 0
