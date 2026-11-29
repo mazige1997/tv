@@ -27,6 +27,8 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
     private float mSpeed = 1.0f;
     private int mLastReportedWidth;
     private int mLastReportedHeight;
+    private Surface mCurrentSurface;
+    private SurfaceHolder mCurrentHolder;
 
     public MdkPlayer(Context context) {
     }
@@ -120,6 +122,8 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
     private void destroyPlayer() {
         final MDKPlayer player = mMediaPlayer;
         mMediaPlayer = null;
+        mCurrentSurface = null;
+        mCurrentHolder = null;
         if (player == null) return;
         try {
             player.destroy();
@@ -160,6 +164,10 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
         if (size[0] == mLastReportedWidth && size[1] == mLastReportedHeight) return;
         mLastReportedWidth = size[0];
         mLastReportedHeight = size[1];
+        // 显式把渲染目标大小同步给内核,不依赖异步生效的窗口查询
+        if (mCurrentSurface != null) {
+            mMediaPlayer.setSurface(mCurrentSurface, size[0], size[1]);
+        }
         if (mPlayerEventListener != null) {
             mPlayerEventListener.onVideoSizeChanged(size[0], size[1]);
         }
@@ -177,11 +185,20 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
 
     @Override
     public void setSurface(Surface surface) {
-        if (mMediaPlayer != null) mMediaPlayer.setSurface(surface);
+        mCurrentSurface = surface;
+        if (mMediaPlayer != null) {
+            // 已知视频尺寸时显式传入渲染目标大小:缓冲尺寸调整对已入队缓冲
+            // 异步生效,内核重新查询窗口会拿到旧尺寸,导致画面停留在小块区域
+            int w = mLastReportedWidth > 0 ? mLastReportedWidth : -1;
+            int h = mLastReportedHeight > 0 ? mLastReportedHeight : -1;
+            mMediaPlayer.setSurface(surface, w, h);
+        }
     }
 
     @Override
     public void setDisplay(SurfaceHolder holder) {
+        mCurrentHolder = holder;
+        mCurrentSurface = null;
         if (mMediaPlayer != null) mMediaPlayer.setSurfaceHolder(holder);
     }
 

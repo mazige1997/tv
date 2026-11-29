@@ -89,7 +89,15 @@ public class MDKPlayer implements SurfaceHolder.Callback {
     }
 
     public void setSurface(Surface surface) {
-        setSurface(surface, -1, -1); // 官方语义:-1 表示尺寸未知,由内核查询窗口
+        applySurface(surface, -1, -1); // 官方语义:-1 表示尺寸未知,由内核查询窗口
+    }
+
+    /**
+     * 带渲染目标尺寸挂载。已知视频尺寸时应显式传入:缓冲尺寸的调整对已入队
+     * 缓冲是异步生效的,依赖内核重新查询窗口会拿到旧尺寸(表现为画面很小)
+     */
+    public void setSurface(Surface surface, int width, int height) {
+        applySurface(surface, width, height);
     }
 
     public void destroy() {
@@ -142,7 +150,7 @@ public class MDKPlayer implements SurfaceHolder.Callback {
             mSurfaceHolder.addCallback(this);
     }
 
-    private void setSurface(Surface surface, int w, int h) {
+    private void applySurface(Surface surface, int w, int h) {
         if (native_ptr == 0)
             return;
         nativeSetSurface(native_ptr, surface, w, h);
