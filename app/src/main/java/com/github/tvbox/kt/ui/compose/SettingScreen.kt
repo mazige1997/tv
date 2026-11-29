@@ -169,8 +169,8 @@ fun SettingScreen(activity: BaseActivity) {
                     .widthIn(max = 1200.dp)
                     .fillMaxWidth()
                     .verticalScroll(scroll)
+                    .padding(horizontal = metrics.horizontalGutter)
                     .padding(
-                        horizontal = metrics.horizontalGutter,
                         top = metrics.verticalGutter / 2,
                         bottom = metrics.verticalGutter * 2
                     ),

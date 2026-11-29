@@ -211,7 +211,7 @@ fun DetailScreen(
                 ) {
                     Text(
                         text = state.playUrl,
-                        style = MaterialTheme.typography.caption,
+                        style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
