@@ -88,6 +88,7 @@ jobs:
           "$SDKMANAGER" \
             "platforms;android-36" \
             "build-tools;36.0.0" \
+            "cmake;3.22.1" \
             "ndk;25.2.9519653" > /dev/null
 
       - name: 安装 Rust 及 Android 交叉编译目标
@@ -158,11 +159,17 @@ jobs:
           echo "--- 严格校验 ---"
           check_so "$APK32"  armeabi-v7a libtvbox_core.so
           check_so "$APK32"  armeabi-v7a libplayer.so
+          check_so "$APK32"  armeabi-v7a libmdk.so
+          check_so "$APK32"  armeabi-v7a libmdk-jni.so
           check_so "$APK64"  arm64-v8a  libtvbox_core.so
           check_so "$APK64"  arm64-v8a  libplayer.so
+          check_so "$APK64"  arm64-v8a  libmdk.so
+          check_so "$APK64"  arm64-v8a  libmdk-jni.so
           check_so "$APKALL" armeabi-v7a libtvbox_core.so
           check_so "$APKALL" arm64-v8a  libtvbox_core.so
           check_so "$APKALL" x86_64     libtvbox_core.so
+          check_so "$APKALL" armeabi-v7a libmdk.so
+          check_so "$APKALL" arm64-v8a  libmdk.so
           echo "三个 APK 的 native 库校验全部通过"
 
       - name: 解析 Release 标签

@@ -19,13 +19,11 @@ import xyz.doikki.videoplayer.util.PlayerUtils;
 public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListener {
 
     protected MDKPlayer mMediaPlayer;
-    private final Context mAppContext;
     private int mBufferedPercent;
     private String mUrl;
     private float mSpeed = 1.0f;
 
     public MdkPlayer(Context context) {
-        mAppContext = context.getApplicationContext();
     }
 
     @Override

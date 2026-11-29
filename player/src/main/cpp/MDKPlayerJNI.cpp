@@ -186,7 +186,7 @@ MDK_JNI(jlong, MDKPlayer_nativeCreate)
     //p->setDecoders(MediaType::Video, {"MediaCodec:ndk_codec=1", "FFmpeg"});
     p->setDecoders(MediaType::Video, {"AMediaCodec:dv=0:acquire=latest:ndk_codec=1:java=0:copy=0:surface=1:image=1:async=1:low_latency=1", "FFmpeg"});
     //putenv("EGL_HDR_METADATA=0");
-    putenv("GL_YUV_SAMPLER=1");
+    setenv("GL_YUV_SAMPLER", "1", 1); // bionic 的 putenv 接收 char*,避免 string-literal 警告
     //putenv("LOG_SHADER=1");
     return jlong(pr);
 }
