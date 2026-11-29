@@ -57,7 +57,7 @@ constructor(private val key: String, private val api: String, private val dex: C
         private val SPIDER_STRING_CODE = "import * as spider from '%s'\n\n" +
             "if (!globalThis.__JS_SPIDER__) {\n" +
             "    if (spider.__jsEvalReturn) {\n" +
-            "        globalThis.req = http\n" +
+            "        globalThis.req = (url, options) => http(url, Object.assign({ async: false }, options))\n" +
             "        globalThis.__JS_SPIDER__ = spider.__jsEvalReturn()\n" +
             "        globalThis.__JS_SPIDER__.is_cat = true\n" +
             "    } else if (spider.default) {\n" +
@@ -454,7 +454,7 @@ constructor(private val key: String, private val api: String, private val dex: C
         }
         val c = content ?: ""
         return if (c.contains("__jsEvalReturn")) {
-            ctx!!.evaluate("req = http")
+            ctx!!.evaluate("req = (url, options) => http(url, Object.assign({ async: false }, options))")
             c + global + " = __jsEvalReturn()"
         } else if (c.contains("__JS_SPIDER__")) {
             c.replace("__JS_SPIDER__", global)

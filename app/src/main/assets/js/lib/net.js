@@ -1,6 +1,7 @@
-let req = (url, options) => http(url, Object.assign({
+const req = (url, options) => http(url, Object.assign({
     async: false
 }, options));
+globalThis.req = req;
 
 function http(url, options = {}) {
     if (options?.async === false) return _http(url, options)

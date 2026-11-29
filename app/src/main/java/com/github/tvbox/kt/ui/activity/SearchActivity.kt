@@ -422,9 +422,9 @@ class SearchActivity : BaseActivity() {
                 item.minWidth = minWidth
                 item.setPadding(paddingH, 0, paddingH, 0)
                 item.setBackgroundResource(R.drawable.shape_search_word)
-                item.stateListAnimator = android.animation.AnimatorInflater.loadAnimator(
+                item.stateListAnimator = android.animation.AnimatorInflater.loadStateListAnimator(
                     this@SearchActivity, R.animator.focus_scale
-                ) as android.animation.StateListAnimator
+                )
                 item.measure(
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                     View.MeasureSpec.makeMeasureSpec(itemHeight, View.MeasureSpec.EXACTLY)

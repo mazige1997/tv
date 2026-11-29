@@ -82,5 +82,11 @@ function fetchJson(url) {
     }
     console.log("b64:", btoa("hello spider"));
     console.log("ua:", SITE.headers["User-Agent"]);
+    globalThis._http = (url, options) => options.async === false ? "sync-response" : Promise.resolve("async-response");
+    eval(__readFile("../app/src/main/assets/js/lib/net.js"));
+    if (globalThis.req("https://example.com", {}) !== "sync-response") {
+        throw new Error("spider req must default to synchronous HTTP");
+    }
+    console.log("req: sync");
     console.log("done spider");
 })();

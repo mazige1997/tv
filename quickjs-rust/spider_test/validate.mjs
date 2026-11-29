@@ -3,6 +3,8 @@
 // 2. const ret = spider.__jsEvalReturn()
 // 3. ret.init(); ret.home(); ret.category(); ret.detail(); ret.search(); ret.play()
 const CONF = JSON.parse(__readFile("subscribe_test.json"));
+const nativeReq = globalThis.req;
+globalThis.req = (url, options) => nativeReq(url, Object.assign({ async: false }, options));
 console.log("sites:", CONF.sites.length);
 
 const results = [];
@@ -38,7 +40,8 @@ for (const site of CONF.sites) {
                 entry.steps.push("play:url=" + (play.url || "").substring(0, 30));
             }
         }
-        entry.ok = true;
+        entry.ok = home.class.length > 0;
+        if (!entry.ok) entry.steps.push("home:empty");
     } catch (e) {
         entry.steps.push("ERROR: " + (e && e.message ? e.message : String(e)));
     }
