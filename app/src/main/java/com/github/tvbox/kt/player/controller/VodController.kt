@@ -52,7 +52,7 @@ import com.github.tvbox.kt.util.SubtitleHelper
 import com.github.tvbox.kt.util.VideoParseRuler
 import com.github.tvbox.kt.util.thunder.Jianpian
 import com.github.tvbox.kt.util.thunder.Thunder
-import com.google.android.exoplayer2.ui.SubtitleView
+import androidx.media3.ui.SubtitleView
 import com.lzy.okgo.OkGo
 import com.lzy.okgo.callback.AbsCallback
 import com.lzy.okgo.model.HttpHeaders

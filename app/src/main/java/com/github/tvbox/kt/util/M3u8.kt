@@ -757,7 +757,7 @@ object M3u8 {
         if (url == null) return ""
         val line = url.trim()
         if (line.isEmpty() || line.startsWith("http://") || line.startsWith("https://")) return line
-        return com.google.android.exoplayer2.util.UriUtil.resolve(base, line)
+        return androidx.media3.common.util.UriUtil.resolve(base, line)
     }
 
     private fun shouldKeepMediaUrl(
@@ -780,7 +780,7 @@ object M3u8 {
     private fun resolveUriLine(base: String, line: String): String {
         val matcher = REGEX_URI.matcher(line)
         val value = if (matcher.find()) matcher.group(1) else null
-        return if (value == null) line else line.replace(value, com.google.android.exoplayer2.util.UriUtil.resolve(base, value))
+        return if (value == null) line else line.replace(value, androidx.media3.common.util.UriUtil.resolve(base, value))
     }
 
     private fun normalizeMediaPlaylist(content: String): String {
@@ -978,7 +978,7 @@ object M3u8 {
         return if (hasUriAttribute(line)) {
             resolveUriLine(base, line)
         } else {
-            com.google.android.exoplayer2.util.UriUtil.resolve(base, line)
+            androidx.media3.common.util.UriUtil.resolve(base, line)
         }
     }
 }

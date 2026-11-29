@@ -6,7 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
 import android.util.Base64
-import com.google.android.exoplayer2.util.UriUtil
+import androidx.media3.common.util.UriUtil
 import com.github.tvbox.kt.KtApp
 import com.github.tvbox.kt.bean.IJKCode
 import com.github.tvbox.kt.bean.LiveChannelGroup

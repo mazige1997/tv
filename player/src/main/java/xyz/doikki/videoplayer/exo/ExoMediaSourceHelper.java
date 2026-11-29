@@ -4,23 +4,23 @@ import android.content.Context;
 import android.net.Uri;
 import android.text.TextUtils;
 
-import com.google.android.exoplayer2.C;
-import com.google.android.exoplayer2.MediaItem;
-import com.google.android.exoplayer2.database.ExoDatabaseProvider;
-import com.google.android.exoplayer2.ext.rtmp.RtmpDataSourceFactory;
-import com.google.android.exoplayer2.source.MediaSource;
-import com.google.android.exoplayer2.source.ProgressiveMediaSource;
-import com.google.android.exoplayer2.source.dash.DashMediaSource;
-import com.google.android.exoplayer2.source.hls.HlsMediaSource;
-import com.google.android.exoplayer2.source.rtsp.RtspMediaSource;
-import com.google.android.exoplayer2.upstream.DataSink;
-import com.google.android.exoplayer2.upstream.DataSource;
-import com.google.android.exoplayer2.upstream.DataSpec;
-import com.google.android.exoplayer2.upstream.cache.Cache;
-import com.google.android.exoplayer2.upstream.cache.CacheDataSink;
-import com.google.android.exoplayer2.upstream.cache.CacheDataSource;
-import com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvictor;
-import com.google.android.exoplayer2.upstream.cache.SimpleCache;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.database.ExoDatabaseProvider;
+import androidx.media3.datasource.rtmp.RtmpDataSourceFactory;
+import androidx.media3.datasource.DataSink;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DataSpec;
+import androidx.media3.datasource.cache.Cache;
+import androidx.media3.datasource.cache.CacheDataSink;
+import androidx.media3.datasource.cache.CacheDataSource;
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
+import androidx.media3.datasource.cache.SimpleCache;
+import androidx.media3.exoplayer.dash.DashMediaSource;
+import androidx.media3.exoplayer.hls.HlsMediaSource;
+import androidx.media3.exoplayer.rtsp.RtspMediaSource;
+import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 
 import java.io.File;
 import java.io.IOException;
@@ -271,7 +271,7 @@ public final class ExoMediaSourceHelper {
                 };
             }
         };
-        // 关键修复:不要设置 FLAG_IGNORE_CACHE_ON_ERROR。ExoPlayer 2.19 的 CacheDataSource
+        // 关键修复:不要设置 FLAG_IGNORE_CACHE_ON_ERROR。Media3 1.11.1 的 CacheDataSource
         // 一旦某次写入遇到 IOException(首个 ts 切片网络抖动/超时即可触发),seenCacheError
         // 会被永久置位,之后所有请求都走 shouldIgnoreCacheForRequest() 返回非 -1,
         // 导致整个播放器实例彻底绕过缓存 —— 表现为缓存目录始终 files=1 size=0B。
@@ -339,7 +339,7 @@ public final class ExoMediaSourceHelper {
      * @return A new DataSource factory.
      */
     private DataSource.Factory getDataSourceFactory() {
-        return new com.google.android.exoplayer2.upstream.DefaultDataSourceFactory(mAppContext, getHttpDataSourceFactory());
+        return new androidx.media3.datasource.DefaultDataSourceFactory(mAppContext, getHttpDataSourceFactory());
     }
 
     /**

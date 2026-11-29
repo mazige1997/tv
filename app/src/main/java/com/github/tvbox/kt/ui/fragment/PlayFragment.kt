@@ -36,7 +36,7 @@ import android.widget.Toast
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.DiffUtil
-import com.google.android.exoplayer2.text.Cue
+import androidx.media3.common.text.Cue
 import com.google.gson.JsonObject
 import com.github.tvbox.kt.KtApp
 import com.github.tvbox.kt.R

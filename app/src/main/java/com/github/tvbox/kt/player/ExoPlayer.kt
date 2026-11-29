@@ -7,24 +7,24 @@ import com.github.tvbox.kt.util.AudioTrackMemory
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.LOG
 import com.orhanobut.hawk.Hawk
-import com.google.android.exoplayer2.C
-import com.google.android.exoplayer2.DefaultLoadControl
-import com.google.android.exoplayer2.DefaultRenderersFactory
-import com.google.android.exoplayer2.Format
-import com.google.android.exoplayer2.PlaybackException
-import com.google.android.exoplayer2.Player
-import com.google.android.exoplayer2.Renderer
-import com.google.android.exoplayer2.RenderersFactory
-import com.google.android.exoplayer2.Tracks
-import com.google.android.exoplayer2.decoder.DecoderCounters
-import com.google.android.exoplayer2.source.TrackGroup
-import com.google.android.exoplayer2.source.TrackGroupArray
-import com.google.android.exoplayer2.text.Cue
-import com.google.android.exoplayer2.text.CueGroup
-import com.google.android.exoplayer2.text.TextOutput
-import com.google.android.exoplayer2.trackselection.DefaultTrackSelector
-import com.google.android.exoplayer2.trackselection.MappingTrackSelector
-import com.google.android.exoplayer2.util.MimeTypes
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.text.Cue
+import androidx.media3.common.text.CueGroup
+import androidx.media3.common.MimeTypes
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.DecoderCounters
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.RenderersFactory
+import androidx.media3.exoplayer.source.TrackGroupArray
+import androidx.media3.exoplayer.text.TextOutput
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.trackselection.MappingTrackSelector
+import androidx.media3.common.TrackGroup
 import xyz.doikki.videoplayer.exo.ExoMediaPlayer
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
@@ -86,12 +86,12 @@ class ExoPlayer(context: Context) : ExoMediaPlayer(context) {
     override fun initPlayer() {
         // 缓冲调优:直播维持 DKVideo 默认(50s/50s,不改以免增大直播延迟);
         // 点播把上限收到 30s、下限放到 15s,让播放器提前多缓冲后续分片。
-        // 注意本依赖(ExoPlayer 2.19.1)的 DEFAULT_MIN_BUFFER_MS=50000,
+        // 注意本依赖(Media3 1.11.1)的 DEFAULT_MIN_BUFFER_MS=50000,
         // 若只把 max 改成 30000 而 min 保持 50000,setBufferDurationsMs 会因
         // max<min 抛 IllegalArgumentException,导致 mInternalPlayer 创建失败,
         // 之后每条线路都在空 player 上调 setPlayWhenReady() -> NPE,表现为
         // 「获取播放信息错误」。min/max 必须成对设置且满足:
-        //   min >= bufferForPlaybackAfterRebuffer(5000), max >= min。
+        //   min >= bufferForPlaybackAfterRebuffer(2000), max >= min。
         val isLive = try {
             Hawk.get(HawkConfig.PLAYER_IS_LIVE, false)
         } catch (t: Throwable) {

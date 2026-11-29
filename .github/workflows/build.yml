@@ -86,8 +86,8 @@ jobs:
           echo "使用 sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
             "ndk;25.2.9519653" > /dev/null
 
       - name: 安装 Rust 及 Android 交叉编译目标
