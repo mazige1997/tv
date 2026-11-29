@@ -212,9 +212,9 @@ tasks.named("preBuild") {
 }
 
 dependencies {
-    // 复用成熟的播放器框架与 quickjs 引擎模块
+    // 复用成熟的播放器框架;QuickJS Java 包装辅助类位于 app 源码,原生引擎由 Rust JNI 提供
     implementation(project(":player"))
-    implementation(project(":quickjs"))
+    implementation("wang.harlon.quickjs:wrapper-java:2.1.0")
 
     // 原版依赖库(jar/aar),保证 thunder(磁力/迅雷)、xwalk(webview嗅探)能力不丢
     api(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))

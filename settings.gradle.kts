@@ -36,10 +36,7 @@ rootProject.name = "TVBox-Kotlin"
 include(":app")
 project(":app").projectDir = file("app")
 
-// 复用成熟稳定的 Java 库模块(播放器框架 / quickjs 引擎封装),保证零回归
+// 复用成熟稳定的 Java 库模块(播放器框架),保证零回归
 // 模块已随仓库一起提交,不再依赖上一级目录,保证 GitHub Actions 可独立构建
 include(":player")
 project(":player").projectDir = file("player")
-
-include(":quickjs")
-project(":quickjs").projectDir = file("quickjs")

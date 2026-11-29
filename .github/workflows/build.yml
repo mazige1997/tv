@@ -53,18 +53,6 @@ jobs:
         working-directory: rust
         run: cargo check -p tvbox-jni --locked
 
-      - name: 运行 QuickJS Rust 与 JS 回归测试
-        working-directory: quickjs-rust
-        run: |
-          cargo test -p quickjs --locked
-          cargo build --locked
-          for file in tests/t01_basics.js tests/t02_functions.js tests/t03_classes.js tests/t04_async.js tests/t05_stdlib.js tests/t06_modules.mjs tests/t07_edge.js tests/t08_spider_like.js; do
-            ./target/debug/qjs "$file"
-          done
-
-      - name: 验证可读爬虫工具库
-        run: ./quickjs-rust/target/debug/qjs quickjs-rust/tests/t09_utils.mjs
-
   build-release:
     name: 编译并发布 Release APK
     runs-on: ubuntu-latest

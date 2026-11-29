@@ -3,12 +3,5 @@
 version = 4
 
 [[package]]
-name = "qjs"
-version = "0.1.0"
-dependencies = [
- "quickjs",
-]
-
-[[package]]
 name = "quickjs"
 version = "0.1.0"
