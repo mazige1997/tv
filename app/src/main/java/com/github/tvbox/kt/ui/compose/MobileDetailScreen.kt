@@ -199,7 +199,7 @@ private fun MobileDetailScreen(
                             name = state.posterName,
                             pic = state.posterUrl,
                             modifier = Modifier.fillMaxSize(),
-                            targetWidth = maxWidth,
+                            targetWidth = this@BoxWithConstraints.maxWidth,
                             targetHeight = posterHeight
                         )
                     }

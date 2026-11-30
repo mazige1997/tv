@@ -105,7 +105,7 @@ private fun MobileFastSearchScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     rowItemsIndexed(state.words, key = { index, word -> "$word\u0001$index" }) { _, word ->
-                        AssistChip(onClick = { onWordClick(word) }) { Text(word) }
+                        AssistChip(onClick = { onWordClick(word) }, label = { Text(word) })
                     }
                 }
             }
