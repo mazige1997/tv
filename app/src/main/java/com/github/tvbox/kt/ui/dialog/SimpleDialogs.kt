@@ -2,39 +2,52 @@ package com.github.tvbox.kt.ui.dialog
 
 import android.content.Context
 import android.widget.TextView
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.cache.RoomDataManger
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
-/** 双按钮提示对话框,Kotlin 移植(与旧版 TipDialog 一致)。 */
+/** 双按钮提示对话框：Compose 版。 */
 class TipDialog(
     context: Context,
     tip: String,
     left: String,
     right: String,
-    listener: OnListener
-) : BaseDialog(context) {
+    private val listener: OnListener
+) : ComposeDialog(context) {
 
     interface OnListener {
         fun left()
-
         fun right()
-
         fun cancel()
     }
 
+    private val tipText = tip
+    private val leftText = left
+    private val rightText = right
+
     init {
-        setContentView(R.layout.dialog_tip)
         setCanceledOnTouchOutside(false)
-        val tipInfo = findViewById<TextView>(R.id.tipInfo)
-        val leftBtn = findViewById<TextView>(R.id.leftBtn)
-        val rightBtn = findViewById<TextView>(R.id.rightBtn)
-        tipInfo.text = tip
-        leftBtn.text = left
-        rightBtn.text = right
-        leftBtn.setOnClickListener { listener.left() }
-        rightBtn.setOnClickListener { listener.right() }
         setOnCancelListener { listener.cancel() }
+    }
+
+    @Composable
+    override fun Content() {
+        DialogText(tipText)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DialogButton(leftText, { listener.left() }, primary = false, modifier = Modifier.weight(1f))
+            DialogButton(rightText, { listener.right() }, modifier = Modifier.weight(1f))
+        }
     }
 }
 
@@ -87,13 +100,17 @@ class AboutDialog(context: Context) : ComposeDialog(context) {
     }
 }
 
-/** 影片简介对话框,Kotlin 移植(与旧版 DescDialog 一致)。 */
-class DescDialog(context: Context) : BaseDialog(context) {
+/** 影片简介对话框：Compose 版，纯文本展示。 */
+class DescDialog(context: Context) : ComposeDialog(context) {
+    private var describe by mutableStateOf("")
 
     fun setDescribe(describe: String) {
-        val tvDescribe = findViewById<TextView>(R.id.describe)
-        tvDescribe.text = describe
-        tvDescribe.requestFocus()
-        if (com.github.tvbox.kt.util.PlatformInput.touchEnabled) tvDescribe.requestFocusFromTouch()
+        this.describe = describe
+    }
+
+    @Composable
+    override fun Content() {
+        DialogTitle("影片简介")
+        DialogText(describe)
     }
 }

@@ -2,102 +2,127 @@ package com.github.tvbox.kt.ui.dialog
 
 import android.app.Activity
 import android.content.Context
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
-import androidx.recyclerview.widget.DiffUtil
-import com.github.tvbox.kt.R
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.tvbox.kt.bean.SourceBean
-import com.github.tvbox.kt.ui.adapter.CheckboxSearchAdapter
-import com.github.tvbox.kt.util.FastClickCheckUtil
-import com.owen.tvrecyclerview.widget.TvRecyclerView
-import com.owen.tvrecyclerview.widget.V7GridLayoutManager
-import com.github.tvbox.kt.util.DimensionUtils
-import java.util.HashMap
+import com.github.tvbox.kt.ui.compose.TvColors
+import com.github.tvbox.kt.util.SearchHelper
 
-/** 搜索源勾选对话框,Kotlin 移植(与旧版 SearchCheckboxDialog 一致)。 */
+/**
+ * 搜索源勾选对话框：Compose 版。
+ *
+ * 保留调用方直接访问的 mSourceList 字段与 setMSourceList；
+ * dismiss 时把勾选结果写回 SearchHelper（原 setMCheckedSources 的副作用）。
+ */
 class SearchCheckboxDialog(
     context: Context,
     sourceList: List<SourceBean>?,
     checkedSources: HashMap<String, String>?
-) : BaseDialog(context) {
+) : ComposeDialog(context) {
 
-    var mGridView: TvRecyclerView? = null
-    var checkboxSearchAdapter: CheckboxSearchAdapter? = null
+    override val scrollable: Boolean = false
+
     @JvmField
     var mSourceList: List<SourceBean>? = sourceList
-    var checkAll: TextView? = null
-    var clearAll: TextView? = null
 
-    var mCheckSourcees: HashMap<String, String>? = checkedSources
+    // Compose 状态：勾选 key 集合，初值来自外部 map
+    private val checked = mutableStateListOf<String>().apply {
+        checkedSources?.keys?.let { addAll(it) }
+    }
 
     init {
-        if (context is Activity) {
-            setOwnerActivity(context)
-        }
+        if (context is Activity) setOwnerActivity(context)
         setCanceledOnTouchOutside(false)
         setCancelable(true)
-        setContentView(R.layout.dialog_checkbox_search)
-        initView(context)
     }
 
     override fun dismiss() {
-        checkboxSearchAdapter?.setMCheckedSources()
+        // 原 adapter.setMCheckedSources() 的副作用：持久化勾选结果与「是否全选」
+        val map = HashMap<String, String>()
+        checked.forEach { map[it] = "1" }
+        SearchHelper.putCheckedSources(map, (mSourceList?.size ?: 0) == map.size)
         super.dismiss()
-    }
-
-    private fun initView(context: Context) {
-        mGridView = findViewById(R.id.mGridView)
-        checkAll = findViewById(R.id.checkAll)
-        clearAll = findViewById(R.id.clearAll)
-        checkboxSearchAdapter = CheckboxSearchAdapter(object : DiffUtil.ItemCallback<SourceBean>() {
-            override fun areItemsTheSame(oldItem: SourceBean, newItem: SourceBean): Boolean {
-                return oldItem.key == newItem.key
-            }
-
-            override fun areContentsTheSame(oldItem: SourceBean, newItem: SourceBean): Boolean {
-                return oldItem.name == newItem.name
-            }
-        })
-        mGridView!!.setHasFixedSize(true)
-
-        val size = mSourceList?.size ?: 0
-        var spanCount = (Math.floor((size / 10).toDouble())).toInt()
-        if (spanCount <= 0) spanCount = 1
-        if (spanCount > 3) spanCount = 3
-        mGridView!!.layoutManager = V7GridLayoutManager(context, spanCount)
-        val root = findViewById<View>(R.id.root)
-        val clp = root.layoutParams
-        clp.width = DimensionUtils.dialogWidth(context, (400 + 260 * (spanCount - 1)).toFloat())
-        root.layoutParams = clp
-
-        mGridView!!.setAdapter(checkboxSearchAdapter)
-        checkboxSearchAdapter!!.setData(mSourceList!!, mCheckSourcees)
-        if (mCheckSourcees != null) {
-            for (i in mSourceList!!.indices) {
-                val key = mSourceList!![i].key
-                if (mCheckSourcees!!.containsKey(key)) {
-                    break
-                }
-            }
-        }
-        checkAll!!.setOnClickListener { view ->
-            FastClickCheckUtil.check(view)
-            mCheckSourcees = HashMap()
-            for (sourceBean in mSourceList!!) {
-                mCheckSourcees!![sourceBean.key] = "1"
-            }
-            checkboxSearchAdapter!!.setData(mSourceList!!, mCheckSourcees)
-        }
-        clearAll!!.setOnClickListener { view ->
-            FastClickCheckUtil.check(view)
-            mCheckSourcees = HashMap()
-            checkboxSearchAdapter!!.setData(mSourceList!!, mCheckSourcees)
-        }
     }
 
     fun setMSourceList(sourceBeanList: List<SourceBean>?) {
         mSourceList = sourceBeanList
-        checkboxSearchAdapter!!.setData(mSourceList!!, mCheckSourcees)
+    }
+
+    @Composable
+    override fun Content() {
+        DialogTitle("搜索源选择")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DialogButton("全选", {
+                checked.clear()
+                mSourceList?.forEach { checked.add(it.key) }
+            }, primary = false, modifier = Modifier.weight(1f))
+            DialogButton("清空", { checked.clear() }, primary = false, modifier = Modifier.weight(1f))
+        }
+        val sources = mSourceList ?: emptyList()
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 140.dp),
+            modifier = Modifier.fillMaxWidth().height(360.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(sources, key = { it.key }) { source ->
+                SourceCheckRow(
+                    name = source.name,
+                    checked = source.key in checked,
+                    onToggle = { isChecked ->
+                        if (isChecked) {
+                            if (source.key !in checked) checked.add(source.key)
+                        } else {
+                            checked.remove(source.key)
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourceCheckRow(name: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clickable { onToggle(!checked) }
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onToggle,
+            colors = CheckboxDefaults.colors(
+                checkedColor = TvColors.Accent,
+                uncheckedColor = TvColors.HintText
+            )
+        )
+        Text(name, color = TvColors.RowText, fontSize = 13.sp)
     }
 }

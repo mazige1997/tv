@@ -3,7 +3,6 @@ package com.github.tvbox.kt.ui.dialog
 import android.app.Activity
 import android.content.Context
 import android.view.View
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.compose.foundation.background
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.recyclerview.widget.DiffUtil
@@ -159,29 +160,18 @@ private fun SelectRow(
     }
 }
 
-/** 直播分组密码对话框,Kotlin 移植(与旧版 LivePasswordDialog 一致)。 */
-class LivePasswordDialog(context: Context) : BaseDialog(context) {
-    private val inputPassword: EditText
-
+/** 直播分组密码对话框：Compose 版。 */
+class LivePasswordDialog(context: Context) : ComposeDialog(context) {
+    private var password by mutableStateOf("")
     private var listener: OnListener? = null
 
     interface OnListener {
         fun onChange(password: String)
-
         fun onCancel()
     }
 
     init {
-        setOwnerActivity(context as Activity)
-        setContentView(R.layout.dialog_live_password)
-        inputPassword = findViewById(R.id.input)
-        findViewById<View>(R.id.inputSubmit).setOnClickListener { v ->
-            val password = inputPassword.text.toString().trim()
-            if (password.isNotEmpty()) {
-                listener?.onChange(password)
-                dismiss()
-            }
-        }
+        if (context is Activity) setOwnerActivity(context)
     }
 
     override fun onBackPressed() {
@@ -192,6 +182,27 @@ class LivePasswordDialog(context: Context) : BaseDialog(context) {
 
     fun setOnListener(listener: OnListener?) {
         this.listener = listener
+    }
+
+    @Composable
+    override fun Content() {
+        DialogTitle("直播分组密码")
+        DialogTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = "密码",
+            imeAction = ImeAction.Done,
+            keyboardActions = KeyboardActions(onDone = { submit() })
+        )
+        DialogButton("确定", { submit() }, modifier = Modifier.fillMaxWidth())
+    }
+
+    private fun submit() {
+        val value = password.trim()
+        if (value.isNotEmpty()) {
+            listener?.onChange(value)
+            dismiss()
+        }
     }
 }
 

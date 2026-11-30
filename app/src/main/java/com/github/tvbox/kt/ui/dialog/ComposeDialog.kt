@@ -68,20 +68,30 @@ abstract class ComposeDialog(
      */
     protected open val scrollable: Boolean = true
 
+    /**
+     * 全屏弹窗（如筛选、选集）：跳过 480dp 面板包装与 mobile 宽度限制，
+     * 由子类 Content() 自己铺满并控制布局。
+     */
+    protected open val fullscreen: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val view = ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
                 DialogTheme {
-                    DialogSurface(scrollable = this@ComposeDialog.scrollable) { Content() }
+                    if (this@ComposeDialog.fullscreen) {
+                        Content()
+                    } else {
+                        DialogSurface(scrollable = this@ComposeDialog.scrollable) { Content() }
+                    }
                 }
             }
         }
         setContentView(view)
 
         // mobile 竖屏：宽度为屏宽 92%、上限 480dp；TV 端由 DialogSurface 固定 480dp。
-        if (!PlatformInput.isTv) {
+        if (!PlatformInput.isTv && !fullscreen) {
             window?.let { w ->
                 val dm = context.resources.displayMetrics
                 val width = minOf((dm.widthPixels * 0.92f).toInt(), (480 * dm.density).toInt())

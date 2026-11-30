@@ -3,65 +3,53 @@ package com.github.tvbox.kt.ui.dialog
 import android.app.Activity
 import android.content.Context
 import android.text.TextUtils
-import android.view.View
-import android.widget.EditText
-import android.widget.ProgressBar
-import android.widget.TextView
 import android.widget.Toast
-import com.chad.library.adapter.base.BaseQuickAdapter
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.api.DanmakuApi
 import com.github.tvbox.kt.bean.DanmuSearchResult
-import com.github.tvbox.kt.ui.adapter.SearchDanmuAdapter
-import com.github.tvbox.kt.util.FastClickCheckUtil
-import com.owen.tvrecyclerview.widget.TvRecyclerView
-import com.owen.tvrecyclerview.widget.V7LinearLayoutManager
-import java.util.ArrayList
+import com.github.tvbox.kt.ui.compose.TvColors
 
-/** 弹幕搜索对话框,Kotlin 移植(与旧版 SearchDanmuDialog 一致)。 */
-class SearchDanmuDialog(context: Context) : BaseDialog(context) {
-    private var gridView: TvRecyclerView? = null
-    private var searchAdapter: SearchDanmuAdapter? = null
-    private var searchInput: EditText? = null
-    private var loadingBar: ProgressBar? = null
-    private var danmuLoader: DanmuLoader? = null
+/**
+ * 弹幕搜索对话框：Compose 版。
+ * 网络加载/取消逻辑保留，UI 用 mutableStateListOf 承接结果。
+ */
+class SearchDanmuDialog(context: Context) : ComposeDialog(context) {
+    override val scrollable: Boolean = false
+
+    private var input by mutableStateOf("")
     private var episode = ""
+    private var danmuLoader: DanmuLoader? = null
+    private val results = mutableStateListOf<DanmuSearchResult>()
+    private var loading by mutableStateOf(false)
 
     interface DanmuLoader {
         fun loadDanmu(danmu: String)
     }
 
     init {
-        if (context is Activity) {
-            setOwnerActivity(context)
-        }
-        setContentView(R.layout.dialog_search_danmu)
-        initView()
-    }
-
-    private fun initView() {
-        loadingBar = findViewById(R.id.loadingBar)
-        gridView = findViewById(R.id.mGridView)
-        searchInput = findViewById(R.id.input)
-        val searchButton = findViewById<TextView>(R.id.inputSubmit)
-        searchAdapter = SearchDanmuAdapter()
-        gridView!!.setHasFixedSize(true)
-        gridView!!.layoutManager = V7LinearLayoutManager(context, 1, false)
-        gridView!!.setAdapter(searchAdapter)
-        searchAdapter!!.setOnItemClickListener { _, view, position ->
-            FastClickCheckUtil.check(view)
-            loadDanmu(searchAdapter!!.data[position])
-        }
-        searchAdapter!!.setOnItemChildClickListener { adapter, view, position ->
-            if (view.id != R.id.danmuItem) return@setOnItemChildClickListener
-            FastClickCheckUtil.check(view)
-            loadDanmu(searchAdapter!!.data[position])
-        }
-        searchButton.setOnClickListener { view ->
-            FastClickCheckUtil.check(view)
-            search(searchInput!!.text.toString().trim())
-        }
-        searchAdapter!!.setNewData(ArrayList())
+        if (context is Activity) setOwnerActivity(context)
     }
 
     fun setEpisode(episode: String?) {
@@ -69,11 +57,9 @@ class SearchDanmuDialog(context: Context) : BaseDialog(context) {
     }
 
     fun setSearchWord(word: String?) {
-        val searchWord = word?.trim() ?: ""
-        searchInput!!.setText(searchWord)
-        searchInput!!.setSelection(searchWord.length)
-        searchInput!!.requestFocus()
-        search(searchWord)
+        val w = word?.trim() ?: ""
+        input = w
+        search(w)
     }
 
     fun setDanmuLoader(danmuLoader: DanmuLoader?) {
@@ -81,19 +67,19 @@ class SearchDanmuDialog(context: Context) : BaseDialog(context) {
     }
 
     private fun search(word: String) {
-        searchAdapter!!.setNewData(ArrayList())
+        results.clear()
         if (TextUtils.isEmpty(word)) {
             Toast.makeText(context, "输入内容不能为空", Toast.LENGTH_SHORT).show()
             return
         }
         showLoading()
         DanmakuApi.searchList(word, episode, object : DanmakuApi.SearchListCallback {
-            override fun onSuccess(results: List<DanmuSearchResult>) {
-                showResults(results)
+            override fun onSuccess(list: List<DanmuSearchResult>) {
+                showResults(list)
             }
 
             override fun onError(message: String) {
-                showResults(ArrayList())
+                showResults(emptyList())
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
         })
@@ -108,33 +94,66 @@ class SearchDanmuDialog(context: Context) : BaseDialog(context) {
             }
 
             override fun onError(message: String) {
-                loadingBar?.visibility = View.GONE
-                gridView?.visibility = View.VISIBLE
+                loading = false
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
         })
     }
 
     private fun showLoading() {
-        loadingBar?.visibility = View.VISIBLE
-        gridView?.visibility = View.GONE
+        loading = true
     }
 
-    private fun showResults(results0: List<DanmuSearchResult>?) {
-        var results = results0
-        if (results == null) results = ArrayList()
-        loadingBar?.visibility = View.GONE
-        gridView?.visibility = View.VISIBLE
-        searchAdapter!!.setNewData(results)
-        if (results.isEmpty()) {
+    private fun showResults(list: List<DanmuSearchResult>) {
+        loading = false
+        results.clear()
+        results.addAll(list)
+        if (list.isEmpty()) {
             Toast.makeText(context, "未查询到匹配弹幕", Toast.LENGTH_SHORT).show()
-            return
         }
-        gridView!!.requestFocus()
     }
 
     override fun onBackPressed() {
         DanmakuApi.cancel()
         dismiss()
+    }
+
+    @Composable
+    override fun Content() {
+        DialogTitle("弹幕搜索")
+        DialogTextField(
+            value = input,
+            onValueChange = { input = it },
+            label = "搜索关键词",
+            imeAction = ImeAction.Search,
+            keyboardActions = KeyboardActions(onSearch = { search(input.trim()) })
+        )
+        DialogButton("搜索", { search(input.trim()) }, modifier = Modifier.fillMaxWidth())
+
+        if (loading) {
+            DialogText("搜索中…", hint = true)
+        } else {
+            val listState = rememberLazyListState()
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxWidth().height(360.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(results) { result ->
+                    var focused by remember { mutableStateOf(false) }
+                    Text(
+                        text = result.getName(),
+                        color = if (focused) TvColors.Accent else TvColors.RowText,
+                        fontSize = 14.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { loadDanmu(result) }
+                            .focusable(true)
+                            .onFocusChanged { focused = it.isFocused }
+                            .padding(8.dp)
+                    )
+                }
+            }
+        }
     }
 }

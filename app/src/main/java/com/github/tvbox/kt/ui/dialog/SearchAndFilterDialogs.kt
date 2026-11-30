@@ -2,309 +2,364 @@ package com.github.tvbox.kt.ui.dialog
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Rect
 import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.MotionEvent
-import android.view.View
 import android.view.ViewGroup
-import android.view.Window
 import android.view.WindowManager
-import android.widget.LinearLayout
-import android.widget.TextView
-import com.chad.library.adapter.base.BaseQuickAdapter
-import com.chad.library.adapter.base.BaseViewHolder
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.bean.MovieSort
 import com.github.tvbox.kt.bean.Movie
 import com.github.tvbox.kt.bean.VodInfo
 import com.github.tvbox.kt.event.RefreshEvent
-import com.github.tvbox.kt.ui.adapter.GridFilterKVAdapter
-import com.github.tvbox.kt.ui.adapter.QuickSearchAdapter
-import com.github.tvbox.kt.ui.adapter.SearchWordAdapter
-import com.github.tvbox.kt.util.FastClickCheckUtil
-import com.owen.tvrecyclerview.widget.TvRecyclerView
-import com.owen.tvrecyclerview.widget.V7GridLayoutManager
-import com.owen.tvrecyclerview.widget.V7LinearLayoutManager
+import com.github.tvbox.kt.ui.compose.TvColors
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import java.util.ArrayList
 
-/** 快速搜索对话框,Kotlin 移植(与旧版 QuickSearchDialog 一致)。 */
-class QuickSearchDialog(context: Context) : BaseDialog(context, R.style.CustomDialogStyleDim) {
-    private var searchWordAdapter: SearchWordAdapter? = null
-    private var searchAdapter: QuickSearchAdapter? = null
-    private var mGridView: TvRecyclerView? = null
-    private var mGridViewWord: TvRecyclerView? = null
+/** 快速搜索对话框：Compose 版，EventBus 推送结果/热词，点击后回传事件。 */
+class QuickSearchDialog(context: Context) : ComposeDialog(context, R.style.CustomDialogStyleDim) {
+
+    override val scrollable: Boolean = false
+
+    private val results = mutableStateListOf<Movie.Video>()
+    private val words = mutableStateListOf<String>()
 
     init {
         setCanceledOnTouchOutside(false)
         setCancelable(true)
-        setContentView(R.layout.dialog_quick_search)
-        init(context)
+        EventBus.getDefault().register(this)
+        setOnDismissListener { EventBus.getDefault().unregister(this) }
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun refresh(event: RefreshEvent) {
         if (event.type == RefreshEvent.TYPE_QUICK_SEARCH) {
-            if (event.obj != null) {
-                val data = event.obj as List<Movie.Video>
-                searchAdapter?.addData(data)
+            (event.obj as? List<*>)?.let { list ->
+                results.addAll(list.filterIsInstance<Movie.Video>())
             }
         } else if (event.type == RefreshEvent.TYPE_QUICK_SEARCH_WORD) {
-            if (event.obj != null) {
-                val data = event.obj as List<String>
-                searchWordAdapter?.setNewData(data)
+            (event.obj as? List<*>)?.let { list ->
+                words.clear()
+                words.addAll(list.filterIsInstance<String>())
             }
         }
     }
 
-    private fun init(context: Context) {
-        EventBus.getDefault().register(this)
-        setOnDismissListener { EventBus.getDefault().unregister(this) }
-        mGridView = findViewById(R.id.mGridView)
-        searchAdapter = QuickSearchAdapter()
-        mGridView!!.setHasFixedSize(true)
-        // lite
-        mGridView!!.layoutManager = V7LinearLayoutManager(context, 1, false)
-        mGridView!!.setAdapter(searchAdapter)
-        searchAdapter!!.setOnItemClickListener { adapter, _, position ->
-            val video = searchAdapter!!.data[position]
-            EventBus.getDefault().post(RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_SELECT, video))
-            dismiss()
+    @Composable
+    override fun Content() {
+        DialogTitle("快速搜索")
+        // 热词组：点击后清空当前结果并请求新词
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(words) { word ->
+                DialogButton(word, {
+                    results.clear()
+                    EventBus.getDefault().post(RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_WORD_CHANGE, word))
+                }, primary = false)
+            }
         }
-        searchAdapter!!.setNewData(ArrayList())
-        searchWordAdapter = SearchWordAdapter()
-        mGridViewWord = findViewById(R.id.mGridViewWord)
-        mGridViewWord!!.setAdapter(searchWordAdapter)
-        mGridViewWord!!.layoutManager = V7LinearLayoutManager(context, 0, false)
-        searchWordAdapter!!.setOnItemClickListener { adapter, _, position ->
-            searchAdapter!!.data.clear()
-            searchAdapter!!.notifyDataSetChanged()
-            EventBus.getDefault().post(RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_WORD_CHANGE, searchWordAdapter!!.data[position]))
+        // 结果列表
+        val listState = rememberLazyListState()
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().height(360.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            items(results) { video ->
+                val name = video.name ?: ""
+                var focused by remember { mutableStateOf(false) }
+                Text(
+                    text = name,
+                    color = if (focused) TvColors.Accent else TvColors.RowText,
+                    fontSize = 14.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            EventBus.getDefault().post(RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_SELECT, video))
+                            dismiss()
+                        }
+                        .focusable(true)
+                        .onFocusChanged { focused = it.isFocused }
+                        .padding(8.dp)
+                )
+            }
         }
-        searchWordAdapter!!.setNewData(ArrayList())
     }
 }
 
-/** 筛选对话框,Kotlin 移植(与旧版 GridFilterDialog 一致)。 */
-class GridFilterDialog(context: Context) : BaseDialog(context) {
-    lateinit var filterRoot: LinearLayout
-    private var selectChange = false
+/** 筛选对话框：Compose 版，全屏底部面板 + 点击外部关闭。筛选值直接写回 sortData.filterSelect。 */
+class GridFilterDialog(context: Context) : ComposeDialog(context) {
 
     interface Callback {
         fun change()
     }
 
+    override val fullscreen: Boolean = true
+    override val scrollable: Boolean = false
+
+    private var sortData: MovieSort.SortData? = null
+    private var selectChange = false
+    // 用于触发重组：筛选值实际写回 sortData.filterSelect（调用方共享同一对象）
+    private val version = mutableStateOf(0)
+
     init {
         setCanceledOnTouchOutside(false)
         setCancelable(true)
-        setContentView(R.layout.dialog_grid_filter)
-        filterRoot = findViewById(R.id.filterRoot)
-        bindOutsideTouchDismiss()
     }
 
     fun setOnDismiss(callback: Callback) {
         setOnDismissListener {
-            if (selectChange) {
-                callback.change()
-            }
+            if (selectChange) callback.change()
         }
     }
 
     fun setData(sortData: MovieSort.SortData) {
-        val filters = sortData.filters
-        for (filter in filters) {
-            val line = LayoutInflater.from(context).inflate(R.layout.item_grid_filter, null)
-            (line.findViewById<View>(R.id.filterName) as TextView).text = filter.name
-            val gridView = line.findViewById<TvRecyclerView>(R.id.mFilterKv)
-            gridView.setHasFixedSize(true)
-            gridView.layoutManager = V7LinearLayoutManager(context, 0, false)
-            val filterKVAdapter = GridFilterKVAdapter()
-            gridView.setAdapter(filterKVAdapter)
-            val key = filter.key!!
-            val values = ArrayList(filter.values?.keys ?: ArrayList())
-            val keys = ArrayList(filter.values?.values ?: ArrayList())
-            filterKVAdapter.setOnItemClickListener(object : BaseQuickAdapter.OnItemClickListener {
-                var pre: View? = null
-
-                override fun onItemClick(adapter: BaseQuickAdapter<*, *>, view: View, position: Int) {
-                    selectChange = true
-                    val filterSelect = sortData.filterSelect[key]
-                    if (filterSelect == null || filterSelect != keys[position]) {
-                        sortData.filterSelect[key] = keys[position]
-                        pre?.let { p ->
-                            val `val` = p.findViewById<TextView>(R.id.filterValue)
-                            `val`.paint.isFakeBoldText = false
-                            `val`.setTextColor(context.resources.getColor(R.color.color_FFFFFF))
-                        }
-                        val `val` = view.findViewById<TextView>(R.id.filterValue)
-                        `val`.paint.isFakeBoldText = true
-                        `val`.setTextColor(context.resources.getColor(R.color.color_02F8E1))
-                        pre = view
-                    } else {
-                        sortData.filterSelect.remove(key)
-                        pre?.let { p ->
-                            val `val` = p.findViewById<TextView>(R.id.filterValue)
-                            `val`.paint.isFakeBoldText = false
-                            `val`.setTextColor(context.resources.getColor(R.color.color_FFFFFF))
-                        }
-                        pre = null
-                    }
-                }
-            })
-            filterKVAdapter.setNewData(values)
-            filterRoot.addView(line)
-        }
+        this.sortData = sortData
+        version.value++
     }
 
     override fun show() {
         selectChange = false
         super.show()
-        val layoutParams = window!!.attributes
-        layoutParams.gravity = Gravity.BOTTOM
-        layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
-        layoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT
-        layoutParams.dimAmount = 0f
-        window!!.decorView.setPadding(0, 0, 0, 0)
-        window!!.attributes = layoutParams
-    }
-
-    private fun bindOutsideTouchDismiss() {
-        val rootView = findViewById<View>(R.id.root)
-        rootView.setOnTouchListener { v, event ->
-            if (isTouchInsideFilter(event)) {
-                return@setOnTouchListener false
-            }
-            if (event.action == MotionEvent.ACTION_UP) {
-                dismiss()
-                return@setOnTouchListener true
-            }
-            event.action == MotionEvent.ACTION_DOWN ||
-                event.action == MotionEvent.ACTION_MOVE ||
-                event.action == MotionEvent.ACTION_CANCEL
+        window?.let { w ->
+            val lp = w.attributes
+            lp.gravity = Gravity.BOTTOM
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+            lp.dimAmount = 0f
+            w.decorView.setPadding(0, 0, 0, 0)
+            w.attributes = lp
         }
     }
 
-    private fun isTouchInsideFilter(event: MotionEvent): Boolean {
-        return event.x >= filterRoot.left &&
-            event.x <= filterRoot.right &&
-            event.y >= filterRoot.top &&
-            event.y <= filterRoot.bottom
+    @Composable
+    override fun Content() {
+        val tick = version.value // 读取以订阅重组
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { dismiss() }, // 外部区域点击关闭
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = true, onClick = {}) // 消费点击，避免穿透到外部关闭
+                    .background(TvColors.PanelIdle)
+                    .padding(20.dp)
+            ) {
+                DialogTitle("筛选")
+                val data = sortData
+                if (data == null) {
+                    DialogText("暂无筛选项", hint = true)
+                } else {
+                    for (filter in data.filters) {
+                        val filterKey = filter.key ?: continue
+                        val entries = filter.values?.entries?.toList() ?: continue
+                        Spacer(Modifier.height(8.dp))
+                        DialogText(filter.name ?: "", hint = true)
+                        // values: LinkedHashMap<显示名, 实际值>
+                        val rows = entries.chunked(4)
+                        for (row in rows) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                for ((label, actualValue) in row) {
+                                    FilterChip(
+                                        label = label,
+                                        selected = data.filterSelect[filterKey] == actualValue,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            selectChange = true
+                                            if (data.filterSelect[filterKey] == actualValue) {
+                                                data.filterSelect.remove(filterKey)
+                                            } else {
+                                                data.filterSelect[filterKey] = actualValue
+                                            }
+                                            version.value++
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
-/** 选集对话框,Kotlin 移植(与旧版 EpisodeDialog 一致)。 */
+@Composable
+private fun FilterChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                when {
+                    selected -> TvColors.PanelElevated
+                    focused -> TvColors.PanelStrong
+                    else -> TvColors.PanelIdle
+                }
+            )
+            .border(
+                width = if (selected || focused) 1.dp else 0.dp,
+                color = if (selected) TvColors.Accent else TvColors.StrokeIdle,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clickable(onClick = onClick)
+            .focusable(true)
+            .onFocusChanged { focused = it.isFocused },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            color = if (selected) TvColors.Accent else TvColors.RowText,
+            fontSize = 13.sp,
+            maxLines = 1
+        )
+    }
+}
+
+/** 选集对话框：Compose 版，全屏网格，复用 LazyVerticalGrid 自适应列数。 */
 class EpisodeDialog(
     context: Context,
     title: String,
     episodes: List<VodInfo.VodSeries>?,
     selectedPosition: Int,
     private val listener: EpisodeSelectListener?
-) : BaseDialog(context) {
+) : ComposeDialog(context) {
 
     interface EpisodeSelectListener {
         fun selectEpisode(position: Int)
     }
 
-    private val episodes: List<VodInfo.VodSeries>
-    private val selectedPosition: Int
+    override val fullscreen: Boolean = true
+
+    private val episodeList: List<VodInfo.VodSeries> =
+        if (episodes == null) emptyList() else ArrayList(episodes)
+    private val selected: Int =
+        0.coerceAtLeast(selectedPosition.coerceAtMost(0.coerceAtLeast(episodeList.size - 1)))
+    private val dialogTitle = title
 
     init {
         if (context is Activity) setOwnerActivity(context)
-        this.episodes = if (episodes == null) ArrayList() else ArrayList(episodes)
-        this.selectedPosition = 0.coerceAtLeast(selectedPosition.coerceAtMost(0.coerceAtLeast(this.episodes.size - 1)))
-        setContentView(R.layout.dialog_episode)
-        init0(title)
-    }
-
-    private fun init0(title: String) {
-        val episodeTitle = findViewById<TextView>(R.id.episode_title)
-        episodeTitle.text = title
-        findViewById<View>(R.id.episode_dismiss).setOnClickListener { dismiss() }
-
-        val episodeList = findViewById<TvRecyclerView>(R.id.episode_list)
-        val adapter = EpisodeAdapter(selectedPosition)
-        episodeList.setHasFixedSize(true)
-        val layoutManager = V7GridLayoutManager(context, 1)
-        episodeList.layoutManager = layoutManager
-        episodeList.setAdapter(adapter)
-        adapter.setNewData(episodes)
-        val initialGridWidth = context.resources.displayMetrics.widthPixels -
-            context.resources.getDimensionPixelSize(R.dimen.vs_30) * 2
-        if (initialGridWidth > 0) {
-            layoutManager.spanCount = getSpanCount(initialGridWidth)
-            scrollToSelectedPosition(layoutManager)
-            episodeList.setSelectedPosition(selectedPosition)
-        }
-        adapter.setOnItemClickListener { _, view, position ->
-            FastClickCheckUtil.check(view)
-            dismiss()
-            listener?.selectEpisode(position)
-        }
-        episodeList.post(object : Runnable {
-            override fun run() {
-                if (episodeList.width <= 0) {
-                    episodeList.postDelayed(this, 50)
-                    return
-                }
-                val spanCount = getSpanCount(episodeList.width)
-                if (layoutManager.spanCount != spanCount) {
-                    layoutManager.spanCount = spanCount
-                    scrollToSelectedPosition(layoutManager)
-                }
-                episodeList.setSelectedPosition(selectedPosition)
-            }
-        })
-    }
-
-    private fun getSpanCount(gridWidth: Int): Int {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.textSize = context.resources.getDimension(R.dimen.ts_20)
-        val bounds = Rect()
-        var maxTextWidth = 1
-        for (episode in episodes) {
-            val name = episode?.name ?: ""
-            paint.getTextBounds(name, 0, name.length, bounds)
-            maxTextWidth = maxOf(maxTextWidth, bounds.width())
-        }
-        val itemPadding = context.resources.getDimensionPixelSize(R.dimen.vs_10) * 2
-        val itemMargin = context.resources.getDimensionPixelSize(R.dimen.vs_5) * 2
-        val itemWidth = maxTextWidth + itemPadding + itemMargin
-        return maxOf(1, minOf(4, gridWidth / maxOf(1, itemWidth)))
     }
 
     override fun show() {
         super.show()
-        if (!isShowing) return
-        val window: Window? = window
         window?.setLayout(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT
         )
     }
 
-    private fun scrollToSelectedPosition(layoutManager: V7GridLayoutManager) {
-        // 当前集上方预留两排,避免贴在顶部时遥控上键找不到可移动的焦点项
-        val rowsBeforeSelected = 2
-        val startPosition = maxOf(0, selectedPosition - layoutManager.spanCount * rowsBeforeSelected)
-        layoutManager.scrollToPositionWithOffset(startPosition, 0)
-    }
-
-    private class EpisodeAdapter(private val selectedPosition: Int) :
-        BaseQuickAdapter<VodInfo.VodSeries, BaseViewHolder>(R.layout.item_series, ArrayList()) {
-
-        override fun convert(helper: BaseViewHolder, item: VodInfo.VodSeries) {
-            val series = helper.getView<TextView>(R.id.tvSeries)
-            series.text = item?.name ?: ""
-            series.setTextColor(
-                if (helper.layoutPosition == selectedPosition)
-                    mContext.resources.getColor(R.color.color_02F8E1)
-                else Color.WHITE
-            )
+    @Composable
+    override fun Content() {
+        val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier.fillMaxSize().background(TvColors.ScreenBg)
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    DialogTitle(dialogTitle)
+                    DialogButton("关闭", { dismiss() }, primary = false)
+                }
+                Spacer(Modifier.height(12.dp))
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 96.dp),
+                    state = gridState,
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(episodeList.size) { pos ->
+                        EpisodeCell(
+                            text = episodeList[pos]?.name ?: "",
+                            selected = pos == selected,
+                            onClick = {
+                                dismiss()
+                                listener?.selectEpisode(pos)
+                            }
+                        )
+                    }
+                }
+            }
         }
+        LaunchedEffect(selected) {
+            gridState.animateScrollToItem(selected)
+        }
+    }
+}
+
+@Composable
+private fun EpisodeCell(text: String, selected: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                when {
+                    focused -> TvColors.PanelStrong
+                    selected -> TvColors.PanelElevated
+                    else -> TvColors.PanelIdle
+                }
+            )
+            .border(
+                width = if (focused || selected) 1.dp else 0.dp,
+                color = if (focused) TvColors.RowText else TvColors.Accent,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clickable(onClick = onClick)
+            .focusable(true)
+            .onFocusChanged { focused = it.isFocused },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, color = if (selected) TvColors.Accent else TvColors.RowText, fontSize = 13.sp)
     }
 }

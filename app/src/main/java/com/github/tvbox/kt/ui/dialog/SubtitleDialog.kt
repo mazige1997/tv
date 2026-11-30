@@ -3,227 +3,219 @@ package com.github.tvbox.kt.ui.dialog
 import android.app.Activity
 import android.content.Context
 import android.view.View
-import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.tvbox.kt.R
-import com.github.tvbox.kt.util.FastClickCheckUtil
+import com.github.tvbox.kt.ui.compose.TvColors
 import com.github.tvbox.kt.util.SubtitleHelper
 
-/** 字幕设置对话框,Kotlin 移植(与旧版 SubtitleDialog 一致)。 */
-class SubtitleDialog(context: Context) : BaseDialog(context) {
+/**
+ * 字幕设置对话框：Compose 版。
+ *
+ * 调用方会直接写 `subtitleDialog.selectInternal.visibility = ...`，故保留同名字段，
+ * 用 [VisibilityBridge] 覆写 setVisibility 同步到 Compose state，保持行为一致。
+ */
+class SubtitleDialog(context: Context) : ComposeDialog(context) {
 
-    lateinit var selectInternal: TextView
-    private lateinit var selectLocal: TextView
-    private lateinit var selectRemote: TextView
-    private lateinit var subtitleSizeMinus: TextView
-    private lateinit var subtitleSizeText: TextView
-    private lateinit var subtitleSizePlus: TextView
-    private lateinit var subtitleTimeMinus: TextView
-    private lateinit var subtitleTimeText: TextView
-    private lateinit var subtitleTimePlus: TextView
-    private lateinit var subtitleStyleOne: TextView
-    private lateinit var subtitleStyleTwo: TextView
-    private lateinit var subtitlePositionText: TextView
-    private lateinit var subtitleTimeHint: TextView
+    /** 兼容调用方直接访问 .visibility 的桥接 View（不参与真实渲染）。 */
+    val selectInternal: View = VisibilityBridge(context)
+
+    private var internalVisible by mutableStateOf(true)
     private var exoInternalSubtitle = false
+
+    private var sizeText by mutableStateOf("")
+    private var timeText by mutableStateOf("0")
+    private var styleOneText by mutableStateOf("字幕样式一")
+    private var styleTwoText by mutableStateOf("字幕样式二")
+    private var positionText by mutableStateOf("")
+    private var timeHint by mutableStateOf("字幕延时仅对外挂字幕有效")
 
     private var mSearchSubtitleListener: SearchSubtitleListener? = null
     private var mLocalFileChooserListener: LocalFileChooserListener? = null
     private var mSubtitleViewListener: SubtitleViewListener? = null
 
-    init {
-        if (context is Activity) {
-            setOwnerActivity(context)
+    /** 覆写 setVisibility，把调用方的可见性设置同步到 Compose 状态。 */
+    private inner class VisibilityBridge(ctx: Context) : View(ctx) {
+        override fun setVisibility(visibility: Int) {
+            super.setVisibility(visibility)
+            internalVisible = visibility == View.VISIBLE
         }
-        setContentView(R.layout.dialog_subtitle)
-        initView(context)
     }
 
-    private fun initView(context: Context) {
-        selectInternal = findViewById(R.id.selectInternal)
-        selectLocal = findViewById(R.id.selectLocal)
-        selectRemote = findViewById(R.id.selectRemote)
-        subtitleSizeMinus = findViewById(R.id.subtitleSizeMinus)
-        subtitleSizeText = findViewById(R.id.subtitleSizeText)
-        subtitleSizePlus = findViewById(R.id.subtitleSizePlus)
-        subtitleTimeMinus = findViewById(R.id.subtitleTimeMinus)
-        subtitleTimeText = findViewById(R.id.subtitleTimeText)
-        subtitleTimePlus = findViewById(R.id.subtitleTimePlus)
-        subtitleStyleOne = findViewById(R.id.subtitleStyleOne)
-        subtitleStyleTwo = findViewById(R.id.subtitleStyleTwo)
-        subtitlePositionText = findViewById(R.id.subtitlePositionText)
-        subtitleTimeHint = findViewById(R.id.subtitleTimeHint)
+    init {
+        if (context is Activity) setOwnerActivity(context)
+        refreshFromHelper()
+    }
 
-        selectLocal.setOnClickListener { view ->
-            FastClickCheckUtil.check(view)
-            dismiss()
-            mLocalFileChooserListener?.openLocalFileChooserDialog()
-        }
+    private fun activity(): Activity = ownerActivity ?: (context as Activity)
 
-        selectRemote.setOnClickListener { view ->
-            FastClickCheckUtil.check(view)
-            dismiss()
-            mSearchSubtitleListener?.openSearchSubtitleDialog()
+    private fun refreshFromHelper() {
+        sizeText = if (exoInternalSubtitle) {
+            "${SubtitleHelper.getExoSubtitleScale()}%"
+        } else {
+            SubtitleHelper.getTextSize(activity()).toString()
         }
-
-        val size = SubtitleHelper.getTextSize(ownerActivity!!)
-        subtitleSizeText.text = size.toString()
-
-        subtitleSizeMinus.setOnClickListener {
-            if (exoInternalSubtitle) {
-                val scale = maxOf(50, SubtitleHelper.getExoSubtitleScale() - 5)
-                subtitleSizeText.text = "$scale%"
-                SubtitleHelper.setExoSubtitleScale(scale)
-                mSubtitleViewListener?.setSubtitleScale(scale)
-                return@setOnClickListener
-            }
-            val sizeStr = subtitleSizeText.text.toString()
-            var curSize = sizeStr.toInt()
-            curSize -= 2
-            if (curSize <= 12) {
-                curSize = 12
-            }
-            subtitleSizeText.text = curSize.toString()
-            SubtitleHelper.setTextSize(curSize)
-            mSubtitleViewListener?.setTextSize(curSize)
-        }
-        subtitleSizePlus.setOnClickListener {
-            if (exoInternalSubtitle) {
-                val scale = minOf(200, SubtitleHelper.getExoSubtitleScale() + 5)
-                subtitleSizeText.text = "$scale%"
-                SubtitleHelper.setExoSubtitleScale(scale)
-                mSubtitleViewListener?.setSubtitleScale(scale)
-                return@setOnClickListener
-            }
-            val sizeStr = subtitleSizeText.text.toString()
-            var curSize = sizeStr.toInt()
-            curSize += 2
-            if (curSize >= 60) {
-                curSize = 60
-            }
-            subtitleSizeText.text = curSize.toString()
-            SubtitleHelper.setTextSize(curSize)
-            mSubtitleViewListener?.setTextSize(curSize)
-        }
-
-        val timeDelay = SubtitleHelper.getTimeDelay()
-        var timeStr = "0"
-        if (timeDelay != 0) {
-            val dbTimeDelay = timeDelay / 1000.0
-            timeStr = dbTimeDelay.toString()
-        }
-        subtitleTimeText.text = timeStr
-
-        subtitleTimeMinus.setOnClickListener { view ->
-            FastClickCheckUtil.check(view)
-            var timeStr = subtitleTimeText.text.toString()
-            var time = timeStr.toFloat().toDouble()
-            val oneceDelay = -0.5
-            time += oneceDelay
-            timeStr = if (time == 0.0) "0" else time.toString()
-            subtitleTimeText.text = timeStr
-            val mseconds = (oneceDelay * 1000).toInt()
-            SubtitleHelper.setTimeDelay((time * 1000).toInt())
-            mSubtitleViewListener?.setSubtitleDelay(mseconds)
-        }
-        subtitleTimePlus.setOnClickListener { view ->
-            FastClickCheckUtil.check(view)
-            var timeStr = subtitleTimeText.text.toString()
-            var time = timeStr.toFloat().toDouble()
-            val oneceDelay = 0.5
-            time += oneceDelay
-            timeStr = if (time == 0.0) "0" else time.toString()
-            subtitleTimeText.text = timeStr
-            val mseconds = (oneceDelay * 1000).toInt()
-            SubtitleHelper.setTimeDelay((time * 1000).toInt())
-            mSubtitleViewListener?.setSubtitleDelay(mseconds)
-        }
-        selectInternal.setOnClickListener { view ->
-            FastClickCheckUtil.check(view)
-            dismiss()
-            mSubtitleViewListener?.selectInternalSubtitle()
-        }
-
-        subtitleStyleOne.setOnClickListener {
-            if (exoInternalSubtitle) {
-                val position = minOf(80.0f, SubtitleHelper.getExoSubtitlePosition() + 0.5f)
-                SubtitleHelper.setExoSubtitlePosition(position)
-                subtitlePositionText.text = if (position == 0.0f) "0" else "$position%"
-                mSubtitleViewListener?.moveSubtitle(position)
-                return@setOnClickListener
-            }
-            val style = 0
-            dismiss()
-            mSubtitleViewListener?.setTextStyle(style)
-            Toast.makeText(context, "设置样式成功", Toast.LENGTH_SHORT).show()
-        }
-
-        subtitleStyleTwo.setOnClickListener {
-            if (exoInternalSubtitle) {
-                val position = maxOf(-80.0f, SubtitleHelper.getExoSubtitlePosition() - 0.5f)
-                SubtitleHelper.setExoSubtitlePosition(position)
-                subtitlePositionText.text = if (position == 0.0f) "0" else "$position%"
-                mSubtitleViewListener?.moveSubtitle(position)
-                return@setOnClickListener
-            }
-            val style = 1
-            dismiss()
-            mSubtitleViewListener?.setTextStyle(style)
-            Toast.makeText(context, "设置样式成功", Toast.LENGTH_SHORT).show()
+        val delay = SubtitleHelper.getTimeDelay()
+        timeText = if (delay != 0) (delay / 1000.0).toString() else "0"
+        positionText = run {
+            val p = SubtitleHelper.getExoSubtitlePosition()
+            if (p == 0.0f) "0" else "$p%"
         }
     }
 
     fun setExoInternalSubtitle(exoInternalSubtitle: Boolean) {
         this.exoInternalSubtitle = exoInternalSubtitle
         if (exoInternalSubtitle) {
-            subtitleSizeText.text = SubtitleHelper.getExoSubtitleScale().toString() + "%"
-            subtitleStyleOne.text = "字幕上移"
-            subtitleStyleTwo.text = "字幕下移"
-            subtitleStyleTwo.setTextColor(context.resources.getColor(R.color.dialog_text_primary))
-            val position = SubtitleHelper.getExoSubtitlePosition()
-            subtitlePositionText.text = if (position == 0.0f) "0" else "$position%"
-            subtitleTimeHint.text = "字幕延时对内置字幕有效"
+            styleOneText = "字幕上移"
+            styleTwoText = "字幕下移"
+            timeHint = "字幕延时对内置字幕有效"
         } else {
-            subtitleSizeText.text = SubtitleHelper.getTextSize(ownerActivity!!).toString()
-            subtitleStyleOne.text = "字幕样式一"
-            subtitleStyleTwo.text = "字幕样式二"
-            subtitleStyleTwo.setTextColor(context.resources.getColor(R.color.color_FFB6C1))
-            subtitlePositionText.text = ""
-            subtitleTimeHint.text = "字幕延时仅对外挂字幕有效"
+            styleOneText = "字幕样式一"
+            styleTwoText = "字幕样式二"
+            positionText = ""
+            timeHint = "字幕延时仅对外挂字幕有效"
+        }
+        refreshFromHelper()
+    }
+
+    fun setLocalFileChooserListener(l: LocalFileChooserListener?) { mLocalFileChooserListener = l }
+    fun setSearchSubtitleListener(l: SearchSubtitleListener?) { mSearchSubtitleListener = l }
+    fun setSubtitleViewListener(l: SubtitleViewListener?) { mSubtitleViewListener = l }
+
+    interface LocalFileChooserListener { fun openLocalFileChooserDialog() }
+    interface SearchSubtitleListener { fun openSearchSubtitleDialog() }
+    interface SubtitleViewListener {
+        fun setTextSize(size: Int)
+        fun setSubtitleDelay(milliseconds: Int)
+        fun selectInternalSubtitle()
+        fun setTextStyle(style: Int)
+        fun setSubtitleScale(scale: Int)
+        fun moveSubtitle(offset: Float)
+    }
+
+    @Composable
+    override fun Content() {
+        DialogTitle("字幕设置")
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (internalVisible) {
+                DialogButton("内置字幕", {
+                    dismiss()
+                    mSubtitleViewListener?.selectInternalSubtitle()
+                }, primary = false, modifier = Modifier.weight(1f))
+            }
+            DialogButton("本地", {
+                dismiss()
+                mLocalFileChooserListener?.openLocalFileChooserDialog()
+            }, primary = false, modifier = Modifier.weight(1f))
+            DialogButton("在线", {
+                dismiss()
+                mSearchSubtitleListener?.openSearchSubtitleDialog()
+            }, primary = false, modifier = Modifier.weight(1f))
+        }
+
+        // 字号 / 缩放
+        StepperRow("字幕大小", sizeText,
+            onMinus = { adjustSize(-1) }, onPlus = { adjustSize(1) })
+
+        // 延时
+        StepperRow("字幕延时", timeText,
+            onMinus = { adjustTime(-0.5) }, onPlus = { adjustTime(0.5) })
+
+        if (exoInternalSubtitle) {
+            DialogTextCompat(timeHint)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DialogButton(styleOneText, { adjustPosition(0.5f) }, primary = false, modifier = Modifier.weight(1f))
+                DialogButton(styleTwoText, { adjustPosition(-0.5f) }, primary = false, modifier = Modifier.weight(1f))
+            }
+            DialogTextCompat("位置: $positionText", hint = true)
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DialogButton("样式一", { applyStyle(0) }, primary = false, modifier = Modifier.weight(1f))
+                DialogButton("样式二", { applyStyle(1) }, primary = false, modifier = Modifier.weight(1f))
+            }
+            DialogTextCompat(timeHint, hint = true)
         }
     }
 
-    fun setLocalFileChooserListener(localFileChooserListener: LocalFileChooserListener?) {
-        mLocalFileChooserListener = localFileChooserListener
+    @Composable
+    private fun DialogTextCompat(text: String, hint: Boolean = false) {
+        androidx.compose.material3.Text(
+            text = text,
+            color = if (hint) TvColors.HintText else TvColors.RowText,
+            fontSize = 14.sp
+        )
     }
 
-    interface LocalFileChooserListener {
-        fun openLocalFileChooserDialog()
+    @Composable
+    private fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            DialogButton("−", onMinus, primary = false)
+            androidx.compose.material3.Text(
+                text = "$label: $value",
+                color = TvColors.RowText,
+                fontSize = 14.sp,
+                modifier = Modifier.weight(1f)
+            )
+            DialogButton("＋", onPlus, primary = false)
+        }
     }
 
-    fun setSearchSubtitleListener(searchSubtitleListener: SearchSubtitleListener?) {
-        mSearchSubtitleListener = searchSubtitleListener
+    private fun adjustSize(delta: Int) {
+        if (exoInternalSubtitle) {
+            val scale = (SubtitleHelper.getExoSubtitleScale() + delta * 5).coerceIn(50, 200)
+            SubtitleHelper.setExoSubtitleScale(scale)
+            sizeText = "$scale%"
+            mSubtitleViewListener?.setSubtitleScale(scale)
+        } else {
+            val size = (SubtitleHelper.getTextSize(activity()) + delta * 2).coerceIn(12, 60)
+            SubtitleHelper.setTextSize(size)
+            sizeText = size.toString()
+            mSubtitleViewListener?.setTextSize(size)
+        }
     }
 
-    interface SearchSubtitleListener {
-        fun openSearchSubtitleDialog()
+    private fun adjustTime(delta: Double) {
+        val delay = SubtitleHelper.getTimeDelay() + (delta * 1000).toInt()
+        SubtitleHelper.setTimeDelay(delay)
+        timeText = if (delay == 0) "0" else (delay / 1000.0).toString()
+        mSubtitleViewListener?.setSubtitleDelay((delta * 1000).toInt())
     }
 
-    fun setSubtitleViewListener(subtitleViewListener: SubtitleViewListener?) {
-        mSubtitleViewListener = subtitleViewListener
+    private fun adjustPosition(delta: Float) {
+        val position = (SubtitleHelper.getExoSubtitlePosition() + delta).coerceIn(-80.0f, 80.0f)
+        SubtitleHelper.setExoSubtitlePosition(position)
+        positionText = if (position == 0.0f) "0" else "$position%"
+        mSubtitleViewListener?.moveSubtitle(position)
     }
 
-    interface SubtitleViewListener {
-        fun setTextSize(size: Int)
-
-        fun setSubtitleDelay(milliseconds: Int)
-
-        fun selectInternalSubtitle()
-
-        fun setTextStyle(style: Int)
-
-        fun setSubtitleScale(scale: Int)
-
-        fun moveSubtitle(offset: Float)
+    private fun applyStyle(style: Int) {
+        dismiss()
+        mSubtitleViewListener?.setTextStyle(style)
+        Toast.makeText(context, "设置样式成功", Toast.LENGTH_SHORT).show()
     }
 }
