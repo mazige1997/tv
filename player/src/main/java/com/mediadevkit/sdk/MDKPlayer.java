@@ -93,8 +93,7 @@ public class MDKPlayer implements SurfaceHolder.Callback {
     }
 
     /**
-     * 带渲染目标尺寸挂载。已知视频尺寸时应显式传入:缓冲尺寸的调整对已入队
-     * 缓冲是异步生效的,依赖内核重新查询窗口会拿到旧尺寸(表现为画面很小)
+     * 带渲染目标尺寸挂载。传入 -1 表示尺寸未知,由内核查询窗口实际尺寸。
      */
     public void setSurface(Surface surface, int width, int height) {
         applySurface(surface, width, height);

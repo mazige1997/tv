@@ -29,6 +29,7 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
     private int mLastReportedHeight;
     private Surface mCurrentSurface;
     private SurfaceHolder mCurrentHolder;
+    private final android.os.Handler mHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     public MdkPlayer(Context context) {
     }
@@ -55,6 +56,10 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
 
     /** 事件日志钩子,子类可覆写输出到应用诊断日志 */
     protected void onMDKEvent(int what, int arg1, int arg2) {
+    }
+
+    /** 视频尺寸上报钩子,子类可覆写输出到应用诊断日志 */
+    protected void onMDKVideoSize(int width, int height) {
     }
 
     @Override
@@ -164,13 +169,26 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
         if (size[0] == mLastReportedWidth && size[1] == mLastReportedHeight) return;
         mLastReportedWidth = size[0];
         mLastReportedHeight = size[1];
-        // 显式把渲染目标大小同步给内核,不依赖异步生效的窗口查询
-        if (mCurrentSurface != null) {
-            mMediaPlayer.setSurface(mCurrentSurface, size[0], size[1]);
-        }
+        onMDKEvent(-1, size[0], size[1]); // -1 占位:诊断日志输出内核上报的视频尺寸
         if (mPlayerEventListener != null) {
             mPlayerEventListener.onVideoSizeChanged(size[0], size[1]);
         }
+        // setDefaultBufferSize 对已入队缓冲异步生效,立刻重查窗口会拿到旧尺寸
+        // (第一集画面小的根因);延迟重挂 surface 让内核在缓冲扩容后再查一次
+        scheduleSurfaceReapply(300);
+        scheduleSurfaceReapply(1000);
+    }
+
+    private void scheduleSurfaceReapply(long delay) {
+        if (mCurrentSurface == null) return;
+        final Surface surface = mCurrentSurface;
+        mHandler.postDelayed(() -> {
+            if (mMediaPlayer == null || surface != mCurrentSurface) return;
+            try {
+                mMediaPlayer.setSurface(surface, -1, -1);
+            } catch (Throwable ignored) {
+            }
+        }, delay);
     }
 
     @Override
@@ -187,11 +205,8 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
     public void setSurface(Surface surface) {
         mCurrentSurface = surface;
         if (mMediaPlayer != null) {
-            // 已知视频尺寸时显式传入渲染目标大小:缓冲尺寸调整对已入队缓冲
-            // 异步生效,内核重新查询窗口会拿到旧尺寸,导致画面停留在小块区域
-            int w = mLastReportedWidth > 0 ? mLastReportedWidth : -1;
-            int h = mLastReportedHeight > 0 ? mLastReportedHeight : -1;
-            mMediaPlayer.setSurface(surface, w, h);
+            // -1,-1 = 由内核查询窗口实际尺寸(v79 行为,已验证第二集路径正确)
+            mMediaPlayer.setSurface(surface, -1, -1);
         }
     }
 

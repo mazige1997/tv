@@ -206,6 +206,9 @@
 -keep class com.mediadevkit.sdk.** { *; }
 -dontwarn com.mediadevkit.sdk.**
 
+# MPV(libmpv-jni 按类名/回调方法名绑定,必须原样保留)
+-keep class dev.jdtech.mpv.MPVLib { *; }
+
 # ExoPlayer
 -keep class androidx.media3.** { *; }
 -dontwarn androidx.media3.**

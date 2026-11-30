@@ -295,10 +295,10 @@ MDK_JNI(void, MDKPlayer_nativeSetVulkan, jboolean vulkan)
         ApplySurface(r, true);
 }
 
-MDK_JNI(jlong, MDKPlayer_nativeSetSurface, jobject s, jlong win, int w, int h)
+MDK_JNI(void, MDKPlayer_nativeSetSurface, jobject s, int w, int h)
 {
     if (!obj_ptr)
-        return 0; // called in surfaceDestroyed when player was already destroyed in onPause
+        return; // called in surfaceDestroyed when player was already destroyed in onPause
     auto r = reinterpret_cast<PlayerRef*>(obj_ptr);
     if (r->surface) {
         env->DeleteGlobalRef(r->surface);
@@ -309,7 +309,6 @@ MDK_JNI(jlong, MDKPlayer_nativeSetSurface, jobject s, jlong win, int w, int h)
     r->width = w;
     r->height = h;
     ApplySurface(r);
-    return (jlong)s;
 }
 
 MDK_JNI(jint, MDKPlayer_nativeGetDuration)
