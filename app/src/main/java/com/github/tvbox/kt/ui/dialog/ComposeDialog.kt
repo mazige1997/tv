@@ -79,19 +79,27 @@ abstract class ComposeDialog(
         super.onCreate(savedInstanceState)
         // BaseDialog 继承 ComponentDialog,其 setContentView 已把自身的 lifecycle/savedstate/
         // viewModelStore owner 绑到 decorView,ComposeView 无需再手动找 ViewTreeLifecycleOwner。
-        val view = ComposeView(context).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                DialogTheme {
-                    if (this@ComposeDialog.fullscreen) {
-                        Content()
-                    } else {
-                        DialogSurface(scrollable = this@ComposeDialog.scrollable) { Content() }
+        // 注意：ComposeView 自身有一个 public @Composable Content()。它内部会把 setContent
+        // 传入的 lambda 再调一遍。如果这里的 setContent lambda 写在 ComposeView.apply{} 内，
+        // ComposeView 会成为隐式接收者，裸写 Content() 会被解析成 ComposeView.Content()，
+        // 从而重入同一个 lambda —— 无限递归直到 StackOverflowError（表现为所有弹窗秒退首页）。
+        // 因此必须用 this@ComposeDialog.Content() 显式调用子类的抽象方法。
+        val composeView = ComposeView(context)
+        composeView.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        composeView.setContent {
+            DialogTheme {
+                if (this@ComposeDialog.fullscreen) {
+                    this@ComposeDialog.Content()
+                } else {
+                    DialogSurface(scrollable = this@ComposeDialog.scrollable) {
+                        this@ComposeDialog.Content()
                     }
                 }
             }
         }
-        setContentView(view)
+        setContentView(composeView)
 
         // mobile 竖屏：宽度为屏宽 92%、上限 480dp；TV 端由 DialogSurface 固定 480dp。
         if (!PlatformInput.isTv && !fullscreen) {
