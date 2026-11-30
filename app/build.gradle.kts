@@ -162,9 +162,7 @@ android {
                 "applicationClass" to ".tv.TvApp"
             )
             buildConfigField("String", "DEVICE_FORM", "\"tv\"")
-            ndk {
-                abiFilters += listOf("armeabi-v7a", "arm64-v8a")
-            }
+            // ABI 由下方 splits.abi 统一拆分,此处不再配置 ndk.abiFilters(二者互斥)
         }
         create("mobile") {
             dimension = "mode"
@@ -175,10 +173,7 @@ android {
                 "screenOrientation" to "unspecified",
                 "applicationClass" to ".mobile.MobileApp"
             )
-            ndk {
-                abiFilters.clear()
-                abiFilters += "arm64-v8a"
-            }
+            // mobile 仅保留 arm64-v8a:由 androidComponents.onVariants 中禁用其它 ABI output 实现
             buildConfigField("String", "DEVICE_FORM", "\"mobile\"")
         }
     }
@@ -228,9 +223,10 @@ android {
         }
     }
 
-    applicationVariants.configureEach { variant ->
-        variant.outputs.forEach { output ->
-            val outputImpl = output as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
+    applicationVariants.configureEach {
+        val variant = this
+        outputs.configureEach {
+            val outputImpl = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
             outputImpl?.let { impl ->
                 val abi = impl.getFilter("ABI") ?: "universal"
                 impl.outputFileName = "TVBox_${variant.flavorName}_${variant.buildType.name}-kt-${abi}.apk"
