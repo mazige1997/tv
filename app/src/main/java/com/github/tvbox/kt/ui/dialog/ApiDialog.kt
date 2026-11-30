@@ -2,7 +2,6 @@ package com.github.tvbox.kt.ui.dialog
 
 import android.app.Activity
 import android.content.Context
-import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +51,6 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
     private val apiFocus = FocusRequester()
     private val liveFocus = FocusRequester()
     private val confirmFocus = FocusRequester()
-    private var shownAt = 0L
 
     interface OnListener {
         fun onchange(api: String)
@@ -61,11 +59,6 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
 
     init {
         setCanceledOnTouchOutside(false)
-    }
-
-    override fun show() {
-        shownAt = SystemClock.uptimeMillis()
-        super.show()
     }
 
     /** 由调用方注册 EventBus；Compose 状态更新后自动重组。 */
@@ -209,8 +202,6 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
     }
 
     private fun saveAndDismiss() {
-        // 防止打开弹窗的那次确认键 KeyUp 误触“确定”，直接触发配置重启。
-        if (SystemClock.uptimeMillis() - shownAt < 300L) return
         val oldApi = Hawk.get(HawkConfig.API_URL, "")
         val oldLiveApi = Hawk.get(HawkConfig.LIVE_API_URL, oldApi)
         val newApi = apiText.trim()
