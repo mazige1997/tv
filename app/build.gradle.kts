@@ -229,12 +229,11 @@ android {
     }
 
     applicationVariants.all { variant ->
-        variant.outputs.all {
-            val output = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            output?.let { outputImpl ->
-                // splits 后一个 variant 有多个 output:用 ABI 过滤器区分。
-                val abi = outputImpl.getFilter("ABI") ?: "universal"
-                outputImpl.outputFileName = "TVBox_${variant.flavorName}_${variant.buildType.name}-kt-${abi}.apk"
+        variant.outputs.forEach { output ->
+            val outputImpl = output as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
+            outputImpl?.let { impl ->
+                val abi = impl.getFilter("ABI") ?: "universal"
+                impl.outputFileName = "TVBox_${variant.flavorName}_${variant.buildType.name}-kt-${abi}.apk"
             }
         }
     }
