@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -14,13 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
@@ -41,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
 
 /** 剧集 UI 快照(从 VodInfo 的可变列表拷贝,保证 Compose 重组可靠)。 */
@@ -80,7 +79,7 @@ data class DetailUiSnapshot(
 )
 
 /** 主动滚动请求,token 递增确保相同 index 也能再次触发。 */
-data class DetailScrollTarget(val index: Int = -1, val token: Long = 0L)
+data class DetailScrollTarget(val index: Int = -1, val token: Long = 0L, val focus: Boolean = false)
 
 /**
  * 详情页 Compose 界面:信息区 + 线路/分组/清晰度 + 剧集网格。
@@ -94,8 +93,10 @@ fun DetailScreen(
     flagScroll: DetailScrollTarget,
     flagFocusRequester: FocusRequester,
     seriesFocusRequester: FocusRequester,
+    playFocusRequester: FocusRequester,
     bindPoster: (ImageView, String, String) -> Unit,
     onPreviewBounds: (Int, Int, Int, Int) -> Unit,
+    onPreviewClipTop: (Int) -> Unit,
     onPlay: () -> Unit,
     onQuickSearch: () -> Unit,
     onDesc: () -> Unit,
@@ -116,251 +117,320 @@ fun DetailScreen(
     }
     val posterWidth = (metrics.width * 0.28f).coerceIn(200.dp, 400.dp)
     val chipHeight = if (metrics.compactHeight) 40.dp else TvSpec.ChipHeight
-    Column(
+    val pagePadding = PaddingValues(
+        start = metrics.horizontalGutter,
+        end = metrics.horizontalGutter,
+        top = metrics.verticalGutter,
+        bottom = metrics.verticalGutter
+    )
+
+    if (!state.hasPlayData) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(TvColors.ScreenBg)
+                .padding(pagePadding),
+            contentAlignment = Alignment.Center
+        ) {
+            EmptyPlaylist()
+        }
+        return
+    }
+
+    val columns = state.columns.coerceIn(2, 8)
+    val seriesRowCount = (state.series.size + columns - 1) / columns
+    val hasFilters = state.flags.isNotEmpty() ||
+        (state.showGroups && state.groups.isNotEmpty()) ||
+        (state.showQualities && state.qualities.isNotEmpty())
+    val seriesHeaderCount = if (hasFilters) 2 else 1
+    val filterRowCount = (if (state.flags.isNotEmpty()) 1 else 0) +
+        (if (state.showGroups && state.groups.isNotEmpty()) 1 else 0) +
+        (if (state.showQualities && state.qualities.isNotEmpty()) 1 else 0)
+    val filterHeight = if (hasFilters) {
+        chipHeight * filterRowCount + metrics.contentGap * (filterRowCount - 1).coerceAtLeast(0) + 8.dp
+    } else {
+        0.dp
+    }
+    val filterHeightPx = with(LocalDensity.current) { filterHeight.toPx().toInt() }
+    val pagePaddingTopPx = with(LocalDensity.current) { metrics.verticalGutter.toPx().toInt() }
+    val selectedSeriesIndex = state.series.indexOfFirst { it.selected }.coerceAtLeast(0)
+    val seriesFocusIndex = if (seriesScroll.focus) {
+        seriesScroll.index.coerceIn(0, (state.series.size - 1).coerceAtLeast(0))
+    } else {
+        selectedSeriesIndex
+    }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(hasFilters) {
+        if (!hasFilters) onPreviewClipTop(0)
+    }
+
+    LaunchedEffect(state.hasPlayData, state.showPreview, state.fullScreen) {
+        if (state.hasPlayData && !state.showPreview && !state.fullScreen) {
+            try {
+                playFocusRequester.requestFocus()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    LaunchedEffect(seriesScroll.token, columns, seriesHeaderCount, seriesRowCount) {
+        if (seriesScroll.index >= 0 && seriesRowCount > 0) {
+            val row = (seriesScroll.index / columns).coerceIn(0, seriesRowCount - 1)
+            try {
+                listState.animateScrollToItem(seriesHeaderCount + row, scrollOffset = -filterHeightPx)
+                if (seriesScroll.focus && seriesScroll.index in state.series.indices) {
+                    seriesFocusRequester.requestFocus()
+                }
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .background(TvColors.ScreenBg)
-            .padding(
-                start = metrics.horizontalGutter,
-                end = metrics.horizontalGutter,
-                top = metrics.verticalGutter,
-                bottom = metrics.verticalGutter
-            ),
-        verticalArrangement = Arrangement.spacedBy(metrics.contentGap)
+            .background(TvColors.ScreenBg),
+        contentPadding = pagePadding,
+        verticalArrangement = Arrangement.spacedBy(metrics.contentGap),
+        userScrollEnabled = !state.fullScreen
     ) {
-        if (!state.hasPlayData) {
-            EmptyPlaylist()
-            return@Column
-        }
-
-        // ===== 顶部信息区:海报 + 文字 + 操作按钮 =====
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(infoHeight),
-            verticalAlignment = Alignment.Top
-        ) {
-            // 海报始终铺满信息区,原生预览播放器覆盖在其上,避免空黑框和 mm 尺寸溢出。
-            Box(
-                modifier = Modifier
-                    .width(posterWidth)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(TvSpec.CornerCard))
-                    .background(TvColors.PanelIdle, RoundedCornerShape(TvSpec.CornerCard))
-                    .onGloballyPositioned { coordinates ->
-                        val position = coordinates.positionInRoot()
-                        val left = position.x.roundToInt()
-                        val top = position.y.roundToInt()
-                        onPreviewBounds(
-                            left,
-                            top,
-                            left + coordinates.size.width,
-                            top + coordinates.size.height
-                        )
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                AndroidView(
-                    factory = { ctx ->
-                        ImageView(ctx).apply {
-                            scaleType = ImageView.ScaleType.CENTER_CROP
-                        }
-                    },
-                    update = { iv -> bindPoster(iv, state.posterUrl, state.posterName) },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            // 文字信息 + 按钮
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(start = metrics.contentGap + 8.dp),
-                verticalArrangement = Arrangement.Top
-            ) {
-                Text(
-                    text = state.title,
-                    color = Color.White,
-                    fontSize = TvSpec.Title,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                )
-                InfoLine(state.site, state.year, state.area, state.lang, state.type)
-                if (!metrics.compactHeight && metrics.height >= 600.dp) {
-                    InfoText(state.actor)
-                    InfoText(state.director)
-                }
-                Button(
-                    onClick = onPlayUrlClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(36.dp)
-                        .tvPointerClickable(onClick = onPlayUrlClick),
-                    shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerSm)),
-                    colors = ButtonDefaults.colors(
-                        containerColor = Color.Transparent,
-                        contentColor = TvColors.ValueText,
-                        focusedContainerColor = TvColors.PanelElevated,
-                        focusedContentColor = MaterialTheme.colorScheme.primary
-                    ),
-                    scale = ButtonDefaults.scale(focusedScale = 1.0f),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                ) {
-                    Text(
-                        text = state.playUrl,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Text(
-                    text = state.des,
-                    color = TvColors.HintText,
-                    fontSize = TvSpec.Value,
-                    maxLines = if (metrics.compactHeight) 1 else 3,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = if (metrics.compactHeight) 20.sp else 24.sp
-                )
-                ActionButtons(
-                    playText = state.playText,
-                    collectText = state.collectText,
-                    onPlay = onPlay,
-                    onQuickSearch = onQuickSearch,
-                    onDesc = onDesc,
-                    onCollect = onCollect,
-                    onChangeSource = onChangeSource,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
-            }
-        }
-
-        // ===== 线路(flag)条 =====
-        if (state.flags.isNotEmpty()) {
-            val flagListState = rememberLazyListState()
-            LaunchedEffect(flagScroll.token) {
-                if (flagScroll.index >= 0) {
-                    try {
-                        flagListState.scrollToItem(flagScroll.index)
-                    } catch (_: Throwable) {
-                    }
-                }
-            }
-            LazyRow(
-                state = flagListState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(chipHeight),
-                horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
-            ) {
-                repeat(state.flags.size) { index ->
-                    item {
-                        val flag = state.flags[index]
-                        FlagChip(
-                            text = flag.name,
-                            selected = flag.selected,
-                            onFocus = { onFlagSelected(index) },
-                            onClick = { onFlagSelected(index) },
-                            focusRequester = if (index == 0) flagFocusRequester else null
-                        )
-                    }
-                }
-            }
-        }
-
-        // ===== 分组条(排序按钮 + 分组) =====
-        if (state.showGroups && state.groups.isNotEmpty()) {
+        item(key = "detail-info") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(chipHeight),
-                verticalAlignment = Alignment.CenterVertically
+                    .height(infoHeight),
+                verticalAlignment = Alignment.Top
             ) {
-                FocusChip(
-                    text = state.sortText,
-                    selected = false,
-                    onClick = onSort,
+                // 海报始终铺满信息区,原生预览播放器覆盖在其上,避免空黑框和 mm 尺寸溢出。
+                Box(
                     modifier = Modifier
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                val groupListState = rememberLazyListState()
-                LazyRow(
-                    state = groupListState,
+                        .width(posterWidth)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(TvSpec.CornerCard))
+                        .background(TvColors.PanelIdle, RoundedCornerShape(TvSpec.CornerCard))
+                        .onGloballyPositioned { coordinates ->
+                            val position = coordinates.positionInRoot()
+                            val left = position.x.roundToInt()
+                            val top = position.y.roundToInt()
+                            onPreviewBounds(
+                                left,
+                                top,
+                                left + coordinates.size.width,
+                                top + coordinates.size.height
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    AndroidView(
+                        factory = { ctx ->
+                            ImageView(ctx).apply {
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                            }
+                        },
+                        update = { iv -> bindPoster(iv, state.posterUrl, state.posterName) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                // 文字信息 + 按钮
+                Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
-                    horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
+                        .fillMaxHeight()
+                        .padding(start = metrics.contentGap + 8.dp),
+                    verticalArrangement = Arrangement.Top
                 ) {
-                    repeat(state.groups.size) { index ->
-                        item {
-                            FlagChip(
-                                text = state.groups[index],
-                                selected = index == state.selectedGroup,
-                                onFocus = { onGroupSelected(index) },
-                                onClick = { onGroupSelected(index) },
-                                focusRequester = null
+                    Text(
+                        text = state.title,
+                        color = Color.White,
+                        fontSize = TvSpec.Title,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
+                    InfoLine(state.site, state.year, state.area, state.lang, state.type)
+                    if (!metrics.compactHeight && metrics.height >= 600.dp) {
+                        InfoText(state.actor)
+                        InfoText(state.director)
+                    }
+                    Button(
+                        onClick = onPlayUrlClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(36.dp)
+                            .tvPointerClickable(onClick = onPlayUrlClick),
+                        shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerSm)),
+                        colors = ButtonDefaults.colors(
+                            containerColor = Color.Transparent,
+                            contentColor = TvColors.ValueText,
+                            focusedContainerColor = TvColors.PanelElevated,
+                            focusedContentColor = MaterialTheme.colorScheme.primary
+                        ),
+                        scale = ButtonDefaults.scale(focusedScale = 1.0f),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            text = state.playUrl,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = state.des,
+                        color = TvColors.HintText,
+                        fontSize = TvSpec.Value,
+                        maxLines = if (metrics.compactHeight) 1 else 3,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = if (metrics.compactHeight) 20.sp else 24.sp
+                    )
+                    ActionButtons(
+                        playText = state.playText,
+                        collectText = state.collectText,
+                        playFocusRequester = playFocusRequester,
+                        onPlay = onPlay,
+                        onQuickSearch = onQuickSearch,
+                        onDesc = onDesc,
+                        onCollect = onCollect,
+                        onChangeSource = onChangeSource,
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
+                }
+            }
+        }
+
+        if (hasFilters) {
+            stickyHeader(key = "detail-filters") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(TvColors.ScreenBg)
+                        .padding(vertical = 4.dp)
+                        .onGloballyPositioned { coordinates ->
+                            val top = coordinates.positionInRoot().y.roundToInt()
+                            val bottom = top + coordinates.size.height
+                            onPreviewClipTop(if (top <= pagePaddingTopPx + 1) bottom else 0)
+                        },
+                    verticalArrangement = Arrangement.spacedBy(metrics.contentGap)
+                ) {
+                    if (state.flags.isNotEmpty()) {
+                        val flagListState = rememberLazyListState()
+                        LaunchedEffect(flagScroll.token) {
+                            if (flagScroll.index >= 0) {
+                                try {
+                                    flagListState.scrollToItem(flagScroll.index)
+                                } catch (_: Throwable) {
+                                }
+                            }
+                        }
+                        LazyRow(
+                            state = flagListState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(chipHeight),
+                            horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
+                        ) {
+                            repeat(state.flags.size) { index ->
+                                item {
+                                    val flag = state.flags[index]
+                                    FlagChip(
+                                        text = flag.name,
+                                        selected = flag.selected,
+                                        onFocus = { onFlagSelected(index) },
+                                        onClick = { onFlagSelected(index) },
+                                        focusRequester = if (index == 0) flagFocusRequester else null
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.showGroups && state.groups.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(chipHeight),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FocusChip(
+                                text = state.sortText,
+                                selected = false,
+                                onClick = onSort,
+                                modifier = Modifier
                             )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            val groupListState = rememberLazyListState()
+                            LazyRow(
+                                state = groupListState,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
+                            ) {
+                                repeat(state.groups.size) { index ->
+                                    item {
+                                        FlagChip(
+                                            text = state.groups[index],
+                                            selected = index == state.selectedGroup,
+                                            onFocus = { onGroupSelected(index) },
+                                            onClick = { onGroupSelected(index) },
+                                            focusRequester = null
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.showQualities && state.qualities.isNotEmpty()) {
+                        val qualityListState = rememberLazyListState()
+                        LazyRow(
+                            state = qualityListState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(chipHeight),
+                            horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
+                        ) {
+                            repeat(state.qualities.size) { index ->
+                                item {
+                                    FlagChip(
+                                        text = state.qualities[index],
+                                        selected = index == state.selectedQuality,
+                                        onFocus = { onQualitySelected(index) },
+                                        onClick = { onQualitySelected(index) },
+                                        focusRequester = null
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
-        // ===== 清晰度条 =====
-        if (state.showQualities && state.qualities.isNotEmpty()) {
-            val qualityListState = rememberLazyListState()
-            LazyRow(
-                state = qualityListState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(chipHeight),
-                horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
-            ) {
-                repeat(state.qualities.size) { index ->
-                    item {
-                        FlagChip(
-                            text = state.qualities[index],
-                            selected = index == state.selectedQuality,
-                            onFocus = { onQualitySelected(index) },
-                            onClick = { onQualitySelected(index) },
-                            focusRequester = null
-                        )
-                    }
-                }
-            }
-        }
-
-        // ===== 剧集网格 =====
-        if (state.series.isNotEmpty()) {
-            val gridState = rememberLazyGridState()
-            LaunchedEffect(seriesScroll.token) {
-                if (seriesScroll.index >= 0) {
-                    try {
-                        gridState.animateScrollToItem(seriesScroll.index)
-                    } catch (_: Throwable) {
-                    }
-                }
-            }
-            LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Fixed(state.columns.coerceIn(2, 8)),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd),
-                horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
-            ) {
-                repeat(state.series.size) { index ->
-                    item {
-                        val series = state.series[index]
-                        SeriesCell(
-                            text = series.name,
-                            selected = series.selected,
-                            onClick = { onSeriesSelected(index) },
-                            focusRequester = if (index == 0) seriesFocusRequester else null
-                        )
+        repeat(seriesRowCount) { row ->
+            item(key = "detail-series-row-$row", contentType = "series-row") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
+                ) {
+                    repeat(columns) { column ->
+                        val index = row * columns + column
+                        if (index < state.series.size) {
+                            val series = state.series[index]
+                            SeriesCell(
+                                text = series.name,
+                                selected = series.selected,
+                                onClick = { onSeriesSelected(index) },
+                                focusRequester = if (index == seriesFocusIndex) seriesFocusRequester else null,
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -412,6 +482,7 @@ private fun InfoText(text: String) {
 private fun ActionButtons(
     playText: String,
     collectText: String,
+    playFocusRequester: FocusRequester,
     onPlay: () -> Unit,
     onQuickSearch: () -> Unit,
     onDesc: () -> Unit,
@@ -429,7 +500,9 @@ private fun ActionButtons(
                 text = playText,
                 onClick = onPlay,
                 emphasized = true,
-                modifier = Modifier.width(if (metrics.compactHeight) 144.dp else 176.dp)
+                modifier = Modifier
+                    .width(if (metrics.compactHeight) 144.dp else 176.dp)
+                    .focusRequester(playFocusRequester)
             )
         }
         item(key = "search") { TvActionButton("快速搜索", onQuickSearch) }
@@ -476,14 +549,15 @@ private fun SeriesCell(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
-    focusRequester: FocusRequester?
+    focusRequester: FocusRequester?,
+    modifier: Modifier = Modifier
 ) {
     TvFilterChip(
         text = text,
         selected = selected,
         focusRequester = focusRequester,
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     )
 }
 

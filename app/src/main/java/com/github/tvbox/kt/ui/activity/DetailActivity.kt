@@ -90,7 +90,14 @@ class DetailActivity : BaseActivity() {
     private val flagScroll = mutableStateOf(DetailScrollTarget())
     private val flagFocusRequester = FocusRequester()
     private val seriesFocusRequester = FocusRequester()
+    private val playFocusRequester = FocusRequester()
     private var scrollToken = 0L
+    private var previewClipTop = 0
+    private var previewLeft = 0
+    private var previewTop = 0
+    private var previewRight = 0
+    private var previewBottom = 0
+    private var previewFocusRequested = false
 
     // 信息区文本(供 Compose 快照读取)
     private var tvNameText = ""
@@ -233,8 +240,10 @@ class DetailActivity : BaseActivity() {
                         flagScroll = flagScroll.value,
                         flagFocusRequester = flagFocusRequester,
                         seriesFocusRequester = seriesFocusRequester,
+                        playFocusRequester = playFocusRequester,
                         bindPoster = ::bindPoster,
                         onPreviewBounds = ::updatePreviewBounds,
+                        onPreviewClipTop = ::updatePreviewClipTop,
                         onPlay = ::onPlayClick,
                         onQuickSearch = ::onQuickSearchClick,
                         onDesc = ::onDescClick,
@@ -261,7 +270,7 @@ class DetailActivity : BaseActivity() {
                 if (showPreview) {
                     llPlayerFragmentContainerBlock?.requestFocus()
                 } else {
-                    seriesFocusRequester.requestFocus()
+                    playFocusRequester.requestFocus()
                 }
             } catch (_: Throwable) {
             }
@@ -330,6 +339,11 @@ class DetailActivity : BaseActivity() {
     fun requestSeriesScroll(target: Int) {
         scrollToken++
         seriesScroll.value = DetailScrollTarget(target, scrollToken)
+    }
+
+    private fun requestSeriesFocus(target: Int) {
+        scrollToken++
+        seriesScroll.value = DetailScrollTarget(target, scrollToken, true)
     }
 
     private fun requestFlagScroll(target: Int) {
@@ -727,25 +741,55 @@ class DetailActivity : BaseActivity() {
         return text.replace(Regex("\\s"), "")
     }
 
+    private fun updatePreviewClipTop(clipTop: Int) {
+        if (previewClipTop == clipTop) return
+        previewClipTop = clipTop
+        applyPreviewBounds()
+    }
+
     private fun updatePreviewBounds(left: Int, top: Int, right: Int, bottom: Int) {
         if (right <= left || bottom <= top) return
-        val width = right - left
-        val height = bottom - top
+        previewLeft = left
+        previewTop = top
+        previewRight = right
+        previewBottom = bottom
+        applyPreviewBounds()
+    }
+
+    private fun applyPreviewBounds() {
+        if (previewRight <= previewLeft || previewBottom <= previewTop) return
+        val clippedTop = maxOf(previewTop, previewClipTop)
+        if (previewBottom <= clippedTop) {
+            if (!fullWindows) {
+                llPlayerFragmentContainer?.visibility = View.GONE
+                llPlayerFragmentContainerBlock?.visibility = View.GONE
+            }
+            return
+        }
+        val width = previewRight - previewLeft
+        val height = previewBottom - clippedTop
         val playerParams = FrameLayout.LayoutParams(width, height).apply {
-            leftMargin = left
-            topMargin = top
+            leftMargin = previewLeft
+            topMargin = clippedTop
         }
         val blockParams = FrameLayout.LayoutParams(width, height).apply {
-            leftMargin = left
-            topMargin = top
+            leftMargin = previewLeft
+            topMargin = clippedTop
         }
         windowsPreview = playerParams
         llPlayerFragmentContainerBlock?.layoutParams = blockParams
-        if (!fullWindows) llPlayerFragmentContainer?.layoutParams = playerParams
-        if (showPreview && !fullWindows) {
-            llPlayerFragmentContainerBlock?.post {
-                if (llPlayerFragmentContainerBlock?.visibility == View.VISIBLE) {
-                    llPlayerFragmentContainerBlock?.requestFocus()
+        if (!fullWindows) {
+            llPlayerFragmentContainer?.layoutParams = playerParams
+            if (showPreview) {
+                llPlayerFragmentContainer?.visibility = View.VISIBLE
+                llPlayerFragmentContainerBlock?.visibility = View.VISIBLE
+                if (!previewFocusRequested) {
+                    previewFocusRequested = true
+                    llPlayerFragmentContainerBlock?.post {
+                        if (!fullWindows && llPlayerFragmentContainerBlock?.visibility == View.VISIBLE) {
+                            llPlayerFragmentContainerBlock?.requestFocus()
+                        }
+                    }
                 }
             }
         }
@@ -1843,16 +1887,10 @@ class DetailActivity : BaseActivity() {
         setSeriesGroupOptions()
         llLayout?.post {
             if (vodInfo!!.playIndex >= 0) {
-                customSeriesScrollPos(vodInfo!!.playIndex)
+                requestSeriesFocus(vodInfo!!.playIndex)
             }
         }
         pushUiState()
-        llLayout?.post {
-            try {
-                seriesFocusRequester.requestFocus()
-            } catch (_: Throwable) {
-            }
-        }
     }
 
     private fun setFullPreview(full: Boolean) {
@@ -1882,7 +1920,7 @@ class DetailActivity : BaseActivity() {
         if (!fullWindows) {
             llLayout?.post {
                 try {
-                    seriesFocusRequester.requestFocus()
+                    playFocusRequester.requestFocus()
                 } catch (_: Throwable) {
                 }
             }
