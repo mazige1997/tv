@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -29,8 +30,8 @@ import java.util.ArrayList
 
 /** 配置地址对话框,Kotlin 移植(与旧版 ApiDialog 一致)。 */
 class ApiDialog(context: Context) : BaseDialog(context) {
-    private val ivQRCode: ImageView
-    private val tvAddress: TextView
+    private val ivQRCode: ImageView?      // mobile 布局无二维码，可空
+    private val tvAddress: TextView?      // mobile 布局无二维码，可空
     private val inputApi: EditText
     private val inputApiLive: EditText
     private val inputConfirm: View
@@ -54,7 +55,17 @@ class ApiDialog(context: Context) : BaseDialog(context) {
     }
 
     init {
-        setContentView(R.layout.dialog_api)
+        val isMobile = BuildConfig.DEVICE_FORM == "mobile"
+        // TV 用横向大屏布局（左二维码右输入框）；mobile 竖屏用专属布局，输入框优先，
+        // 否则 600mm 宽的输入区会被屏幕裁掉，只露出二维码。
+        setContentView(if (isMobile) R.layout.dialog_api_mobile else R.layout.dialog_api)
+        if (isMobile) {
+            window?.let { w ->
+                val dm = context.resources.displayMetrics
+                val width = minOf((dm.widthPixels * 0.92f).toInt(), (480 * dm.density).toInt())
+                w.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
+            }
+        }
         setCanceledOnTouchOutside(false)
         ivQRCode = findViewById(R.id.ivQRCode)
         tvAddress = findViewById(R.id.tvAddress)
@@ -157,9 +168,11 @@ class ApiDialog(context: Context) : BaseDialog(context) {
     }
 
     private fun refreshQRCode() {
+        // mobile 布局不含二维码控件，跳过（二维码供手机/电脑扫码配置 TV，mobile 自身无意义）
+        if (tvAddress == null || ivQRCode == null) return
         val address = ControlManager.get().getAddress(false)
-        tvAddress.text = String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address)
-        ivQRCode.setImageBitmap(
+        tvAddress!!.text = String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address)
+        ivQRCode!!.setImageBitmap(
             QRCodeGen.generateBitmap(
                 address + "api.html",
                 DimensionUtils.mm2px(context, 300f),
