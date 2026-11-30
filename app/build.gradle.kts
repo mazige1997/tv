@@ -275,6 +275,10 @@ dependencies {
     implementation("androidx.media:media:1.2.1")
     implementation("androidx.constraintlayout:constraintlayout:2.0.4")
     implementation("androidx.lifecycle:lifecycle-extensions:2.2.0")
+    // ComposeView/Dialog 需要直接引用 ViewTreeLifecycleOwner / ViewTreeSavedStateRegistryOwner；
+    // 这两个类在 Compose 的传递依赖里不会暴露到 app 的编译类路径。
+    implementation("androidx.lifecycle:lifecycle-runtime:2.6.1")
+    implementation("androidx.savedstate:savedstate:1.2.1")
     implementation("androidx.recyclerview:recyclerview:1.2.1")
 
     implementation("com.squareup.okhttp3:okhttp:3.12.11")
