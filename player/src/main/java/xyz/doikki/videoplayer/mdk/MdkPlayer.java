@@ -180,15 +180,33 @@ public class MdkPlayer extends AbstractPlayer implements MDKPlayer.OnEventListen
     }
 
     private void scheduleSurfaceReapply(long delay) {
+        scheduleSurfaceReapply(delay, -1, -1);
+    }
+
+    private void scheduleSurfaceReapply(long delay, int width, int height) {
         if (mCurrentSurface == null) return;
         final Surface surface = mCurrentSurface;
         mHandler.postDelayed(() -> {
             if (mMediaPlayer == null || surface != mCurrentSurface) return;
             try {
-                mMediaPlayer.setSurface(surface, -1, -1);
+                mMediaPlayer.setSurface(surface, width, height);
             } catch (Throwable ignored) {
             }
         }, delay);
+    }
+
+    @Override
+    public void onRenderViewSizeChanged(int width, int height) {
+        if (mCurrentSurface == null || mMediaPlayer == null) return;
+        mHandler.removeCallbacksAndMessages(null);
+        // TextureView 先扩容再回调,MDK 不会主动轮询新的全屏视口
+        try {
+            mMediaPlayer.setSurface(mCurrentSurface, width, height);
+        } catch (Throwable e) {
+            Log.e(TAG, "resize surface failed", e);
+        }
+        scheduleSurfaceReapply(100, width, height);
+        scheduleSurfaceReapply(300, width, height);
     }
 
     @Override

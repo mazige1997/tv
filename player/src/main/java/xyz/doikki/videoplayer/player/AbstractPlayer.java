@@ -147,6 +147,12 @@ public abstract class AbstractPlayer {
     public abstract void setSurface(Surface surface);
 
     /**
+     * TextureView 的 SurfaceTexture 缓冲区尺寸发生变化。
+     */
+    public void onRenderViewSizeChanged(int width, int height) {
+    }
+
+    /**
      * 设置渲染视频的View,主要用于SurfaceView
      */
     public abstract void setDisplay(SurfaceHolder holder);

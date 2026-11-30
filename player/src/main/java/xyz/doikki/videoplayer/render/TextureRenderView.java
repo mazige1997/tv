@@ -108,7 +108,11 @@ public class TextureRenderView extends TextureView implements IRenderView, Textu
 
     @Override
     public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) {
-
+        if (width <= 0 || height <= 0) return;
+        surface.setDefaultBufferSize(width, height);
+        if (mMediaPlayer != null) {
+            mMediaPlayer.onRenderViewSizeChanged(width, height);
+        }
     }
 
     @Override
