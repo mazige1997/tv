@@ -17,9 +17,13 @@ public class MPVLib {
     private final List<LogObserver> logObservers = new ArrayList<>();
 
     static {
-        // "mpv" 为内核本体,"mpv-jni" 为本仓库编译的 JNI 胶水(原版叫 "player",与 IJK 冲突)
+        // "mpv" 为内核本体,"mpv-jni" 为本仓库编译的 JNI 胶水(原版叫 "player",与 IJK 冲突)。
+        // 逐步打点:若进程在加载阶段被 native 崩溃杀死,logcat 能看到最后一步
+        android.util.Log.i("MPV-PLAYER", "loadLibrary mpv");
         System.loadLibrary("mpv");
+        android.util.Log.i("MPV-PLAYER", "loadLibrary mpv-jni");
         System.loadLibrary("mpv-jni");
+        android.util.Log.i("MPV-PLAYER", "libs loaded");
     }
 
     private MPVLib(long nativePtr) {
@@ -29,7 +33,9 @@ public class MPVLib {
     public static MPVLib create(Context context) {
         Context appCtx = context.getApplicationContext();
         MPVLib instance = new MPVLib(0L);
+        android.util.Log.i("MPV-PLAYER", "nativeCreate begin");
         long ptr = instance.nativeCreate(instance, appCtx);
+        android.util.Log.i("MPV-PLAYER", "nativeCreate done ptr=" + ptr);
         if (ptr == 0L) {
             return null;
         }

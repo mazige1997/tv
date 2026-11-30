@@ -54,18 +54,24 @@ public class MpvPlayer extends AbstractPlayer implements MPVLib.EventObserver {
     }
 
     private void createPlayer() {
+        onMPVStage("stage=lib-load");
         mMpvLib = MPVLib.create(mAppContext);
         if (mMpvLib == null) {
             throw new IllegalStateException("MPVLib.create failed");
         }
+        onMPVStage("stage=observers");
         mMpvLib.addObserver(this);
         // setOptionString 只在 mpv_initialize 之前有效,必须先于 init()
+        onMPVStage("stage=options");
         setOptions();
         mMpvLib.setOptionString("hwdec", "auto");
+        onMPVStage("stage=init");
         mMpvLib.init();
         // 默认 verbose 日志包含播放地址,生产环境收敛到 warn;属性观察需初始化后才可用
+        onMPVStage("stage=observe");
         mMpvLib.requestLogMessages("warn");
         observeProperties();
+        onMPVStage("stage=ready");
     }
 
     private void observeProperties() {
@@ -81,6 +87,10 @@ public class MpvPlayer extends AbstractPlayer implements MPVLib.EventObserver {
 
     /** 事件日志钩子,子类可覆写输出到应用诊断日志 */
     protected void onMPVEvent(String description) {
+    }
+
+    /** 初始化阶段打点,子类可覆写输出到应用诊断日志 */
+    protected void onMPVStage(String stage) {
     }
 
     @Override

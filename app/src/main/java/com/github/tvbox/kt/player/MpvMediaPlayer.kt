@@ -77,6 +77,10 @@ class MpvMediaPlayer(context: Context) : MpvPlayer(context) {
         LOG.i("echo-mpv-$description")
     }
 
+    override fun onMPVStage(stage: String) {
+        LOG.i("echo-mpv-$stage")
+    }
+
     override fun release() {
         LOG.i("echo-mpv-release")
         super.release()
