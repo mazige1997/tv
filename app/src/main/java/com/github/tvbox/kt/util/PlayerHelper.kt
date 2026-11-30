@@ -8,6 +8,8 @@ import com.github.tvbox.kt.player.ExoMediaPlayerFactory
 import com.github.tvbox.kt.player.IjkMediaPlayer
 import com.github.tvbox.kt.player.MdkMediaPlayer
 import com.github.tvbox.kt.player.MdkPlayerFactory
+import com.github.tvbox.kt.player.MpvMediaPlayer
+import com.github.tvbox.kt.player.MpvPlayerFactory
 import com.github.tvbox.kt.player.SurfaceRenderViewFactory
 import com.github.tvbox.kt.player.thirdparty.Kodi
 import com.github.tvbox.kt.player.thirdparty.MXPlayer
@@ -76,6 +78,8 @@ object PlayerHelper {
             }
         } else if (playerType == 3) {
             playerFactory = MdkPlayerFactory()
+        } else if (playerType == 4) {
+            playerFactory = MpvPlayerFactory()
         } else {
             playerFactory = ExoMediaPlayerFactory.create()
         }
@@ -112,6 +116,8 @@ object PlayerHelper {
             }
         } else if (playType == 3) {
             playerFactory = MdkPlayerFactory()
+        } else if (playType == 4) {
+            playerFactory = MpvPlayerFactory()
         } else {
             playerFactory = ExoMediaPlayerFactory.create()
         }
@@ -146,6 +152,7 @@ object PlayerHelper {
             playersInfo[1] = "IJK播放器"
             playersInfo[2] = "EXO播放器"
             playersInfo[3] = "MDK播放器"
+            playersInfo[4] = "MPV播放器"
             playersInfo[10] = "MX播放器"
             playersInfo[11] = "Reex播放器"
             playersInfo[12] = "Kodi播放器"
@@ -164,6 +171,7 @@ object PlayerHelper {
             playersExist[1] = true
             playersExist[2] = true
             playersExist[3] = true
+            playersExist[4] = true
             playersExist[10] = MXPlayer.getPackageInfo() != null
             playersExist[11] = ReexPlayer.getPackageInfo() != null
             playersExist[12] = Kodi.getPackageInfo() != null

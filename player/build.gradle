@@ -10,10 +10,11 @@ android {
     defaultConfig {
         minSdkVersion 23
         targetSdkVersion 28
-        // libmdk.so 依赖 libc++_shared.so,与 mdk-sdk 保持一致
+        // 胶水库用静态 libc++:libmdk.so/libmpv.so 自带的 libc++_shared.so
+        // 由 vendor 目录提供(避免 AGP 与 jniLibs 双源重复)
         externalNativeBuild {
             cmake {
-                arguments "-DANDROID_STL=c++_shared"
+                arguments "-DANDROID_STL=c++_static"
             }
         }
     }

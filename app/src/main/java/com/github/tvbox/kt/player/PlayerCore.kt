@@ -39,6 +39,13 @@ class MdkPlayerFactory : PlayerFactory<MdkMediaPlayer>() {
     }
 }
 
+/** MPV 工厂,与 MdkPlayerFactory 同构。 */
+class MpvPlayerFactory : PlayerFactory<MpvMediaPlayer>() {
+    override fun createPlayer(context: Context): MpvMediaPlayer {
+        return MpvMediaPlayer(context)
+    }
+}
+
 /** 轨道信息,Kotlin 移植(与旧版 TrackInfoBean/TrackInfo 一致)。 */
 class TrackInfoBean {
     var trackId = 0

@@ -161,15 +161,21 @@ jobs:
           check_so "$APK32"  armeabi-v7a libplayer.so
           check_so "$APK32"  armeabi-v7a libmdk.so
           check_so "$APK32"  armeabi-v7a libmdk-jni.so
+          check_so "$APK32"  armeabi-v7a libmpv.so
+          check_so "$APK32"  armeabi-v7a libmpv-jni.so
           check_so "$APK64"  arm64-v8a  libtvbox_core.so
           check_so "$APK64"  arm64-v8a  libplayer.so
           check_so "$APK64"  arm64-v8a  libmdk.so
           check_so "$APK64"  arm64-v8a  libmdk-jni.so
+          check_so "$APK64"  arm64-v8a  libmpv.so
+          check_so "$APK64"  arm64-v8a  libmpv-jni.so
           check_so "$APKALL" armeabi-v7a libtvbox_core.so
           check_so "$APKALL" arm64-v8a  libtvbox_core.so
           check_so "$APKALL" x86_64     libtvbox_core.so
           check_so "$APKALL" armeabi-v7a libmdk.so
           check_so "$APKALL" arm64-v8a  libmdk.so
+          check_so "$APKALL" armeabi-v7a libmpv.so
+          check_so "$APKALL" arm64-v8a  libmpv.so
           echo "三个 APK 的 native 库校验全部通过"
 
       - name: 解析 Release 标签

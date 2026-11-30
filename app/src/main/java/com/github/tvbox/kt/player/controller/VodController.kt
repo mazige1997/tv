@@ -1678,7 +1678,7 @@ class VodController(context: Context) : BaseController(context) {
     fun switchPlayer(): Boolean {
         try {
             val playerType = mPlayerConfig!!.getInt("pl")
-            val pType = if (playerType == 1) playerType + 1 else (if (playerType == 2) playerType - 1 else (if (playerType == 3) 2 else playerType))
+            val pType = if (playerType == 1) playerType + 1 else (if (playerType == 2) playerType - 1 else (if (playerType == 3 || playerType == 4) 2 else playerType))
             if (pType != playerType) {
                 LOG.i("echo-switchPlayer: $playerType -> $pType")
                 mPlayerConfig!!.put("pl", pType)
