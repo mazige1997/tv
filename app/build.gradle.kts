@@ -239,6 +239,15 @@ tasks.named("preBuild") {
     dependsOn("buildRustCore")
 }
 
+configurations.configureEach {
+    resolutionStrategy {
+        // lifecycle-extensions:2.2.0 会把 lifecycle-runtime 拉回旧版；ComposeView 的
+        // ViewTreeLifecycleOwner / ViewTreeSavedStateRegistryOwner 需要 2.3.0+。
+        force("androidx.lifecycle:lifecycle-runtime:2.6.1")
+        force("androidx.savedstate:savedstate:1.2.1")
+    }
+}
+
 dependencies {
     // 复用成熟的播放器框架;QuickJS Java 包装辅助类位于 app 源码,原生引擎由 Rust JNI 提供
     implementation(project(":player"))
