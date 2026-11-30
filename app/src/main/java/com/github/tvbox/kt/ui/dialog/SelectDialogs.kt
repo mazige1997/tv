@@ -63,7 +63,7 @@ open class SelectDialog<T>(context: Context) : ComposeDialog(context) {
 
     override val scrollable: Boolean = false
 
-    private var tip by mutableStateOf("")
+    private var tipState by mutableStateOf("")
     private var items by mutableStateOf<List<T>>(emptyList())
     private var selected by mutableStateOf(0)
     private var display: (T) -> String = { it.toString() }
@@ -75,7 +75,7 @@ open class SelectDialog<T>(context: Context) : ComposeDialog(context) {
     }
 
     fun setTip(tip: String) {
-        this.tip = tip
+        this.tipState = tip
     }
 
     fun setAdapter(
@@ -93,7 +93,7 @@ open class SelectDialog<T>(context: Context) : ComposeDialog(context) {
     @Composable
     override fun Content() {
         val listState = rememberLazyListState()
-        DialogTitle(tip)
+        DialogTitle(tipState)
         LaunchedEffect(selected) {
             if (selected > 0) listState.animateScrollToItem(selected)
         }
@@ -257,14 +257,14 @@ class ApiHistoryDialog(context: Context) : ComposeDialog(context, R.style.Custom
 
     override val scrollable: Boolean = false
 
-    private var tip by mutableStateOf("")
+    private var tipState by mutableStateOf("")
     private var click: ((String) -> Unit)? = null
     private var del: ((String, ArrayList<String>) -> Unit)? = null
     private val history = mutableStateListOf<String>()
     private var selected = 0
 
     fun setTip(tip: String) {
-        this.tip = tip
+        this.tipState = tip
     }
 
     fun setAdapter(
@@ -282,7 +282,7 @@ class ApiHistoryDialog(context: Context) : ComposeDialog(context, R.style.Custom
     @Composable
     override fun Content() {
         val listState = rememberLazyListState()
-        DialogTitle(tip)
+        DialogTitle(tipState)
         LaunchedEffect(selected) {
             if (selected > 0) listState.animateScrollToItem(selected)
         }

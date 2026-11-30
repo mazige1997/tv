@@ -104,15 +104,15 @@ class AboutDialog(context: Context) : ComposeDialog(context) {
 
 /** 影片简介对话框：Compose 版，纯文本展示。 */
 class DescDialog(context: Context) : ComposeDialog(context) {
-    private var describe by mutableStateOf("")
+    private var describeState by mutableStateOf("")
 
     fun setDescribe(describe: String) {
-        this.describe = describe
+        this.describeState = describe
     }
 
     @Composable
     override fun Content() {
         DialogTitle("影片简介")
-        DialogText(describe)
+        DialogText(describeState)
     }
 }

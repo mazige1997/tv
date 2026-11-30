@@ -6,17 +6,8 @@ import android.widget.TextView
 import com.chad.library.adapter.base.BaseQuickAdapter
 import com.chad.library.adapter.base.BaseViewHolder
 import com.github.tvbox.kt.R
-import com.github.tvbox.kt.bean.MovieSort
 import com.github.tvbox.kt.bean.ParseBean
 import java.util.ArrayList
-
-/** 首页顶部分类条适配器,Kotlin 移植(与旧版 SortAdapter 一致)。 */
-class SortAdapter : BaseQuickAdapter<MovieSort.SortData, BaseViewHolder>(R.layout.item_home_sort, ArrayList()) {
-
-    override fun convert(helper: BaseViewHolder, item: MovieSort.SortData) {
-        helper.setText(R.id.tvTitle, item.name)
-    }
-}
 
 /** 播放页解析适配器,Kotlin 移植(与旧版 ParseAdapter 一致)。 */
 class ParseAdapter : BaseQuickAdapter<ParseBean, BaseViewHolder>(R.layout.item_play_parse, ArrayList()) {
@@ -33,14 +24,6 @@ class ParseAdapter : BaseQuickAdapter<ParseBean, BaseViewHolder>(R.layout.item_p
         if (helper.layoutPosition == 0) {
             helper.itemView.nextFocusLeftId = R.id.screen_display
         }
-    }
-}
-
-/** 搜索热词适配器,Kotlin 移植(与旧版 SearchWordAdapter 一致)。 */
-class SearchWordAdapter : BaseQuickAdapter<String, BaseViewHolder>(R.layout.item_search_word_split, ArrayList()) {
-
-    override fun convert(helper: BaseViewHolder, item: String) {
-        helper.setText(R.id.tvSearchWord, item)
     }
 }
 
@@ -63,21 +46,3 @@ class SearchSubtitleAdapter : BaseQuickAdapter<com.github.tvbox.kt.bean.Subtitle
     }
 }
 
-/** 设置菜单适配器,Kotlin 移植(与旧版 SettingMenuAdapter 一致)。 */
-class SettingMenuAdapter : BaseQuickAdapter<String, BaseViewHolder>(R.layout.item_setting_menu, ArrayList()) {
-
-    override fun convert(helper: BaseViewHolder, item: String) {
-        helper.setText(R.id.tvName, item)
-        helper.addOnClickListener(R.id.tvName)
-    }
-}
-
-/** 备份适配器,Kotlin 移植(与旧版 BackupAdapter 一致)。 */
-class BackupAdapter : BaseQuickAdapter<String, BaseViewHolder>(R.layout.item_dialog_backup, ArrayList()) {
-
-    override fun convert(helper: BaseViewHolder, item: String) {
-        helper.setText(R.id.tvName, item)
-        helper.addOnClickListener(R.id.tvName)
-        helper.addOnClickListener(R.id.tvDel)
-    }
-}
