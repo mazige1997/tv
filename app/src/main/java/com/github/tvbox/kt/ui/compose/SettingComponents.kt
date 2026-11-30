@@ -57,7 +57,7 @@ fun SettingGroupHeader(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .tvPointerClickable(onClick = onClick),
         shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerSm)),
         colors = ButtonDefaults.colors(

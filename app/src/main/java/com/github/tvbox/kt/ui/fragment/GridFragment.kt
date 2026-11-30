@@ -2,20 +2,14 @@ package com.github.tvbox.kt.ui.fragment
 
 import android.content.Context
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.chad.library.adapter.base.BaseQuickAdapter
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.base.BaseLazyFragment
 import com.github.tvbox.kt.bean.AbsXml
@@ -26,7 +20,6 @@ import com.github.tvbox.kt.ui.activity.DetailActivity
 import com.github.tvbox.kt.ui.activity.FastSearchActivity
 import com.github.tvbox.kt.ui.activity.SearchActivity
 import com.github.tvbox.kt.ui.adapter.GridAdapter
-import com.github.tvbox.kt.ui.adapter.GridFilterKVAdapter
 import com.github.tvbox.kt.ui.dialog.GridFilterDialog
 import com.github.tvbox.kt.ui.tv.widget.LoadMoreView
 import com.github.tvbox.kt.util.FastClickCheckUtil
@@ -437,62 +430,20 @@ class GridFragment : BaseLazyFragment() {
     }
 
     fun showFilter() {
-        if (sortData!!.filters!!.isNotEmpty() && gridFilterDialog == null) {
-            gridFilterDialog = GridFilterDialog(mContext)
-            setFilterDialogData()
-        }
-        gridFilterDialog?.show()
-    }
-
-    fun setFilterDialogData() {
-        val context = context
-        val inflater = LayoutInflater.from(context)
-        val defaultColor = ContextCompat.getColor(context!!, R.color.color_FFFFFF)
-        val selectedColor = ContextCompat.getColor(context, R.color.color_02F8E1)
-        // 遍历过滤条件数据
-        for (filter in sortData!!.filters!!) {
-            val line = inflater.inflate(R.layout.item_grid_filter, gridFilterDialog!!.filterRoot, false)
-            val filterNameTv = line.findViewById<TextView>(R.id.filterName)
-            filterNameTv.text = filter.name
-            val gridView = line.findViewById<TvRecyclerView>(R.id.mFilterKv)
-            gridView.setHasFixedSize(true)
-            gridView.layoutManager = V7LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
-            val adapter = GridFilterKVAdapter()
-            gridView.setAdapter(adapter)
-            val key = filter.key!!
-            val values = ArrayList(filter.values?.keys ?: ArrayList())
-            val keys = ArrayList(filter.values?.values ?: ArrayList())
-            adapter.setOnItemClickListener(object : BaseQuickAdapter.OnItemClickListener {
-                // 用于记录上一次选中的 view
-                var previousSelectedView: View? = null
-
-                override fun onItemClick(adapter0: BaseQuickAdapter<*, *>, view: View, position: Int) {
-                    val currentSelection = sortData!!.filterSelect[key]
-                    val newSelection = keys[position]
-                    if (currentSelection == null || currentSelection != newSelection) {
-                        // 更新选中状态
-                        sortData!!.filterSelect[key] = newSelection
-                        updateViewStyle(view, selectedColor, true)
-                        previousSelectedView?.let { updateViewStyle(it, defaultColor, false) }
-                        previousSelectedView = view
-                    } else {
-                        // 取消选中
-                        sortData!!.filterSelect.remove(key)
-                        previousSelectedView?.let { updateViewStyle(it, defaultColor, false) }
-                        previousSelectedView = null
+        val data = sortData ?: return
+        if (data.filters.isNullOrEmpty()) return
+        if (gridFilterDialog == null) {
+            gridFilterDialog = GridFilterDialog(mContext).apply {
+                setOnDismiss(object : GridFilterDialog.Callback {
+                    override fun change() {
+                        forceRefresh()
                     }
-                    forceRefresh()
-                }
-
-                private fun updateViewStyle(view: View, color: Int, isBold: Boolean) {
-                    val valueTv = view.findViewById<TextView>(R.id.filterValue)
-                    valueTv.paint.isFakeBoldText = isBold
-                    valueTv.setTextColor(color)
-                }
-            })
-            adapter.setNewData(values)
-            gridFilterDialog!!.filterRoot.addView(line)
+                })
+            }
         }
+        // Compose 版每次展示都重新绑定数据，筛选值仍写回调用方共享的 filterSelect。
+        gridFilterDialog?.setData(data)
+        gridFilterDialog?.show()
     }
 
     fun forceRefresh() {

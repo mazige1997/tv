@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,11 +38,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.ui.compose.TvColors
 import com.github.tvbox.kt.util.PlatformInput
@@ -154,8 +154,8 @@ fun DialogTitle(text: String) {
     Text(
         text = text,
         color = TvColors.GroupTitle,
-        fontSize = 20.sp,
-        fontWeight = FontWeight.SemiBold
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.semantics { heading() }
     )
 }
 
@@ -164,8 +164,7 @@ fun DialogText(text: String, hint: Boolean = false) {
     Text(
         text = text,
         color = if (hint) TvColors.HintText else TvColors.RowText,
-        fontSize = 14.sp,
-        lineHeight = 22.sp
+        style = MaterialTheme.typography.bodyMedium
     )
 }
 
@@ -184,7 +183,7 @@ fun DialogButton(
 ) {
     var focused by remember { mutableStateOf(false) }
     var baseModifier = modifier
-        .height(44.dp)
+        .height(48.dp)
         .onFocusChanged { focused = it.isFocused }
     if (focusRequester != null) baseModifier = baseModifier.focusRequester(focusRequester)
     Button(
@@ -200,7 +199,7 @@ fun DialogButton(
             disabledContentColor = TvColors.HintText
         )
     ) {
-        Text(text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(text, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -221,8 +220,10 @@ fun DialogTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        label = { Text(label, fontSize = 13.sp) },
-        placeholder = placeholder?.let { { Text(it, color = TvColors.HintText, fontSize = 13.sp) } },
+        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+        placeholder = placeholder?.let {
+            { Text(it, color = TvColors.HintText, style = MaterialTheme.typography.bodyMedium) }
+        },
         singleLine = true,
         maxLines = 1,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),

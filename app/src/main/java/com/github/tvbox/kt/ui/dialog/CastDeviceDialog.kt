@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -154,7 +155,10 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : Compose
                 }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(found.size) { index ->
+                    items(
+                        count = found.size,
+                        key = { index -> "${found[index].type}\u0001${found[index].id}" }
+                    ) { index ->
                         val device = found[index]
                         DeviceRow(device = device, onClick = { castToDevice(device) })
                     }
@@ -251,7 +255,7 @@ private fun DeviceRow(device: CastDevice, onClick: () -> Unit) {
                 color = if (focused) TvColors.Accent else Color.Transparent,
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .focusable(true)
             .onFocusChanged { focused = it.isFocused }
             .padding(horizontal = 12.dp),

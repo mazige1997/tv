@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -15,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
@@ -37,6 +38,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,7 +51,6 @@ import com.github.tvbox.kt.ui.adapter.SelectDialogAdapter
 import com.github.tvbox.kt.ui.compose.TvColors
 import com.github.tvbox.kt.ui.tv.widget.QRCodeGen
 import com.github.tvbox.kt.util.HistoryHelper
-import com.github.tvbox.kt.util.DimensionUtils
 
 /**
  * 通用选择对话框：Compose 版。
@@ -97,10 +99,13 @@ open class SelectDialog<T>(context: Context) : ComposeDialog(context) {
         }
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().height(360.dp),
+            modifier = Modifier.fillMaxWidth().height(360.dp).selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            items(items.size) { pos ->
+            items(
+                count = items.size,
+                key = { pos -> "${display(items[pos])}\u0001$pos" }
+            ) { pos ->
                 val item = items[pos]
                 val isSelected = pos == selected
                 SelectRow(
@@ -132,7 +137,7 @@ private fun SelectRow(
     var focused by remember { mutableStateOf(false) }
     var modifier = Modifier
         .fillMaxWidth()
-        .height(44.dp)
+        .height(48.dp)
         .clip(RoundedCornerShape(8.dp))
         .background(
             when {
@@ -146,17 +151,25 @@ private fun SelectRow(
             color = if (focused) TvColors.Accent else TvColors.StrokeIdle,
             shape = RoundedCornerShape(8.dp)
         )
-        .clickable(onClick = onClick)
+        .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
         .focusable(true)
         .onFocusChanged { focused = it.isFocused }
     if (focusRequester != null) modifier = modifier.focusRequester(focusRequester)
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Text(
+        Text(
             text = text,
             color = if (selected) TvColors.Accent else TvColors.RowText,
             fontSize = 14.sp,
-            modifier = Modifier.padding(horizontal = 12.dp)
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
         )
+        if (selected) {
+            Text(
+                text = "✓",
+                color = TvColors.Accent,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(end = 12.dp)
+            )
+        }
     }
 }
 
@@ -216,18 +229,19 @@ class RemoteDialog(context: Context) : ComposeDialog(context) {
     @Composable
     override fun Content() {
         val address = ControlManager.get().getAddress(false)
-        val bitmap = remember(address) {
-            QRCodeGen.generateBitmap(
-                address,
-                DimensionUtils.mm2px(context, 240f),
-                DimensionUtils.mm2px(context, 240f)
-            )
+        val qrPx = with(LocalDensity.current) { 240.dp.roundToPx() }.coerceAtLeast(480)
+        val bitmap = remember(address, qrPx) {
+            QRCodeGen.generateBitmap(address, qrPx, qrPx)
         }
-        Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = "遥控二维码",
-            modifier = Modifier.size(200.dp)
-        )
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "遥控二维码",
+                modifier = Modifier.size(200.dp)
+            )
+        } else {
+            DialogText("二维码生成失败", hint = true)
+        }
         Text(
             text = String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address),
             color = TvColors.RowText,
@@ -274,10 +288,13 @@ class ApiHistoryDialog(context: Context) : ComposeDialog(context, R.style.Custom
         }
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().height(360.dp),
+            modifier = Modifier.fillMaxWidth().height(360.dp).selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            items(history.size) { pos ->
+            items(
+                count = history.size,
+                key = { pos -> "${history[pos]}\u0001$pos" }
+            ) { pos ->
                 val value = history[pos]
                 var display = if (HistoryHelper.isApiLineSource(value)) "[仓] $value" else value
                 if (pos == selected) display = "√ $display"
@@ -306,7 +323,7 @@ private fun HistoryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(
                 when {
@@ -320,7 +337,7 @@ private fun HistoryRow(
                 color = if (focused) TvColors.Accent else TvColors.StrokeIdle,
                 shape = RoundedCornerShape(8.dp)
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .focusable(true)
             .onFocusChanged { focused = it.isFocused },
         verticalAlignment = Alignment.CenterVertically

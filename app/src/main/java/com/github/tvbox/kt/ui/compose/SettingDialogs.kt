@@ -7,7 +7,7 @@ import com.github.tvbox.kt.bean.SourceBean
 import com.github.tvbox.kt.ui.dialog.SelectDialog
 import com.github.tvbox.kt.ui.adapter.SelectDialogAdapter
 
-/** 设置页原生 Dialog 复用层:Compose 只负责触发,弹出/交互仍走项目既有的原生 Dialog。 */
+/** 设置页选择弹窗复用层：Compose 负责触发，具体交互由 ComposeDialog 体系承载。 */
 
 object SettingDiff {
     val string = object : DiffUtil.ItemCallback<String>() {

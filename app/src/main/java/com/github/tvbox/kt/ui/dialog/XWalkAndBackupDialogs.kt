@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.tvbox.kt.KtApp
@@ -344,7 +345,7 @@ private fun BackupRow(name: String, onClick: () -> Unit, onDelete: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(if (focused) TvColors.PanelStrong else Color.Transparent)
             .border(
@@ -352,7 +353,7 @@ private fun BackupRow(name: String, onClick: () -> Unit, onDelete: () -> Unit) {
                 color = TvColors.Accent,
                 shape = RoundedCornerShape(8.dp)
             )
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .focusable(true)
             .onFocusChanged { focused = it.isFocused },
         verticalAlignment = Alignment.CenterVertically

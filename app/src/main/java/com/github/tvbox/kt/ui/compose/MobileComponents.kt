@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -125,7 +126,7 @@ fun MobileMediaCard(
         tonalElevation = 2.dp,
         modifier = modifier
             .clip(RoundedCornerShape(TvSpec.CornerMd))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
             .semantics { contentDescription = description }
     ) {
         Box(modifier = Modifier.fillMaxSize()) {

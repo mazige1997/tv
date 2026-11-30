@@ -260,7 +260,7 @@ fun DetailScreen(
                         onClick = onPlayUrlClick,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(36.dp)
+                            .height(48.dp)
                             .tvPointerClickable(onClick = onPlayUrlClick),
                         shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerSm)),
                         colors = ButtonDefaults.colors(
@@ -334,7 +334,7 @@ fun DetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
                         ) {
                             repeat(state.flags.size) { index ->
-                                item {
+                                item(key = "flag-$index") {
                                     val flag = state.flags[index]
                                     FlagChip(
                                         text = flag.name,
@@ -371,7 +371,7 @@ fun DetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
                             ) {
                                 repeat(state.groups.size) { index ->
-                                    item {
+                                    item(key = "group-$index") {
                                         FlagChip(
                                             text = state.groups[index],
                                             selected = index == state.selectedGroup,
@@ -395,7 +395,7 @@ fun DetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
                         ) {
                             repeat(state.qualities.size) { index ->
-                                item {
+                                item(key = "quality-$index") {
                                     FlagChip(
                                         text = state.qualities[index],
                                         selected = index == state.selectedQuality,

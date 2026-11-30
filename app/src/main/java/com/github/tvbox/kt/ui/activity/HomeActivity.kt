@@ -13,7 +13,6 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.DiffUtil
 import com.github.tvbox.kt.R
@@ -52,9 +51,6 @@ import com.google.gson.JsonObject
 import com.lzy.okgo.OkGo
 import com.lzy.okgo.callback.AbsCallback
 import com.orhanobut.hawk.Hawk
-import com.owen.tvrecyclerview.widget.TvRecyclerView
-import com.owen.tvrecyclerview.widget.V7GridLayoutManager
-import com.github.tvbox.kt.util.DimensionUtils
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -875,13 +871,6 @@ class HomeActivity : BaseActivity() {
         if (select < 0 || select >= sites.size) select = 0
         if (mSiteSwitchDialog == null) {
             mSiteSwitchDialog = SelectDialog<SourceBean>(this)
-            val tvRecyclerView = mSiteSwitchDialog!!.findViewById<TvRecyclerView>(R.id.list)
-            var spanCount = Math.floor(sites.size / 20.0).toInt()
-            spanCount = Math.min(spanCount, 2)
-            tvRecyclerView.layoutManager = V7GridLayoutManager(mSiteSwitchDialog!!.context, spanCount + 1)
-            val clRoot = mSiteSwitchDialog!!.findViewById<ConstraintLayout>(R.id.cl_root)
-            val clp = clRoot.layoutParams
-            clp.width = DimensionUtils.dialogWidth(mSiteSwitchDialog!!.context, (380 + 200 * spanCount).toFloat())
             mSiteSwitchDialog!!.setTip("请选择首页数据源")
         }
         mSiteSwitchDialog!!.setAdapter(object : SelectDialogAdapter.SelectDialogInterface<SourceBean> {

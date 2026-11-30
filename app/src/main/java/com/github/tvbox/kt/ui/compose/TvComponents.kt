@@ -20,10 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.CircularProgressIndicator
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -384,10 +384,12 @@ fun TvMediaCard(
 fun TvProgressIndicator(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     strokeWidth: Dp = 3.dp
 ) {
     CircularProgressIndicator(
         color = color,
+        trackColor = trackColor,
         strokeWidth = strokeWidth,
         modifier = modifier
     )
@@ -396,9 +398,9 @@ fun TvProgressIndicator(
 @Composable
 fun TvLinearProgressIndicator(progress: Int, modifier: Modifier = Modifier) {
     LinearProgressIndicator(
-        progress = (progress.coerceIn(0, 100) / 100f),
+        progress = { progress.coerceIn(0, 100) / 100f },
         color = MaterialTheme.colorScheme.primary,
-        backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
+        trackColor = MaterialTheme.colorScheme.surfaceVariant,
         modifier = modifier
     )
 }
@@ -799,7 +801,7 @@ fun TvLoadingState(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = TvColors.Accent, strokeWidth = 3.dp)
+            TvProgressIndicator(color = TvColors.Accent, strokeWidth = 3.dp)
             Text(
                 text = "正在加载…",
                 style = MaterialTheme.typography.bodyMedium,

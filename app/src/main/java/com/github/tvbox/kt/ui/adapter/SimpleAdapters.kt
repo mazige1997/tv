@@ -63,14 +63,6 @@ class SearchSubtitleAdapter : BaseQuickAdapter<com.github.tvbox.kt.bean.Subtitle
     }
 }
 
-/** 筛选值适配器,Kotlin 移植(与旧版 GridFilterKVAdapter 一致)。 */
-class GridFilterKVAdapter : BaseQuickAdapter<String, BaseViewHolder>(R.layout.item_grid_filter_value, ArrayList()) {
-
-    override fun convert(helper: BaseViewHolder, item: String) {
-        helper.setText(R.id.filterValue, item)
-    }
-}
-
 /** 设置菜单适配器,Kotlin 移植(与旧版 SettingMenuAdapter 一致)。 */
 class SettingMenuAdapter : BaseQuickAdapter<String, BaseViewHolder>(R.layout.item_setting_menu, ArrayList()) {
 

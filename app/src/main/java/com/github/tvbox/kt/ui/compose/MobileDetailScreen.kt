@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.kt.util.PlatformInput
@@ -344,9 +345,9 @@ private fun MobileDetailScreen(
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(44.dp)
+                                    .height(48.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .combinedClickable(onClick = { onSeriesSelected(index) })
+                                    .combinedClickable(role = Role.Button, onClick = { onSeriesSelected(index) })
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(

@@ -1,13 +1,8 @@
 package com.github.tvbox.kt.ui.compose
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Shapes
-import androidx.compose.material.Typography
-import androidx.compose.material.darkColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,36 +68,12 @@ object TvColors {
     val HintText = Color(0xFFB8C4CF)
 }
 
-private val TvShapes = Shapes(
+private val TvShapes = androidx.tv.material3.Shapes(
+    extraSmall = RoundedCornerShape(TvSpec.CornerXs),
     small = RoundedCornerShape(TvSpec.CornerSm),
     medium = RoundedCornerShape(TvSpec.CornerMd),
-    large = RoundedCornerShape(TvSpec.CornerLg)
-)
-
-private val LegacyTypography = Typography(
-    h4 = TextStyle(fontSize = TvSpec.Hero, lineHeight = 42.sp, fontWeight = FontWeight.Bold),
-    h5 = TextStyle(fontSize = TvSpec.Title, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
-    h6 = TextStyle(fontSize = TvSpec.Heading, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-    subtitle1 = TextStyle(fontSize = TvSpec.Section, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
-    subtitle2 = TextStyle(fontSize = TvSpec.Value, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    body1 = TextStyle(fontSize = TvSpec.Body, lineHeight = 24.sp),
-    body2 = TextStyle(fontSize = TvSpec.Value, lineHeight = 20.sp),
-    button = TextStyle(fontSize = TvSpec.Value, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    caption = TextStyle(fontSize = TvSpec.Caption, lineHeight = 18.sp),
-    overline = TextStyle(fontSize = TvSpec.Micro, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
-)
-
-private val LegacyColors = darkColors(
-    primary = TvColors.Accent,
-    primaryVariant = TvColors.GroupTitle,
-    secondary = TvColors.GroupTitle,
-    background = TvColors.ScreenBg,
-    surface = TvColors.PanelIdle,
-    onPrimary = Color(0xFF003C36),
-    onSecondary = Color(0xFF00363B),
-    onBackground = TvColors.RowText,
-    onSurface = TvColors.RowText,
-    error = Color(0xFFFFB4AB)
+    large = RoundedCornerShape(TvSpec.CornerLg),
+    extraLarge = RoundedCornerShape(TvSpec.CornerXl)
 )
 
 private val TvColorScheme = androidx.tv.material3.darkColorScheme(
@@ -158,15 +129,10 @@ private val TvTypography = androidx.tv.material3.Typography().let { default ->
 
 @Composable
 fun TvTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colors = LegacyColors,
-        typography = LegacyTypography,
-        shapes = TvShapes
-    ) {
-        androidx.tv.material3.MaterialTheme(
-            colorScheme = TvColorScheme,
-            typography = TvTypography,
-            content = content
-        )
-    }
+    androidx.tv.material3.MaterialTheme(
+        colorScheme = TvColorScheme,
+        shapes = TvShapes,
+        typography = TvTypography,
+        content = content
+    )
 }

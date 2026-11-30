@@ -1,9 +1,14 @@
 package com.github.tvbox.kt.ui.compose
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.github.tvbox.kt.util.PlatformInput
 
 private val MobileColorScheme = darkColorScheme(
@@ -26,9 +31,31 @@ private val MobileColorScheme = darkColorScheme(
     onError = Color(0xFF690005)
 )
 
+private val MobileShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(28.dp)
+)
+
+private val MobileTypography = Typography().let { default ->
+    default.copy(
+        headlineSmall = default.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+        titleLarge = default.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        titleMedium = default.titleMedium.copy(fontWeight = FontWeight.Medium),
+        labelLarge = default.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    )
+}
+
 @Composable
 fun MobileTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = MobileColorScheme, content = content)
+    MaterialTheme(
+        colorScheme = MobileColorScheme,
+        typography = MobileTypography,
+        shapes = MobileShapes,
+        content = content
+    )
 }
 
 @Composable

@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -27,7 +28,6 @@ import com.github.tvbox.kt.server.ControlManager
 import com.github.tvbox.kt.ui.adapter.ApiHistoryDialogAdapter
 import com.github.tvbox.kt.ui.compose.TvColors
 import com.github.tvbox.kt.ui.tv.widget.QRCodeGen
-import com.github.tvbox.kt.util.DimensionUtils
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.HistoryHelper
 import com.github.tvbox.kt.util.PlatformInput
@@ -128,12 +128,9 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
     @Composable
     private fun QRCodeBlock() {
         val address = ControlManager.get().getAddress(false)
-        val bitmap = remember(address) {
-            QRCodeGen.generateBitmap(
-                address + "api.html",
-                DimensionUtils.mm2px(context, 300f),
-                DimensionUtils.mm2px(context, 300f)
-            )
+        val qrPx = with(LocalDensity.current) { 240.dp.roundToPx() }.coerceAtLeast(480)
+        val bitmap = remember(address, qrPx) {
+            QRCodeGen.generateBitmap(address + "api.html", qrPx, qrPx)
         }
         Text(
             text = "手机/电脑扫描上方二维码或者直接浏览器访问地址\n$address",
@@ -141,11 +138,15 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
             fontSize = 12.sp,
             lineHeight = 18.sp
         )
-        Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = "配置二维码",
-            modifier = Modifier.size(160.dp)
-        )
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "配置二维码",
+                modifier = Modifier.size(160.dp)
+            )
+        } else {
+            DialogText("二维码生成失败", hint = true)
+        }
     }
 
     private fun showHistory() {

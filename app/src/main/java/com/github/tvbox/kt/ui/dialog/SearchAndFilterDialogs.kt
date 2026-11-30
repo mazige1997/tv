@@ -17,13 +17,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -39,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.tvbox.kt.R
@@ -89,7 +96,7 @@ class QuickSearchDialog(context: Context) : ComposeDialog(context, R.style.Custo
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(words) { word ->
+            itemsIndexed(words, key = { index, word -> "$word\u0001$index" }) { _, word ->
                 DialogButton(word, {
                     results.clear()
                     EventBus.getDefault().post(RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_WORD_CHANGE, word))
@@ -103,25 +110,40 @@ class QuickSearchDialog(context: Context) : ComposeDialog(context, R.style.Custo
             modifier = Modifier.fillMaxWidth().height(360.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            items(results) { video ->
-                val name = video.name ?: ""
-                var focused by remember { mutableStateOf(false) }
-                Text(
-                    text = name,
-                    color = if (focused) TvColors.Accent else TvColors.RowText,
-                    fontSize = 14.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            EventBus.getDefault().post(RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_SELECT, video))
-                            dismiss()
-                        }
-                        .focusable(true)
-                        .onFocusChanged { focused = it.isFocused }
-                        .padding(8.dp)
-                )
+            itemsIndexed(
+                items = results,
+                key = { index, video -> "${video.sourceKey}\u0001${video.id}\u0001$index" }
+            ) { _, video ->
+                QuickSearchRow(video.name ?: "") {
+                    EventBus.getDefault().post(RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_SELECT, video))
+                    dismiss()
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun QuickSearchRow(text: String, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .focusable(true)
+            .onFocusChanged { focused = it.isFocused }
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = text,
+            color = if (focused) TvColors.Accent else TvColors.RowText,
+            fontSize = 14.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -182,8 +204,10 @@ class GridFilterDialog(context: Context) : ComposeDialog(context) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = 560.dp)
                     .clickable(enabled = true, onClick = {}) // 消费点击，避免穿透到外部关闭
                     .background(TvColors.PanelIdle)
+                    .verticalScroll(rememberScrollState())
                     .padding(20.dp)
             ) {
                 DialogTitle("筛选")
@@ -233,7 +257,7 @@ private fun FilterChip(label: String, selected: Boolean, modifier: Modifier = Mo
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
-            .height(40.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(
                 when {
@@ -247,7 +271,7 @@ private fun FilterChip(label: String, selected: Boolean, modifier: Modifier = Mo
                 color = if (selected) TvColors.Accent else TvColors.StrokeIdle,
                 shape = RoundedCornerShape(8.dp)
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
             .focusable(true)
             .onFocusChanged { focused = it.isFocused },
         contentAlignment = Alignment.Center
@@ -256,7 +280,8 @@ private fun FilterChip(label: String, selected: Boolean, modifier: Modifier = Mo
             label,
             color = if (selected) TvColors.Accent else TvColors.RowText,
             fontSize = 13.sp,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -317,7 +342,10 @@ class EpisodeDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(episodeList.size) { pos ->
+                    items(
+                        count = episodeList.size,
+                        key = { pos -> "${episodeList[pos]?.name ?: ""}\u0001$pos" }
+                    ) { pos ->
                         EpisodeCell(
                             text = episodeList[pos]?.name ?: "",
                             selected = pos == selected,
@@ -355,7 +383,7 @@ private fun EpisodeCell(text: String, selected: Boolean, onClick: () -> Unit) {
                 color = if (focused) TvColors.RowText else TvColors.Accent,
                 shape = RoundedCornerShape(8.dp)
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .focusable(true)
             .onFocusChanged { focused = it.isFocused },
         contentAlignment = Alignment.Center
