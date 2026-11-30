@@ -137,8 +137,12 @@ private fun DialogTheme(content: @Composable () -> Unit) {
 private fun DialogSurface(scrollable: Boolean = true, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     val widthModifier = if (PlatformInput.isTv) Modifier.width(480.dp) else Modifier.fillMaxWidth()
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val maxHeight = minOf(600.dp, screenHeight * 0.9f)
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val maxHeight = if (screenHeightDp > 0) {
+        minOf(600.dp, screenHeightDp.dp * 0.9f)
+    } else {
+        600.dp
+    }
     var modifier = widthModifier
         .wrapContentHeight()
         .heightIn(max = maxHeight)

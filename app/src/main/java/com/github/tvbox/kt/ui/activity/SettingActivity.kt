@@ -27,7 +27,6 @@ import com.orhanobut.hawk.Hawk
  */
 class SettingActivity : BaseActivity() {
     private var mHandler = Handler()
-    private var currentApi = ""
     private var homeRec = 0
     private var currentLiveApi = ""
     private var devMode = ""
@@ -58,7 +57,6 @@ class SettingActivity : BaseActivity() {
     }
 
     override fun init() {
-        currentApi = Hawk.get(HawkConfig.API_URL, "")
         homeRec = Hawk.get(HawkConfig.HOME_REC, HawkConfig.DEFAULT_HOME_REC)
         currentLiveApi = Hawk.get(HawkConfig.LIVE_API_URL, "")
         findViewById<ComposeView>(R.id.settingComposeView).setContent {
@@ -104,7 +102,7 @@ class SettingActivity : BaseActivity() {
     }
 
     override fun onBackPressed() {
-        if (restartRequested || currentApi != Hawk.get(HawkConfig.API_URL, "")) {
+        if (restartRequested) {
             AppManager.instance.finishActivity(HomeActivity::class.java)
             jumpActivity(HomeActivity::class.java)
             finish()

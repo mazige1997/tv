@@ -2,6 +2,7 @@ package com.github.tvbox.kt.ui.dialog
 
 import android.app.Activity
 import android.content.Context
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +52,7 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
     private val apiFocus = FocusRequester()
     private val liveFocus = FocusRequester()
     private val confirmFocus = FocusRequester()
+    private var shownAt = 0L
 
     interface OnListener {
         fun onchange(api: String)
@@ -58,6 +61,11 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
 
     init {
         setCanceledOnTouchOutside(false)
+    }
+
+    override fun show() {
+        shownAt = SystemClock.uptimeMillis()
+        super.show()
     }
 
     /** 由调用方注册 EventBus；Compose 状态更新后自动重组。 */
@@ -78,6 +86,10 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
     @Composable
     override fun Content() {
         val focusManager = LocalFocusManager.current
+        LaunchedEffect(Unit) {
+            // TV 打开弹窗时显式把焦点放到地址框，避免打开弹窗的 KeyUp 落到按钮上。
+            runCatching { apiFocus.requestFocus() }
+        }
         DialogTitle("配置地址")
         if (PlatformInput.isTv) QRCodeBlock()
 
@@ -197,11 +209,15 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
     }
 
     private fun saveAndDismiss() {
+        // 防止打开弹窗的那次确认键 KeyUp 误触“确定”，直接触发配置重启。
+        if (SystemClock.uptimeMillis() - shownAt < 300L) return
+        val oldApi = Hawk.get(HawkConfig.API_URL, "")
+        val oldLiveApi = Hawk.get(HawkConfig.LIVE_API_URL, oldApi)
         val newApi = apiText.trim()
         var newLiveApi = liveText.trim()
         if (newApi.isNotEmpty()) {
             HistoryHelper.setApiHistory(newApi)
-            if (newApi != Hawk.get(HawkConfig.API_URL, newApi)) {
+            if (newApi != oldApi) {
                 liveText = newApi
                 newLiveApi = newApi
             }
@@ -210,7 +226,10 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
             HistoryHelper.setLiveApiHistory(newLiveApi)
         }
         Hawk.put(HawkConfig.LIVE_API_URL, newLiveApi)
-        listener?.onchange(newApi)
+        // 只有地址真正变化才触发重载，避免打开弹窗/误触“确定”直接把设置页带回首页。
+        if (newApi != oldApi || newLiveApi != oldLiveApi) {
+            listener?.onchange(newApi)
+        }
         dismiss()
     }
 

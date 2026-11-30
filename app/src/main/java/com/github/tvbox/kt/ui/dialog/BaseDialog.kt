@@ -35,6 +35,11 @@ open class BaseDialog : Dialog {
         super.show()
         hideSysBar()
         window!!.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        // 部分 TV/盒子清除 NOT_FOCUSABLE 后不会自动把焦点交给 Dialog，
+        // 会导致返回键穿透到 Activity，表现为弹窗刚打开就退回上一页。
+        window!!.decorView.post {
+            window?.decorView?.requestFocus()
+        }
     }
 
     private fun isContextInvalid(): Boolean {
