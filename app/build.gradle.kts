@@ -228,7 +228,7 @@ android {
         }
     }
 
-    applicationVariants.all { variant ->
+    applicationVariants.configureEach { variant ->
         variant.outputs.forEach { output ->
             val outputImpl = output as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
             outputImpl?.let { impl ->
