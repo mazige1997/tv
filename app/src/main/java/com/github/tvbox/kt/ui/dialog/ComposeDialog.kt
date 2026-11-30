@@ -1,6 +1,8 @@
 package com.github.tvbox.kt.ui.dialog
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
@@ -43,6 +45,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.ViewTreeSavedStateRegistryOwner
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.ui.compose.TvColors
 import com.github.tvbox.kt.util.PlatformInput
@@ -77,6 +83,7 @@ abstract class ComposeDialog(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        bindViewTreeOwners()
         val view = ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
@@ -99,6 +106,31 @@ abstract class ComposeDialog(
                 w.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
             }
         }
+    }
+
+    /**
+     * Dialog 的 Window 不在 Activity 的 View 树里，ComposeView 首次 attach 时
+     * 找不到 ViewTreeLifecycleOwner 会直接抛 IllegalStateException。
+     * 这里把宿主 Activity 的 lifecycle/savedstate owner 绑定到 Dialog decorView。
+     */
+    private fun bindViewTreeOwners() {
+        val decorView = window?.decorView ?: return
+        val activity = findActivity(context) ?: return
+        if (activity is LifecycleOwner) {
+            ViewTreeLifecycleOwner.set(decorView, activity)
+        }
+        if (activity is SavedStateRegistryOwner) {
+            ViewTreeSavedStateRegistryOwner.set(decorView, activity)
+        }
+    }
+
+    private fun findActivity(context: Context): Activity? {
+        var current: Context? = context
+        while (current is ContextWrapper) {
+            if (current is Activity) return current
+            current = current.baseContext
+        }
+        return current as? Activity
     }
 
     /** 面板内容，由子类实现。外层已套 [DialogSurface] 的 padding。 */
