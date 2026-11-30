@@ -46,6 +46,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -175,6 +176,7 @@ fun TvListItem(
             .fillMaxWidth()
             .height(if (compactHeight) 56.dp else 68.dp)
             .onFocusChanged { if (it.isFocused) onFocus() }
+            .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .tvPointerClickable(onClick = onClick),
         shape = CardDefaults.shape(RoundedCornerShape(TvSpec.CornerMd)),

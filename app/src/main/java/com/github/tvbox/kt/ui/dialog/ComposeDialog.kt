@@ -37,6 +37,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -136,9 +137,11 @@ private fun DialogTheme(content: @Composable () -> Unit) {
 private fun DialogSurface(scrollable: Boolean = true, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     val widthModifier = if (PlatformInput.isTv) Modifier.width(480.dp) else Modifier.fillMaxWidth()
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val maxHeight = minOf(600.dp, screenHeight * 0.9f)
     var modifier = widthModifier
         .wrapContentHeight()
-        .heightIn(max = 600.dp)
+        .heightIn(max = maxHeight)
         .clip(shape)
         .background(TvColors.PanelIdle)
         .border(1.dp, TvColors.StrokeIdle, shape)
