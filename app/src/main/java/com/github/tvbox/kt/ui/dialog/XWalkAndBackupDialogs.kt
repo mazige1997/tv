@@ -19,6 +19,7 @@ import com.github.tvbox.kt.data.AppDataManager
 import com.github.tvbox.kt.ui.adapter.BackupAdapter
 import com.github.tvbox.kt.util.FastClickCheckUtil
 import com.github.tvbox.kt.util.FileUtils
+import com.github.tvbox.kt.util.PlatformInput
 import com.github.tvbox.kt.util.XWalkUtils
 import com.hjq.permissions.OnPermissionCallback
 import com.hjq.permissions.Permission
@@ -114,6 +115,9 @@ class BackupDialog(context: Context) : BaseDialog(context) {
         val adapter = BackupAdapter()
         tvRecyclerView.setAdapter(adapter)
         adapter.setNewData(allBackup())
+        if (PlatformInput.touchEnabled) {
+            findViewById<View>(R.id.storagePermission).visibility = View.GONE
+        }
         adapter.setOnItemChildClickListener { adapter0, view, position ->
             if (view.id == R.id.tvName) {
                 restore(adapter0.getItem(position) as String)
@@ -153,17 +157,25 @@ class BackupDialog(context: Context) : BaseDialog(context) {
         }
     }
 
+    private fun backupDirectory(): File {
+        val base = if (PlatformInput.touchEnabled) {
+            KtApp.instance().getExternalFilesDir(null) ?: KtApp.instance().cacheDir
+        } else {
+            Environment.getExternalStorageDirectory()
+        }
+        return File(base, "tvbox_backup")
+    }
+
     fun allBackup(): List<String> {
         val result = ArrayList<String>()
         try {
-            val root = Environment.getExternalStorageDirectory().absolutePath
-            val file = File("$root/tvbox_backup/")
+            val file = backupDirectory()
             val list = file.listFiles()
-            Arrays.sort(list) { o1: File, o2: File ->
-                if (o1.isDirectory && o2.isFile) return@sort -1
-                if (o1.isFile && o2.isDirectory) 1 else o2.name.compareTo(o1.name)
-            }
-            if (file.exists()) {
+            if (file.exists() && list != null) {
+                Arrays.sort(list) { o1, o2 ->
+                    if (o1.isDirectory && o2.isFile) return@sort -1
+                    if (o1.isFile && o2.isDirectory) 1 else o2.name.compareTo(o1.name)
+                }
                 for (f in list) {
                     if (result.size > 10) {
                         FileUtils.recursiveDelete(f)
@@ -182,8 +194,7 @@ class BackupDialog(context: Context) : BaseDialog(context) {
 
     fun restore(dir: String) {
         try {
-            val root = Environment.getExternalStorageDirectory().absolutePath
-            val backup = File("$root/tvbox_backup/$dir")
+            val backup = File(backupDirectory(), dir)
             if (backup.exists()) {
                 val db = File(backup, "sqlite")
                 if (AppDataManager.restore(db)) {
@@ -237,8 +248,7 @@ class BackupDialog(context: Context) : BaseDialog(context) {
 
     fun backup() {
         try {
-            val root = Environment.getExternalStorageDirectory().absolutePath
-            val file = File("$root/tvbox_backup/")
+            val file = backupDirectory()
             if (!file.exists()) file.mkdirs()
             val now = Date()
             val f = SimpleDateFormat("yyyy-MM-dd-HHmmss")
@@ -274,8 +284,7 @@ class BackupDialog(context: Context) : BaseDialog(context) {
 
     fun delete(dir: String) {
         try {
-            val root = Environment.getExternalStorageDirectory().absolutePath
-            val backup = File("$root/tvbox_backup/$dir")
+            val backup = File(backupDirectory(), dir)
             FileUtils.recursiveDelete(backup)
             Toast.makeText(context, "删除成功!", Toast.LENGTH_SHORT).show()
         } catch (e: Throwable) {

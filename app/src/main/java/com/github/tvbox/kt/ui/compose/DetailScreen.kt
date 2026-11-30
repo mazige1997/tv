@@ -365,7 +365,7 @@ fun DetailScreen(
                             val groupListState = rememberLazyListState()
                             LazyRow(
                                 state = groupListState,
-                                modifier = Modifier
+                                    modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight(),
                                 horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)

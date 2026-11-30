@@ -9,10 +9,10 @@ import com.github.tvbox.kt.R
 import com.github.tvbox.kt.base.BaseActivity
 import com.github.tvbox.kt.receiver.PushReceiver
 import com.github.tvbox.kt.server.ControlManager
-import com.github.tvbox.kt.ui.compose.PushScreen
-import com.github.tvbox.kt.ui.compose.TvTheme
+import com.github.tvbox.kt.ui.compose.AdaptivePushScreen
+import com.github.tvbox.kt.ui.compose.AppTheme
 import com.github.tvbox.kt.ui.tv.widget.QRCodeGen
-import me.jessyan.autosize.utils.AutoSizeUtils
+import com.github.tvbox.kt.util.DimensionUtils
 
 /** 推送入口页(二维码 + 剪贴板推送),UI 由 Jetpack Compose 承载。 */
 class PushActivity : BaseActivity() {
@@ -25,8 +25,8 @@ class PushActivity : BaseActivity() {
     override fun init() {
         refreshQRCode()
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.composeView).setContent {
-            TvTheme {
-                PushScreen(
+            AppTheme {
+                AdaptivePushScreen(
                     qrBitmap = qrBitmap.value,
                     address = addressText.value,
                     onPushClipboard = ::pushClipboard
@@ -40,8 +40,8 @@ class PushActivity : BaseActivity() {
         addressText.value = String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address)
         qrBitmap.value = QRCodeGen.generateBitmap(
             address + "push.html",
-            AutoSizeUtils.mm2px(this, 300f),
-            AutoSizeUtils.mm2px(this, 300f),
+            DimensionUtils.mm2px(this, 300f),
+            DimensionUtils.mm2px(this, 300f),
             4
         )
     }

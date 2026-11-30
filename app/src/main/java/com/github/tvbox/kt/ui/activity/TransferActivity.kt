@@ -15,8 +15,8 @@ import com.github.tvbox.kt.R
 import com.github.tvbox.kt.base.BaseActivity
 import com.github.tvbox.kt.server.ControlManager
 import com.github.tvbox.kt.server.RemoteServer
-import com.github.tvbox.kt.ui.compose.TransferScreen
-import com.github.tvbox.kt.ui.compose.TvTheme
+import com.github.tvbox.kt.ui.compose.AdaptiveTransferScreen
+import com.github.tvbox.kt.ui.compose.AppTheme
 import com.github.tvbox.kt.ui.tv.widget.QRCodeGen
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -62,8 +62,8 @@ class TransferActivity : BaseActivity() {
         qrBitmap.value = QRCodeGen.generateBitmap(page, 420, 420)
         loadFiles()
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.composeView).setContent {
-            TvTheme {
-                TransferScreen(
+            AppTheme {
+                AdaptiveTransferScreen(
                     qrBitmap = qrBitmap.value,
                     address = addressText.value,
                     progress = progressValue.value,

@@ -82,6 +82,6 @@ class DescDialog(context: Context) : BaseDialog(context) {
         val tvDescribe = findViewById<TextView>(R.id.describe)
         tvDescribe.text = describe
         tvDescribe.requestFocus()
-        tvDescribe.requestFocusFromTouch()
+        if (com.github.tvbox.kt.util.PlatformInput.touchEnabled) tvDescribe.requestFocusFromTouch()
     }
 }

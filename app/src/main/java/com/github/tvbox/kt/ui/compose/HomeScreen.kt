@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.github.tvbox.kt.bean.Movie
+import com.github.tvbox.kt.util.PlatformInput
 
 private data class HomeEntry(
     val key: String,
@@ -426,7 +427,7 @@ private fun UserHomePage(
                 item(key = "posters", contentType = "poster-row") {
                     LazyRow(
                         modifier = Modifier.focusRestorer(),
-                        horizontalArrangement = Arrangement.spacedBy(metrics.contentGap)
+                                    horizontalArrangement = Arrangement.spacedBy(metrics.contentGap)
                     ) {
                         itemsIndexed(
                             items = remaining,
@@ -445,7 +446,7 @@ private fun UserHomePage(
             }
             item(key = "hint", contentType = "section") {
                 Text(
-                    text = "长按影片可快速搜索",
+                    text = if (PlatformInput.isTv) "MENU 键快速搜索" else "长按影片可快速搜索",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.padding(top = 2.dp)

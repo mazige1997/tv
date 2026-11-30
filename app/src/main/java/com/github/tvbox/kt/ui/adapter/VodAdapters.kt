@@ -16,7 +16,7 @@ import com.github.tvbox.kt.cache.VodCollect
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.ImgUtil
 import com.orhanobut.hawk.Hawk
-import me.jessyan.autosize.utils.AutoSizeUtils
+import com.github.tvbox.kt.util.DimensionUtils
 import java.io.File
 import java.text.DecimalFormat
 import java.util.ArrayList
@@ -49,9 +49,9 @@ class GridAdapter(showList: Boolean, val style: ImgUtil.Style?) :
                 if (ImgUtil.isBase64Image(pic)) {
                     ivThumb.setImageBitmap(ImgUtil.decodeBase64ToBitmap(pic))
                 } else {
-                    val roundingRadius = AutoSizeUtils.mm2px(mContext, 10f)
-                    val imageWidth = AutoSizeUtils.mm2px(mContext, 240f)
-                    val imageHeight = AutoSizeUtils.mm2px(mContext, 336f)
+                    val roundingRadius = DimensionUtils.mm2px(mContext, 10f)
+                    val imageWidth = DimensionUtils.mm2px(mContext, 240f)
+                    val imageHeight = DimensionUtils.mm2px(mContext, 336f)
                     if (style != null) {
                         ImgUtil.load(pic, ivThumb, roundingRadius, imageWidth, imageHeight, item.name, ImageView.ScaleType.FIT_XY)
                     } else {
@@ -93,9 +93,9 @@ class GridAdapter(showList: Boolean, val style: ImgUtil.Style?) :
             if (ImgUtil.isBase64Image(pic)) {
                 ivThumb.setImageBitmap(ImgUtil.decodeBase64ToBitmap(pic))
             } else {
-                val roundingRadius = AutoSizeUtils.mm2px(mContext, 10f)
-                val imageWidth = AutoSizeUtils.mm2px(mContext, newWidth.toFloat())
-                val imageHeight = AutoSizeUtils.mm2px(mContext, newHeight.toFloat())
+                val roundingRadius = DimensionUtils.mm2px(mContext, 10f)
+                val imageWidth = DimensionUtils.mm2px(mContext, newWidth.toFloat())
+                val imageHeight = DimensionUtils.mm2px(mContext, newHeight.toFloat())
                 if (style != null) {
                     ImgUtil.load(pic, ivThumb, roundingRadius, imageWidth, imageHeight, item.name, ImageView.ScaleType.FIT_XY)
                 } else {
@@ -114,8 +114,8 @@ class GridAdapter(showList: Boolean, val style: ImgUtil.Style?) :
         val containerParams = container.layoutParams ?: return
         if (styledWidthPx == 0) {
             val height = (defaultWidth / s.ratio).toInt()
-            styledWidthPx = AutoSizeUtils.mm2px(mContext, defaultWidth.toFloat())
-            styledHeightPx = AutoSizeUtils.mm2px(mContext, height.toFloat())
+            styledWidthPx = DimensionUtils.mm2px(mContext, defaultWidth.toFloat())
+            styledHeightPx = DimensionUtils.mm2px(mContext, height.toFloat())
         }
         // 尺寸没变就不要回写,否则每个 item 每次复用都会触发一次 measure/layout。
         if (containerParams.width == styledWidthPx && containerParams.height == styledHeightPx) return
@@ -146,9 +146,9 @@ class HistoryAdapter : BaseQuickAdapter<VodInfo, BaseViewHolder>(R.layout.item_g
         val ivThumb = helper.getView<ImageView>(R.id.ivThumb)
         if (!TextUtils.isEmpty(item.pic)) {
             ImgUtil.loadCenterCrop(
-                item.pic, ivThumb, AutoSizeUtils.mm2px(mContext, 10f),
-                AutoSizeUtils.mm2px(mContext, ImgUtil.defaultWidth.toFloat()),
-                AutoSizeUtils.mm2px(mContext, ImgUtil.defaultHeight.toFloat()), item.name
+                item.pic, ivThumb, DimensionUtils.mm2px(mContext, 10f),
+                DimensionUtils.mm2px(mContext, ImgUtil.defaultWidth.toFloat()),
+                DimensionUtils.mm2px(mContext, ImgUtil.defaultHeight.toFloat()), item.name
             )
         } else {
             ivThumb.setImageDrawable(ImgUtil.createTextDrawable(item.name ?: ""))
@@ -174,9 +174,9 @@ class CollectAdapter : BaseQuickAdapter<VodCollect, BaseViewHolder>(R.layout.ite
         val ivThumb = helper.getView<ImageView>(R.id.ivThumb)
         if (!TextUtils.isEmpty(item.pic)) {
             ImgUtil.loadCenterCrop(
-                item.pic, ivThumb, AutoSizeUtils.mm2px(mContext, 10f),
-                AutoSizeUtils.mm2px(mContext, ImgUtil.defaultWidth.toFloat()),
-                AutoSizeUtils.mm2px(mContext, ImgUtil.defaultHeight.toFloat()), item.name
+                item.pic, ivThumb, DimensionUtils.mm2px(mContext, 10f),
+                DimensionUtils.mm2px(mContext, ImgUtil.defaultWidth.toFloat()),
+                DimensionUtils.mm2px(mContext, ImgUtil.defaultHeight.toFloat()), item.name
             )
         } else {
             ivThumb.setImageDrawable(ImgUtil.createTextDrawable(item.name ?: ""))
@@ -235,9 +235,9 @@ class HomeHotVodAdapter(style: ImgUtil.Style?, tvRate0: String) :
                 ivThumb.setImageBitmap(ImgUtil.decodeBase64ToBitmap(pic))
             } else {
                 ImgUtil.loadCenterCrop(
-                    pic, ivThumb, AutoSizeUtils.mm2px(mContext, 10f),
-                    AutoSizeUtils.mm2px(mContext, newWidth.toFloat()),
-                    AutoSizeUtils.mm2px(mContext, newHeight.toFloat()), item.name
+                    pic, ivThumb, DimensionUtils.mm2px(mContext, 10f),
+                    DimensionUtils.mm2px(mContext, newWidth.toFloat()),
+                    DimensionUtils.mm2px(mContext, newHeight.toFloat()), item.name
                 )
             }
         } else {
@@ -252,8 +252,8 @@ class HomeHotVodAdapter(style: ImgUtil.Style?, tvRate0: String) :
         val containerParams = container.layoutParams ?: return
         if (styledWidthPx == 0) {
             val height = (defaultWidth / s.ratio).toInt()
-            styledWidthPx = AutoSizeUtils.mm2px(mContext, defaultWidth.toFloat())
-            styledHeightPx = AutoSizeUtils.mm2px(mContext, height.toFloat())
+            styledWidthPx = DimensionUtils.mm2px(mContext, defaultWidth.toFloat())
+            styledHeightPx = DimensionUtils.mm2px(mContext, height.toFloat())
         }
         if (containerParams.width == styledWidthPx && containerParams.height == styledHeightPx) return
         containerParams.width = styledWidthPx
@@ -273,9 +273,9 @@ class FastSearchAdapter : BaseQuickAdapter<Movie.Video, BaseViewHolder>(R.layout
         val ivThumb = helper.getView<ImageView>(R.id.ivThumb)
         if (!TextUtils.isEmpty(item.pic)) {
             ImgUtil.loadCenterCrop(
-                item.pic, ivThumb, AutoSizeUtils.mm2px(mContext, 10f),
-                AutoSizeUtils.mm2px(mContext, 214f),
-                AutoSizeUtils.mm2px(mContext, 280f), item.name
+                item.pic, ivThumb, DimensionUtils.mm2px(mContext, 10f),
+                DimensionUtils.mm2px(mContext, 214f),
+                DimensionUtils.mm2px(mContext, 280f), item.name
             )
         } else {
             ivThumb.setImageDrawable(ImgUtil.createTextDrawable(item.name ?: ""))
@@ -309,9 +309,9 @@ class SearchAdapter : BaseQuickAdapter<Movie.Video, BaseViewHolder>(
             val ivThumb = helper.getView<ImageView>(R.id.ivThumb)
             if (!TextUtils.isEmpty(item.pic)) {
                 ImgUtil.loadCenterCrop(
-                    item.pic, ivThumb, AutoSizeUtils.mm2px(mContext, 10f),
-                    AutoSizeUtils.mm2px(mContext, SEARCH_POSTER_WIDTH.toFloat()),
-                    AutoSizeUtils.mm2px(mContext, SEARCH_POSTER_HEIGHT.toFloat()), item.name
+                    item.pic, ivThumb, DimensionUtils.mm2px(mContext, 10f),
+                    DimensionUtils.mm2px(mContext, SEARCH_POSTER_WIDTH.toFloat()),
+                    DimensionUtils.mm2px(mContext, SEARCH_POSTER_HEIGHT.toFloat()), item.name
                 )
             } else {
                 ivThumb.setImageDrawable(ImgUtil.createTextDrawable(item.name ?: ""))

@@ -47,6 +47,7 @@ import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.LOG
 import com.github.tvbox.kt.util.M3u8
 import com.github.tvbox.kt.util.PlayerHelper
+import com.github.tvbox.kt.util.PlaybackSystemUi
 import com.github.tvbox.kt.util.ScreenUtils
 import com.github.tvbox.kt.util.SubtitleHelper
 import com.github.tvbox.kt.util.VideoParseRuler
@@ -983,6 +984,16 @@ class VodController(context: Context) : BaseController(context) {
         }
     }
 
+    override fun setPlayerState(playerState: Int) {
+        super.setPlayerState(playerState)
+        val activity = mActivity ?: return
+        if (playerState == VideoView.PLAYER_FULL_SCREEN) {
+            PlaybackSystemUi.enter(activity)
+        } else {
+            PlaybackSystemUi.exit(activity)
+        }
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         initLandscapePortraitBtnInfo()
@@ -1649,6 +1660,7 @@ class VodController(context: Context) : BaseController(context) {
     }
 
     override fun onDetachedFromWindow() {
+        mActivity?.let { PlaybackSystemUi.exit(it) }
         super.onDetachedFromWindow()
         mHandler.removeCallbacks(myRunnable2)
     }

@@ -10,6 +10,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import com.github.tvbox.kt.BuildConfig
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.event.RefreshEvent
 import com.github.tvbox.kt.server.ControlManager
@@ -21,7 +22,7 @@ import com.hjq.permissions.OnPermissionCallback
 import com.hjq.permissions.Permission
 import com.hjq.permissions.XXPermissions
 import com.orhanobut.hawk.Hawk
-import me.jessyan.autosize.utils.AutoSizeUtils
+import com.github.tvbox.kt.util.DimensionUtils
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import java.util.ArrayList
@@ -94,6 +95,9 @@ class ApiDialog(context: Context) : BaseDialog(context) {
             }, history, idx)
             dialog.show()
         }
+        if (BuildConfig.DEVICE_FORM == "mobile") {
+            findViewById<View>(R.id.storagePermission).visibility = View.GONE
+        }
         findViewById<View>(R.id.storagePermission).setOnClickListener { v ->
             if (XXPermissions.isGranted(context, Permission.Group.STORAGE)) {
                 Toast.makeText(context, "已获得存储权限", Toast.LENGTH_SHORT).show()
@@ -158,8 +162,8 @@ class ApiDialog(context: Context) : BaseDialog(context) {
         ivQRCode.setImageBitmap(
             QRCodeGen.generateBitmap(
                 address + "api.html",
-                AutoSizeUtils.mm2px(context, 300f),
-                AutoSizeUtils.mm2px(context, 300f)
+                DimensionUtils.mm2px(context, 300f),
+                DimensionUtils.mm2px(context, 300f)
             )
         )
     }

@@ -61,6 +61,7 @@ class JsLoader {
         try {
             val cacheDir = File(KtApp.instance().cacheDir.absolutePath + "/catvod_jsapi")
             if (!cacheDir.exists()) cacheDir.mkdirs()
+            File(jar).setReadOnly()
             val classLoader = DexClassLoader(jar, cacheDir.absolutePath, null, KtApp.instance().classLoader)
             var count = 0
             do {
@@ -113,6 +114,11 @@ class JsLoader {
                 }
             }
         }
+        cache.parentFile?.mkdirs()
+        if (cache.exists()) {
+            cache.setWritable(true)
+            if (!cache.delete()) return null
+        }
         try {
             val response = OkGo.get<File>(jar).execute()
             val is0: InputStream = response.body()!!.byteStream()
@@ -132,6 +138,7 @@ class JsLoader {
                     e.printStackTrace()
                 }
             }
+            cache.setReadOnly()
             loadClassLoader(cache.absolutePath, key)
             return classes[key]
         } catch (e: Throwable) {

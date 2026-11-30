@@ -4,8 +4,10 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
+import android.provider.OpenableColumns
 import android.view.KeyEvent
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import com.github.tvbox.kt.R
@@ -13,7 +15,10 @@ import com.github.tvbox.kt.base.BaseActivity
 import com.github.tvbox.kt.ui.compose.LocalFileItem
 import com.github.tvbox.kt.ui.compose.LocalFileScreen
 import com.github.tvbox.kt.ui.compose.TvTheme
+import com.github.tvbox.kt.util.FileUtils
+import com.github.tvbox.kt.util.PlatformInput
 import java.io.File
+import java.io.FileOutputStream
 import java.text.DecimalFormat
 import java.util.Arrays
 import java.util.Collections
@@ -26,15 +31,43 @@ class LocalFileActivity : BaseActivity() {
     private var files = ArrayList<File>()
     private var currentDir: File? = null
     private var rootDir: File? = null
+    private val documentPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        val copied = if (result.resultCode == Activity.RESULT_OK && uri != null) copyDocument(uri) else null
+        if (copied != null) {
+            setResult(Activity.RESULT_OK, Intent().setData(copied))
+        } else {
+            if (result.resultCode == Activity.RESULT_OK) {
+                Toast.makeText(this, "读取配置文件失败", Toast.LENGTH_SHORT).show()
+            }
+            setResult(Activity.RESULT_CANCELED)
+        }
+        finish()
+    }
 
     override val layoutResID: Int
         get() = R.layout.activity_simple_compose
 
     override fun init() {
-        initRoot()
         val live = intent != null && intent.getBooleanExtra(EXTRA_LIVE, false)
         titleText.value = if (live) "选择直播配置文件" else "选择点播配置文件"
-        loadDir(rootDir)
+        if (!PlatformInput.touchEnabled) {
+            initRoot()
+            loadDir(rootDir)
+            showFileBrowser()
+        } else {
+            pathText.value = "系统文档选择器"
+            showFileBrowser()
+            documentPicker.launch(
+                Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+            )
+        }
+    }
+
+    private fun showFileBrowser() {
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.composeView).setContent {
             TvTheme {
                 LocalFileScreen(
@@ -45,6 +78,35 @@ class LocalFileActivity : BaseActivity() {
                 )
             }
         }
+    }
+
+    private fun copyDocument(uri: Uri): Uri? {
+        return try {
+            val dir = File(FileUtils.getExternalCachePath(), "local-config")
+            if (!dir.exists() && !dir.mkdirs()) return null
+            val sourceName = File(displayName(uri)).name.ifBlank { "local_config.json" }
+            val safeName = sourceName.replace(Regex("[^A-Za-z0-9._\\-\\u4e00-\\u9fff]"), "_")
+                .let { if (it == "." || it == "..") "local_config.json" else it }
+            val target = File(dir, "${System.currentTimeMillis()}_$safeName")
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(target).use { output -> input.copyTo(output) }
+            } ?: return null
+            Uri.fromFile(target)
+        } catch (th: Throwable) {
+            th.printStackTrace()
+            null
+        }
+    }
+
+    private fun displayName(uri: Uri): String {
+        var name = "local_config.json"
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0) cursor.getString(index)?.takeIf { it.isNotBlank() }?.let { name = it }
+            }
+        }
+        return name
     }
 
     private fun initRoot() {

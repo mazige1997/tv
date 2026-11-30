@@ -1,9 +1,12 @@
 package com.github.tvbox.kt.ui.activity
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.compose.ui.platform.ComposeView
+import com.github.tvbox.kt.BuildConfig
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.api.ApiConfig
 import com.github.tvbox.kt.base.BaseActivity
@@ -12,6 +15,10 @@ import com.github.tvbox.kt.ui.compose.TvAdaptiveLayout
 import com.github.tvbox.kt.ui.compose.TvTheme
 import com.github.tvbox.kt.util.AppManager
 import com.github.tvbox.kt.util.HawkConfig
+import com.github.tvbox.kt.util.LocalConfigStore
+import com.hjq.permissions.OnPermissionCallback
+import com.hjq.permissions.Permission
+import com.hjq.permissions.XXPermissions
 import com.orhanobut.hawk.Hawk
 
 /**
@@ -25,6 +32,8 @@ class SettingActivity : BaseActivity() {
     private var currentLiveApi = ""
     private var devMode = ""
     private var restartRequested = false
+    private var pendingLocalConfigLive = false
+    private var localConfigCallback: ((Boolean, String) -> Unit)? = null
 
     private val mDevModeRun = Runnable { devMode = "" }
     private val restartRunnable = Runnable {
@@ -89,6 +98,7 @@ class SettingActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        clearLocalConfigCallback()
         mHandler.removeCallbacks(restartRunnable)
         super.onDestroy()
     }
@@ -108,6 +118,49 @@ class SettingActivity : BaseActivity() {
         super.onBackPressed()
     }
 
+    fun pickLocalConfig(live: Boolean, callback: (Boolean, String) -> Unit) {
+        pendingLocalConfigLive = live
+        localConfigCallback = callback
+        if (BuildConfig.DEVICE_FORM == "mobile" || XXPermissions.isGranted(this, Permission.Group.STORAGE)) {
+            launchLocalConfig()
+            return
+        }
+        XXPermissions.with(this)
+            .permission(Permission.Group.STORAGE)
+            .request(object : OnPermissionCallback {
+                override fun onGranted(permissions: MutableList<String>, all: Boolean) {
+                    if (all) launchLocalConfig() else clearLocalConfigCallback()
+                }
+
+                override fun onDenied(permissions: MutableList<String>, never: Boolean) {
+                    clearLocalConfigCallback()
+                    Toast.makeText(this@SettingActivity, "获取存储权限失败", Toast.LENGTH_SHORT).show()
+                }
+            })
+    }
+
+    private fun launchLocalConfig() {
+        val intent = Intent(this, LocalFileActivity::class.java)
+        intent.putExtra(LocalFileActivity.EXTRA_LIVE, pendingLocalConfigLive)
+        startActivityForResult(intent, REQUEST_LOCAL_CONFIG)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_LOCAL_CONFIG) return
+        val live = pendingLocalConfigLive
+        val callback = localConfigCallback
+        clearLocalConfigCallback()
+        if (resultCode != RESULT_OK) return
+        val api = data?.data?.let { LocalConfigStore.toApi(this, it) }.orEmpty()
+        callback?.invoke(live, api)
+    }
+
+    private fun clearLocalConfigCallback() {
+        pendingLocalConfigLive = false
+        localConfigCallback = null
+    }
+
     private fun createBundle(): Bundle {
         val bundle = Bundle()
         bundle.putBoolean("useCache", true)
@@ -115,6 +168,7 @@ class SettingActivity : BaseActivity() {
     }
 
     companion object {
+        private const val REQUEST_LOCAL_CONFIG = 7101
         @JvmField
         var callback: DevModeCallback? = null
     }

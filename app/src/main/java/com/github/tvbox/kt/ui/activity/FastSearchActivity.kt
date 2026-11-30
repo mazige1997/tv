@@ -17,10 +17,10 @@ import com.github.tvbox.kt.bean.SourceBean
 import com.github.tvbox.kt.core.spider.JsLoader
 import com.github.tvbox.kt.event.RefreshEvent
 import com.github.tvbox.kt.event.ServerEvent
+import com.github.tvbox.kt.ui.compose.AdaptiveFastSearchScreen
+import com.github.tvbox.kt.ui.compose.AppTheme
 import com.github.tvbox.kt.ui.compose.FastSearchUiSnapshot
-import com.github.tvbox.kt.ui.compose.FastSearchScreen
 import com.github.tvbox.kt.ui.compose.FastVideoUi
-import com.github.tvbox.kt.ui.compose.TvTheme
 import com.github.tvbox.kt.util.HistoryHelper
 import com.github.tvbox.kt.util.SearchHelper
 import com.github.tvbox.kt.viewmodel.SourceViewModel
@@ -99,8 +99,8 @@ class FastSearchActivity : BaseActivity() {
 
         val composeView = findViewById<ComposeView>(R.id.fastSearchComposeView)
         composeView.setContent {
-            TvTheme {
-                FastSearchScreen(
+            AppTheme {
+                AdaptiveFastSearchScreen(
                     state = uiState.value,
                     onWordClick = { word -> search(word) },
                     onSiteFocus = { name -> selectWord(name) },

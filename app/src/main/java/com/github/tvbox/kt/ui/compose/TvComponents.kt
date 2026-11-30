@@ -31,7 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,6 +67,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.bean.Movie
+import com.github.tvbox.kt.util.PlatformInput
 import com.github.tvbox.kt.util.ImgUtil
 
 private val PosterShape = RoundedCornerShape(TvSpec.CornerCard)
@@ -79,6 +82,18 @@ internal fun Modifier.tvPointerClickable(
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnLongClick by rememberUpdatedState(onLongClick)
     val currentEnabled by rememberUpdatedState(enabled)
+    if (!PlatformInput.touchEnabled) {
+        return onPreviewKeyEvent { event ->
+            if (currentEnabled && event.type == KeyEventType.KeyUp &&
+                event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_MENU && currentOnLongClick != null
+            ) {
+                currentOnLongClick?.invoke()
+                true
+            } else {
+                false
+            }
+        }
+    }
     return pointerInput(Unit) {
         detectTapGestures(
             onTap = { if (currentEnabled) currentOnClick() },

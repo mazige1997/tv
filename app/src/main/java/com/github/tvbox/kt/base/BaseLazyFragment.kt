@@ -15,6 +15,7 @@ import com.github.tvbox.kt.callback.LoadingCallback
 import com.kingja.loadsir.callback.Callback
 import com.kingja.loadsir.core.LoadService
 import com.kingja.loadsir.core.LoadSir
+import com.github.tvbox.kt.util.PlatformInput
 import me.jessyan.autosize.AutoSize
 import me.jessyan.autosize.internal.CustomAdapt
 
@@ -48,7 +49,7 @@ abstract class BaseLazyFragment : Fragment(), CustomAdapt {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        AutoSize.autoConvertDensity(activity, sizeInDp, isBaseOnWidth)
+        if (PlatformInput.isTv) AutoSize.autoConvertDensity(activity, sizeInDp, isBaseOnWidth)
         if (null == rootView) {
             rootView = inflater.inflate(layoutResID, container, false)
         }
@@ -153,7 +154,7 @@ abstract class BaseLazyFragment : Fragment(), CustomAdapt {
 
     /** 滑动或跳转过程中,第一次创建 fragment 时会调用 onResume */
     override fun onResume() {
-        AutoSize.autoConvertDensity(activity, sizeInDp, isBaseOnWidth)
+        if (PlatformInput.isTv) AutoSize.autoConvertDensity(activity, sizeInDp, isBaseOnWidth)
         super.onResume()
         if (!mIsFirstVisible) {
             // Activity 跳转会让缓存 fragment 重复 onResume,只对可见 fragment 加载

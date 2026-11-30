@@ -21,6 +21,7 @@ import com.github.tvbox.kt.util.AppManager
 import com.github.tvbox.kt.util.FileUtils
 import com.github.tvbox.kt.util.LOG
 import com.github.tvbox.kt.util.OkGoHelper
+import com.github.tvbox.kt.util.PlatformInput
 import com.github.tvbox.kt.util.ProxyUtil
 import com.github.tvbox.kt.util.RegexUtils
 import com.google.gson.JsonArray
@@ -166,18 +167,24 @@ class RemoteServer(port: Int, context: Context) : NanoHTTPD(port) {
                 }
                 if (fileName.startsWith("/file/")) {
                     try {
-                        val f = fileName.substring(6)
-                        val root = Environment.getExternalStorageDirectory().absolutePath
-                        val file = "$root/$f"
-                        val localFile = File(file)
+                        val relative = fileName.substring(6).trimStart('/')
+                        val externalRoot = Environment.getExternalStorageDirectory()
+                        val appPathPrefix = "Android/data/${mContext.packageName}/"
+                        val root = if (PlatformInput.touchEnabled && !relative.startsWith(appPathPrefix)) {
+                            getMobileStorageRoot()
+                        } else {
+                            externalRoot
+                        }
+                        val localFile = resolveWithin(root, relative)
+                            ?: return NanoHTTPD.newFixedLengthResponse(Response.Status.FORBIDDEN, NanoHTTPD.MIME_PLAINTEXT, "Forbidden")
                         return if (localFile.exists()) {
                             if (localFile.isFile) {
                                 NanoHTTPD.newChunkedResponse(Response.Status.OK, "application/octet-stream", FileInputStream(localFile))
                             } else {
-                                NanoHTTPD.newFixedLengthResponse(Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, fileList(root, f))
+                                NanoHTTPD.newFixedLengthResponse(Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, fileList(root.absolutePath, relative))
                             }
                         } else {
-                            NanoHTTPD.newFixedLengthResponse(Response.Status.INTERNAL_ERROR, NanoHTTPD.MIME_PLAINTEXT, "File $file not found!")
+                            NanoHTTPD.newFixedLengthResponse(Response.Status.INTERNAL_ERROR, NanoHTTPD.MIME_PLAINTEXT, "File $relative not found!")
                         }
                     } catch (th: Throwable) {
                         return NanoHTTPD.newFixedLengthResponse(Response.Status.INTERNAL_ERROR, NanoHTTPD.MIME_PLAINTEXT, th.message)
@@ -290,18 +297,23 @@ class RemoteServer(port: Int, context: Context) : NanoHTTPD(port) {
                         }
                         return NanoHTTPD.newFixedLengthResponse(Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, "OK")
                     } else if (fileName == "/upload") {
-                        val path = params["path"]
+                        val path = params["path"]?.trimStart('/').orEmpty()
+                        val directory = resolveWithin(getWriteRoot(), path)
+                            ?: return NanoHTTPD.newFixedLengthResponse(Response.Status.FORBIDDEN, NanoHTTPD.MIME_PLAINTEXT, "Forbidden")
                         for (k in files.keys) {
                             if (k.startsWith("files-")) {
                                 val fn = params[k]
                                 val tmpFile = files[k]
                                 val tmp = File(tmpFile)
-                                val root = Environment.getExternalStorageDirectory().absolutePath
-                                val file = File("$root/$path/$fn")
+                                val file = resolveWithin(directory, fn.orEmpty())
+                                    ?: return NanoHTTPD.newFixedLengthResponse(Response.Status.FORBIDDEN, NanoHTTPD.MIME_PLAINTEXT, "Forbidden")
+                                if (file.path == directory.path) {
+                                    return NanoHTTPD.newFixedLengthResponse(Response.Status.BAD_REQUEST, NanoHTTPD.MIME_PLAINTEXT, "Invalid file name")
+                                }
                                 if (file.exists()) file.delete()
                                 if (tmp.exists()) {
                                     if (fn?.lowercase()?.endsWith(".zip") == true) {
-                                        unzip(tmp, "$root/$path")
+                                        unzip(tmp, directory.absolutePath)
                                     } else {
                                         FileUtils.copyFile(tmp, file)
                                     }
@@ -311,35 +323,46 @@ class RemoteServer(port: Int, context: Context) : NanoHTTPD(port) {
                         }
                         return NanoHTTPD.newFixedLengthResponse(Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, "OK")
                     } else if (fileName == "/newFolder") {
-                        val path = params["path"]
-                        val name = params["name"]
-                        val root = Environment.getExternalStorageDirectory().absolutePath
-                        val file = File("$root/$path/$name")
+                        val path = params["path"]?.trimStart('/').orEmpty()
+                        val name = params["name"].orEmpty()
+                        val directory = resolveWithin(getWriteRoot(), path)
+                            ?: return NanoHTTPD.newFixedLengthResponse(Response.Status.FORBIDDEN, NanoHTTPD.MIME_PLAINTEXT, "Forbidden")
+                        val file = resolveWithin(directory, name)
+                            ?: return NanoHTTPD.newFixedLengthResponse(Response.Status.FORBIDDEN, NanoHTTPD.MIME_PLAINTEXT, "Forbidden")
+                        if (name.isBlank() || file.path == directory.path) {
+                            return NanoHTTPD.newFixedLengthResponse(Response.Status.BAD_REQUEST, NanoHTTPD.MIME_PLAINTEXT, "Invalid folder name")
+                        }
                         if (!file.exists()) {
                             file.mkdirs()
-                            val flag = File("$root/$path/$name/.tvbox_folder")
+                            val flag = File(file, ".tvbox_folder")
                             if (!flag.exists()) flag.createNewFile()
                         }
                         return NanoHTTPD.newFixedLengthResponse(Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, "OK")
                     } else if (fileName == "/delFolder") {
-                        val path = params["path"]
-                        val root = Environment.getExternalStorageDirectory().absolutePath
-                        val file = File("$root/$path")
+                        val path = params["path"]?.trimStart('/').orEmpty()
+                        val root = getWriteRoot()
+                        val file = resolveWithin(root, path)
+                            ?: return NanoHTTPD.newFixedLengthResponse(Response.Status.FORBIDDEN, NanoHTTPD.MIME_PLAINTEXT, "Forbidden")
+                        if (file.path == root.canonicalPath) {
+                            return NanoHTTPD.newFixedLengthResponse(Response.Status.BAD_REQUEST, NanoHTTPD.MIME_PLAINTEXT, "Invalid folder path")
+                        }
                         if (file.exists()) {
                             FileUtils.recursiveDelete(file)
                         }
                         return NanoHTTPD.newFixedLengthResponse(Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, "OK")
                     } else if (fileName == "/delFile") {
-                        val path = params["path"]
-                        val root = Environment.getExternalStorageDirectory().absolutePath
-                        val file = File("$root/$path")
-                        if (file.exists()) {
-                            file.delete()
+                        val path = params["path"]?.trimStart('/').orEmpty()
+                        val root = getWriteRoot()
+                        val file = resolveWithin(root, path)
+                            ?: return NanoHTTPD.newFixedLengthResponse(Response.Status.FORBIDDEN, NanoHTTPD.MIME_PLAINTEXT, "Forbidden")
+                        if (file.path == root.canonicalPath || !file.isFile) {
+                            return NanoHTTPD.newFixedLengthResponse(Response.Status.BAD_REQUEST, NanoHTTPD.MIME_PLAINTEXT, "Invalid file path")
                         }
+                        file.delete()
                         return NanoHTTPD.newFixedLengthResponse(Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, "OK")
                     }
                 } catch (th: Throwable) {
-                    return NanoHTTPD.newFixedLengthResponse(Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, "OK")
+                    return NanoHTTPD.newFixedLengthResponse(Response.Status.INTERNAL_ERROR, NanoHTTPD.MIME_PLAINTEXT, th.message)
                 }
             }
         }
@@ -527,22 +550,21 @@ class RemoteServer(port: Int, context: Context) : NanoHTTPD(port) {
     @Throws(Throwable::class)
     fun unzip(zipFilePath: File?, destDirectory: String) {
         val destDir = File(destDirectory)
-        if (!destDir.exists()) {
-            destDir.mkdirs()
-        }
-        val zip = ZipFile(zipFilePath)
-        val entries = zip.entries()
-        while (entries.hasMoreElements()) {
-            val entry = entries.nextElement() as ZipEntry
-            val is0 = zip.getInputStream(entry)
-            val filePath = destDirectory + File.separator + entry.name
-            if (!entry.isDirectory) {
-                extractFile(is0, filePath)
-            } else {
-                val dir = File(filePath)
-                if (!dir.exists()) dir.mkdirs()
-                val flag = File("$dir/.tvbox_folder")
-                if (!flag.exists()) flag.createNewFile()
+        if (!destDir.exists()) destDir.mkdirs()
+        ZipFile(zipFilePath).use { zip ->
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement() as ZipEntry
+                val target = resolveWithin(destDir, entry.name)
+                    ?: throw IOException("Unsafe zip entry: ${entry.name}")
+                if (!entry.isDirectory) {
+                    target.parentFile?.mkdirs()
+                    zip.getInputStream(entry).use { input -> extractFile(input, target.absolutePath) }
+                } else {
+                    if (!target.exists()) target.mkdirs()
+                    val flag = File(target, ".tvbox_folder")
+                    if (!flag.exists()) flag.createNewFile()
+                }
             }
         }
     }
@@ -551,14 +573,15 @@ class RemoteServer(port: Int, context: Context) : NanoHTTPD(port) {
     fun extractFile(inputStream: InputStream, destFilePath: String) {
         val dst = File(destFilePath)
         if (dst.exists()) dst.delete()
-        val bos = BufferedOutputStream(FileOutputStream(destFilePath))
-        val bytesIn = ByteArray(2048)
-        var len = inputStream.read(bytesIn)
-        while (len > 0) {
-            bos.write(bytesIn, 0, len)
-            len = inputStream.read(bytesIn)
+        dst.parentFile?.mkdirs()
+        BufferedOutputStream(FileOutputStream(dst)).use { bos ->
+            val bytesIn = ByteArray(2048)
+            var len = inputStream.read(bytesIn)
+            while (len > 0) {
+                bos.write(bytesIn, 0, len)
+                len = inputStream.read(bytesIn)
+            }
         }
-        bos.close()
     }
 
     companion object {
@@ -571,8 +594,26 @@ class RemoteServer(port: Int, context: Context) : NanoHTTPD(port) {
         private var transferProgress = 0
         private var transferProgressName = ""
 
+        fun getMobileStorageRoot(): File {
+            return KtApp.instance().getExternalFilesDir(null) ?: KtApp.instance().cacheDir
+        }
+
+        private fun getWriteRoot(): File {
+            return if (PlatformInput.touchEnabled) getMobileStorageRoot() else Environment.getExternalStorageDirectory()
+        }
+
+        private fun resolveWithin(root: File, relative: String): File? {
+            return try {
+                val base = root.canonicalFile
+                val target = File(base, relative.trimStart('/')).canonicalFile
+                if (target.path == base.path || target.path.startsWith(base.path + File.separator)) target else null
+            } catch (th: Throwable) {
+                null
+            }
+        }
+
         fun getTransferDirectory(): File {
-            val dir = File(Environment.getExternalStorageDirectory(), "TVBox/Transfer")
+            val dir = File(getWriteRoot(), "TVBox/Transfer")
             if (!dir.exists()) dir.mkdirs()
             return dir
         }

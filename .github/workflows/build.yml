@@ -94,7 +94,7 @@ jobs:
       - name: 安装 Rust 及 Android 交叉编译目标
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi
 
       - name: 缓存 Cargo 交叉编译产物
         uses: actions/cache@v4
@@ -110,34 +110,82 @@ jobs:
       - name: 赋予 Gradle Wrapper 执行权限
         run: chmod +x ./gradlew
 
-      - name: 编译 Rust 核心并打包 Release APK
-        run: ./gradlew assembleTvRelease --no-daemon --stacktrace
+      - name: 编译 Rust 核心并打包 TV/Mobile Release APK
+        run: ./gradlew assembleTvRelease assembleMobileRelease --no-daemon --stacktrace
 
-      # ABI splits 产出三个 APK:32 位(armeabi-v7a)、64 位(arm64-v8a)、通用(universal)。
-      # 逐包列出 native 库并硬校验:缺包或缺 so 直接让 CI 失败,不放行有缺陷的产物。
-      - name: 校验三个 APK 的 ABI 与 native 库
+      # TV 产出 v7a/arm64 两个 APK;Mobile 仅产出 arm64 一个 APK。
+      - name: 校验三个 APK 的 ABI、包名与 native 库
         run: |
-          APK_DIR=app/build/outputs/apk/tv/release
+          TV_DIR=app/build/outputs/apk/tv/release
+          MOBILE_DIR=app/build/outputs/apk/mobile/release
           echo "--- 产物清单 ---"
-          ls -lh "$APK_DIR"/*.apk
+          ls -lh "$TV_DIR"/*.apk "$MOBILE_DIR"/*.apk
 
-          COUNT=$(find "$APK_DIR" -maxdepth 1 -name '*.apk' | wc -l)
-          echo "APK 数量: $COUNT (期望 3: 32位 / 64位 / 通用)"
+          COUNT=$(find "$TV_DIR" "$MOBILE_DIR" -maxdepth 1 -name '*.apk' | wc -l)
           if [ "$COUNT" -ne 3 ]; then
-            echo "::error::期望 3 个 APK,实得 $COUNT 个 —— ABI splits 可能未生效"
+            echo "::error::期望 3 个 APK(TV 32位/TV 64位/Mobile 64位),实得 $COUNT 个"
             exit 1
           fi
 
-          APK32=$(find "$APK_DIR" -maxdepth 1 -name '*armeabi-v7a*.apk' | head -n 1)
-          APK64=$(find "$APK_DIR" -maxdepth 1 -name '*arm64-v8a*.apk' | head -n 1)
-          APKALL=$(find "$APK_DIR" -maxdepth 1 -name '*universal*.apk' | head -n 1)
-          for item in "32位|$APK32" "64位|$APK64" "通用|$APKALL"; do
+          APK32="$TV_DIR/TVBox_tv_release-kt-armeabi-v7a.apk"
+          APK64="$TV_DIR/TVBox_tv_release-kt-arm64-v8a.apk"
+          APKMOBILE="$MOBILE_DIR/TVBox_mobile_release-kt-arm64-v8a.apk"
+          for item in "TV32位|$APK32" "TV64位|$APK64" "Mobile64位|$APKMOBILE"; do
             label="${item%%|*}"; path="${item#*|}"
-            if [ -z "$path" ]; then echo "::error::缺少 $label 包"; exit 1; fi
+            if [ ! -f "$path" ]; then echo "::error::缺少 $label 包: $path"; exit 1; fi
           done
 
+          AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          check_package() {
+            local apk="$1" expected="$2"
+            local actual
+            actual=$("$AAPT2" dump badging "$apk" | awk '/^package:/{print $2}' | sed "s/name='//;s/'//")
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::$(basename "$apk") 包名错误: $actual,期望 $expected"
+              exit 1
+            fi
+            echo "OK  $(basename "$apk") -> $actual"
+          }
+          check_package "$APK32" com.github.tvbox.osc.jun
+          check_package "$APK64" com.github.tvbox.osc.jun
+          check_package "$APKMOBILE" com.github.tvbox.osc.jun.mobile
+
+          check_target_sdk() {
+            local apk="$1" expected="$2"
+            local actual
+            actual=$("$AAPT2" dump badging "$apk" | awk -F"'" '/^targetSdkVersion:/{print $2}')
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::$(basename "$apk") targetSdk 错误: $actual,期望 $expected"
+              exit 1
+            fi
+            echo "OK  $(basename "$apk") -> targetSdk $actual"
+          }
+          check_target_sdk "$APK32" 28
+          check_target_sdk "$APK64" 28
+          check_target_sdk "$APKMOBILE" 36
+
+          mobile_listing=$(unzip -l "$APKMOBILE")
+          case "$mobile_listing" in
+            *"lib/armeabi-v7a/"*|*"lib/x86/"*|*"lib/x86_64/"*)
+              echo "::error::Mobile APK 包含非 arm64-v8a native 库"
+              exit 1 ;;
+          esac
+          mobile_permissions=$("$AAPT2" dump permissions "$APKMOBILE")
+          case "$mobile_permissions" in
+            *"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"*)
+              echo "OK  Mobile 前台媒体播放权限已声明" ;;
+            *)
+              echo "::error::Mobile 缺少 FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+              exit 1 ;;
+          esac
+          case "$mobile_permissions" in
+            *"android.permission.READ_EXTERNAL_STORAGE"*|*"android.permission.WRITE_EXTERNAL_STORAGE"*)
+              echo "::error::Mobile 仍声明旧版共享存储权限"
+              exit 1 ;;
+          esac
+
           echo "--- 各包 native 库清单 ---"
-          for apk in "$APK_DIR"/*.apk; do
+          for apk in "$APK32" "$APK64" "$APKMOBILE"; do
             echo "### $(basename "$apk")"
             unzip -l "$apk" | grep -E "lib/[^/]+/.*\.so" | awk '{print $4}' | sort || true
           done
@@ -156,6 +204,31 @@ jobs:
             esac
           }
 
+          check_elf_alignment() {
+            python3 - "$1" "$2" "$3" <<'PY'
+          import struct
+          import sys
+          import zipfile
+
+          apk, abi, lib = sys.argv[1:]
+          with zipfile.ZipFile(apk) as archive:
+              data = archive.read(f"lib/{abi}/{lib}")
+          if data[:6] != b"\x7fELF\x02\x01":
+              raise SystemExit(f"不是 ELF64 little-endian: {lib}")
+          phoff = struct.unpack_from("<Q", data, 32)[0]
+          phentsize = struct.unpack_from("<H", data, 54)[0]
+          phnum = struct.unpack_from("<H", data, 56)[0]
+          aligns = []
+          for index in range(phnum):
+              header = struct.unpack_from("<IIQQQQQQ", data, phoff + index * phentsize)
+              if header[0] == 1:
+                  aligns.append(header[7])
+          if not aligns or any(align < 0x4000 or align & (align - 1) for align in aligns):
+              raise SystemExit(f"16 KiB 页对齐不合格: {abi}/{lib}: {aligns}")
+          print(f"OK  {abi}/{lib} -> 16 KiB ELF alignment")
+          PY
+          }
+
           echo "--- 严格校验 ---"
           check_so "$APK32"  armeabi-v7a libtvbox_core.so
           check_so "$APK32"  armeabi-v7a libplayer.so
@@ -163,20 +236,24 @@ jobs:
           check_so "$APK32"  armeabi-v7a libmdk-jni.so
           check_so "$APK32"  armeabi-v7a libmpv.so
           check_so "$APK32"  armeabi-v7a libmpv-jni.so
-          check_so "$APK64"  arm64-v8a  libtvbox_core.so
-          check_so "$APK64"  arm64-v8a  libplayer.so
-          check_so "$APK64"  arm64-v8a  libmdk.so
-          check_so "$APK64"  arm64-v8a  libmdk-jni.so
-          check_so "$APK64"  arm64-v8a  libmpv.so
-          check_so "$APK64"  arm64-v8a  libmpv-jni.so
-          check_so "$APKALL" armeabi-v7a libtvbox_core.so
-          check_so "$APKALL" arm64-v8a  libtvbox_core.so
-          check_so "$APKALL" x86_64     libtvbox_core.so
-          check_so "$APKALL" armeabi-v7a libmdk.so
-          check_so "$APKALL" arm64-v8a  libmdk.so
-          check_so "$APKALL" armeabi-v7a libmpv.so
-          check_so "$APKALL" arm64-v8a  libmpv.so
-          echo "三个 APK 的 native 库校验全部通过"
+          check_so "$APK64" arm64-v8a libtvbox_core.so
+          check_so "$APK64" arm64-v8a libplayer.so
+          check_so "$APK64" arm64-v8a libmdk.so
+          check_so "$APK64" arm64-v8a libmdk-jni.so
+          check_so "$APK64" arm64-v8a libmpv.so
+          check_so "$APK64" arm64-v8a libmpv-jni.so
+          check_so "$APKMOBILE" arm64-v8a libtvbox_core.so
+          check_so "$APKMOBILE" arm64-v8a libplayer.so
+          check_so "$APKMOBILE" arm64-v8a libmdk.so
+          check_so "$APKMOBILE" arm64-v8a libmdk-jni.so
+          check_so "$APKMOBILE" arm64-v8a libmpv.so
+          check_so "$APKMOBILE" arm64-v8a libmpv-jni.so
+          for apk in "$APK64" "$APKMOBILE"; do
+            while IFS= read -r lib; do
+              check_elf_alignment "$apk" arm64-v8a "$lib"
+            done < <(unzip -Z1 "$apk" | awk -F/ '$1 == "lib" && $2 == "arm64-v8a" && $3 ~ /\.so$/ {print $3}')
+          done
+          echo "三个 APK 的包名、ABI、targetSdk、权限与 native 库校验全部通过"
 
       - name: 解析 Release 标签
         id: tag
@@ -192,13 +269,20 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
+      - name: 准备双端混淆映射
+        run: |
+          cp app/build/outputs/mapping/tvRelease/mapping.txt app/build/outputs/mapping/TVBox_tv_release-mapping.txt
+          cp app/build/outputs/mapping/mobileRelease/mapping.txt app/build/outputs/mapping/TVBox_mobile_release-mapping.txt
+
       - name: 上传 APK 构建产物
         uses: actions/upload-artifact@v4
         with:
           name: TVBox-kt-release
           path: |
             app/build/outputs/apk/tv/release/*.apk
-            app/build/outputs/mapping/tvRelease/mapping.txt
+            app/build/outputs/apk/mobile/release/*.apk
+            app/build/outputs/mapping/TVBox_tv_release-mapping.txt
+            app/build/outputs/mapping/TVBox_mobile_release-mapping.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -215,4 +299,6 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             app/build/outputs/apk/tv/release/*.apk
-            app/build/outputs/mapping/tvRelease/mapping.txt
+            app/build/outputs/apk/mobile/release/*.apk
+            app/build/outputs/mapping/TVBox_tv_release-mapping.txt
+            app/build/outputs/mapping/TVBox_mobile_release-mapping.txt

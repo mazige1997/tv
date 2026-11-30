@@ -13,10 +13,15 @@ import android.util.DisplayMetrics
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.PermissionChecker
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import com.github.tvbox.kt.BuildConfig
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.callback.EmptyCallback
 import com.github.tvbox.kt.callback.LoadingCallback
 import com.github.tvbox.kt.util.AppManager
+import com.github.tvbox.kt.util.PlaybackSystemUi
 import com.kingja.loadsir.callback.Callback
 import com.kingja.loadsir.core.LoadService
 import com.kingja.loadsir.core.LoadSir
@@ -38,6 +43,7 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
     private var mLoadService: LoadService<*>? = null
 
     private var screenRatio = -100.0f
+    private val isTv = BuildConfig.DEVICE_FORM == "tv"
     private val refreshAutoSizeRunnable = Runnable {
         if (shouldRefreshAutoSize()) {
             refreshAutoSize()
@@ -49,7 +55,7 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         try {
-            if (screenRatio < 0) {
+            if (isTv && screenRatio < 0) {
                 val dm = DisplayMetrics()
                 windowManager.defaultDisplay.getMetrics(dm)
                 updateScreenRatio(dm)
@@ -58,25 +64,27 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
             th.printStackTrace()
         }
         super.onCreate(savedInstanceState)
+        if (!isTv) configureMobileSystemUi()
         setContentView(layoutResID)
         mContext = this
         initSystemUiListener()
-        CutoutUtil.adaptCutoutAboveAndroidP(mContext, true) // 设置刘海
+        if (isTv) CutoutUtil.adaptCutoutAboveAndroidP(mContext, true) // 设置刘海
         AppManager.instance.addActivity(this)
         init()
     }
 
     override fun onResume() {
         super.onResume()
-        hideSysBar()
+        if (isTv) hideSysBar()
         changeWallpaper(false)
-        if (shouldRefreshAutoSize()) {
+        if (isTv && shouldRefreshAutoSize()) {
             refreshAutoSize()
             scheduleRefreshAutoSize()
         }
     }
 
     open fun hideSysBar() {
+        if (!isTv) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             var uiOptions = window.decorView.systemUiVisibility
             uiOptions = uiOptions or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -89,7 +97,28 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
         }
     }
 
+    private fun configureMobileSystemUi() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
+            val insetTypes = if (PlaybackSystemUi.isFullscreen(this)) {
+                WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+            } else {
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            }
+            val bars = insets.getInsets(insetTypes)
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(window.decorView)
+    }
+
     private fun initSystemUiListener() {
+        if (!isTv) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             val decorView = window.decorView
             decorView.setOnSystemUiVisibilityChangeListener { visibility ->
@@ -111,8 +140,8 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            hideSysBar()
-            if (shouldRefreshAutoSize()) {
+            if (isTv) hideSysBar()
+            if (isTv && shouldRefreshAutoSize()) {
                 scheduleRefreshAutoSize()
             }
         }
@@ -156,7 +185,7 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
     }
 
     override fun getResources(): Resources {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
+        if (isTv && Looper.myLooper() == Looper.getMainLooper()) {
             AutoSizeCompat.autoConvertDensityOfCustomAdapt(super.getResources(), this)
         }
         return super.getResources()

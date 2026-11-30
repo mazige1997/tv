@@ -25,7 +25,7 @@ import me.jessyan.autosize.unit.Subunits
 /**
  * 应用入口,Kotlin 移植(与旧版 base.App 一致;新增 NativeCore 加载)。
  */
-class KtApp : Application() {
+abstract class KtApp : Application() {
 
     private var vodInfo: VodInfo? = null
     private var dashData: String? = null

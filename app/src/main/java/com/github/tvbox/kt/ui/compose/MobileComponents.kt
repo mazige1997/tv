@@ -1,0 +1,258 @@
+package com.github.tvbox.kt.ui.compose
+
+import android.view.ViewGroup
+import android.widget.ImageView
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.github.tvbox.kt.bean.Movie
+import com.github.tvbox.kt.util.ImgUtil
+import kotlin.math.roundToInt
+
+@Composable
+fun MobilePosterImage(
+    name: String,
+    pic: String?,
+    modifier: Modifier,
+    targetWidth: Dp,
+    targetHeight: Dp
+) {
+    val density = LocalDensity.current
+    val widthPx = with(density) { targetWidth.roundToPx().coerceIn(1, 2048) }
+    val heightPx = with(density) { targetHeight.roundToPx().coerceIn(1, 1536) }
+    AndroidView(
+        factory = { context ->
+            ImageView(context).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+        },
+        update = { view ->
+            val key = MobilePosterRequestKey(pic, widthPx, heightPx, name)
+            if (view.tag != key) {
+                view.tag = key
+                if (!pic.isNullOrBlank()) {
+                    ImgUtil.loadCenterCrop(pic, view, 1, widthPx, heightPx, name)
+                } else {
+                    view.setImageDrawable(ImgUtil.createTextDrawable(name.ifBlank { "TVBox" }))
+                }
+            }
+        },
+        modifier = modifier
+    )
+}
+
+private data class MobilePosterRequestKey(
+    val pic: String?,
+    val width: Int,
+    val height: Int,
+    val name: String
+)
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MobileVideoCard(
+    video: Movie.Video,
+    modifier: Modifier,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    deleteMode: Boolean = false,
+    featured: Boolean = false
+) {
+    MobileMediaCard(
+        name = video.name.orEmpty(),
+        pic = video.pic,
+        badge = video.year.takeIf { it > 0 }?.toString().orEmpty(),
+        note = video.note,
+        modifier = modifier,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        deleteMode = deleteMode,
+        featured = featured
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MobileMediaCard(
+    name: String,
+    pic: String?,
+    badge: String,
+    note: String?,
+    modifier: Modifier,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    deleteMode: Boolean = false,
+    featured: Boolean = false
+) {
+    val displayName = name.ifBlank { "未命名" }
+    val displayNote = note.orEmpty()
+    val description = listOf(displayName, displayNote).filter { it.isNotBlank() }.joinToString("，")
+    Surface(
+        shape = RoundedCornerShape(TvSpec.CornerMd),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        tonalElevation = 2.dp,
+        modifier = modifier
+            .clip(RoundedCornerShape(TvSpec.CornerMd))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .semantics { contentDescription = description }
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            MobilePosterImage(
+                name = displayName,
+                pic = pic,
+                modifier = Modifier.fillMaxSize(),
+                targetWidth = 320.dp,
+                targetHeight = if (featured) 240.dp else 480.dp
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.92f)),
+                            startY = 0f,
+                            endY = Float.POSITIVE_INFINITY
+                        )
+                    )
+            )
+            if (badge.isNotBlank()) {
+                Text(
+                    text = badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(if (featured) 16.dp else 10.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                if (displayNote.isNotBlank()) {
+                    Text(
+                        text = displayNote,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TvColors.ValueText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = displayName,
+                    style = if (featured) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (deleteMode) {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(TvColors.DeleteMask),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "删除",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TvColors.Accent
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MobileSectionHeader(title: String, subtitle: String? = null) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun MobileLoadingState(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(modifier = Modifier.size(36.dp), color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+fun MobileEmptyState(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    actionText: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (actionText != null && onAction != null) {
+            Button(onClick = onAction) { Text(actionText) }
+        }
+    }
+}

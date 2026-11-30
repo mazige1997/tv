@@ -5,6 +5,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.IntEvaluator
 import android.animation.ObjectAnimator
+import android.content.pm.ActivityInfo
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -59,6 +60,8 @@ import com.github.tvbox.kt.util.ImgUtil
 import com.github.tvbox.kt.util.LOG
 import com.github.tvbox.kt.util.OkGoHelper
 import com.github.tvbox.kt.util.PlayerHelper
+import com.github.tvbox.kt.util.PlaybackSystemUi
+import com.github.tvbox.kt.util.PlatformInput
 import com.github.tvbox.kt.util.StringUtils
 import com.github.tvbox.kt.util.TxtSubscribe
 import com.google.gson.JsonArray
@@ -415,6 +418,10 @@ class LivePlayActivity : BaseActivity() {
         get() = R.layout.activity_live_play
 
     override fun init() {
+        if (PlatformInput.touchEnabled) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            PlaybackSystemUi.enter(this)
+        }
         LivePlayActivity.context = this
         epgStringAddress = getConfiguredEpgAddress()
 
@@ -1404,6 +1411,7 @@ class LivePlayActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (PlatformInput.touchEnabled) PlaybackSystemUi.enter(this)
         exitingLivePlay = false
         if (mVideoView != null) {
             mVideoView!!.resume()
@@ -1418,6 +1426,7 @@ class LivePlayActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        if (PlatformInput.touchEnabled) PlaybackSystemUi.exit(this)
         super.onDestroy()
         // P2-1:全部使用点都在本 Activity 实例生命周期内(已逐点审计),销毁时置空,解除静态引用对 Activity 的持有
         LivePlayActivity.context = null

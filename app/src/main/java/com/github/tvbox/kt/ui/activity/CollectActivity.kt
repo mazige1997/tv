@@ -10,9 +10,9 @@ import com.github.tvbox.kt.base.BaseActivity
 import com.github.tvbox.kt.cache.RoomDataManger
 import com.github.tvbox.kt.cache.VodCollect
 import com.github.tvbox.kt.event.RefreshEvent
+import com.github.tvbox.kt.ui.compose.AdaptiveGridMediaScreen
+import com.github.tvbox.kt.ui.compose.AppTheme
 import com.github.tvbox.kt.ui.compose.GridMediaItem
-import com.github.tvbox.kt.ui.compose.GridMediaScreen
-import com.github.tvbox.kt.ui.compose.TvTheme
 import com.github.tvbox.kt.ui.dialog.ConfirmClearDialog
 import com.github.tvbox.kt.util.HawkConfig
 import com.orhanobut.hawk.Hawk
@@ -36,8 +36,8 @@ class CollectActivity : BaseActivity() {
         delMode.value = HawkConfig.hotVodDelete
         loadData()
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.composeView).setContent {
-            TvTheme {
-                GridMediaScreen(
+            AppTheme {
+                AdaptiveGridMediaScreen(
                     title = "收藏夹",
                     mediaItems = items,
                     delMode = delMode.value,

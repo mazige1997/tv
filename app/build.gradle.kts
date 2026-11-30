@@ -13,7 +13,7 @@ plugins {
 val rustProjectDir = rootProject.projectDir.resolve("rust")
 val rustJniDir = rustProjectDir.resolve("jni")
 val rustLibName = "libtvbox_core.so"
-val rustAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+val rustAbis = listOf("arm64-v8a", "armeabi-v7a")
 
 val rustOutDir = File(rootDir, "build/rust")          // jniLibs 源:build/rust/<abi>/libtvbox_core.so
 val rustTargetDir = File(rootDir, "build/rust-target") // cargo 原始产物(不得混入 jniLibs)
@@ -80,6 +80,12 @@ tasks.register("buildRustCore") {
             pb.environment()["CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER"] = clang.absolutePath
             pb.environment()["CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"] = clang.absolutePath
             pb.environment()["CARGO_TARGET_DIR"] = rustTargetDir.absolutePath
+            val rustFlagsKey = "CARGO_TARGET_${target.uppercase().replace('-', '_')}_RUSTFLAGS"
+            val existingRustFlags = pb.environment()[rustFlagsKey]
+            pb.environment()[rustFlagsKey] = listOfNotNull(
+                existingRustFlags?.takeIf { it.isNotBlank() },
+                "-C link-arg=-Wl,-z,max-page-size=16384"
+            ).joinToString(" ")
             pb.directory(rustProjectDir)
             pb.inheritIO()
             val exit = pb.start().waitFor()
@@ -111,23 +117,16 @@ android {
         versionCode = 2
         versionName = "2.0.0-kt"
         ndkVersion = "25.2.9519653"                   // 显式声明,保证 buildRustCore 能拿到 NDK
-
-        ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
-        }
     }
 
-    // 一次编译产出三个 APK(代码只编译一遍,仅在打包阶段按 ABI 拆分):
-    //   armeabi-v7a  -> 32 位包
-    //   arm64-v8a    -> 64 位包
-    //   universal    -> 通用包,包含上面 abiFilters 的全部 ABI(v7a / arm64 / x86_64)
-    // include 只列两种 ARM:避免额外产出一个没人用的 x86_64 单包(x86_64 的 so 只在通用包里带)。
+    // TV 产出 32 位/64 位两个 APK;Mobile 仅保留 arm64-v8a。
+    // 不再产 x86_64 universal:player 模块没有 x86_64 播放器 so。
     splits {
         abi {
             isEnable = true
             reset()
             include("armeabi-v7a", "arm64-v8a")
-            isUniversalApk = true
+            isUniversalApk = false
         }
     }
 
@@ -155,9 +154,32 @@ android {
 
     flavorDimensions += "mode"
     productFlavors {
-        // 电视版:唯一构建目标,横屏 leanback
         create("tv") {
             dimension = "mode"
+            targetSdk = 28
+            manifestPlaceholders += mapOf(
+                "screenOrientation" to "sensorLandscape",
+                "applicationClass" to ".tv.TvApp"
+            )
+            buildConfigField("String", "DEVICE_FORM", "\"tv\"")
+            ndk {
+                abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            }
+        }
+        create("mobile") {
+            dimension = "mode"
+            applicationId = "com.github.tvbox.osc.jun.mobile"
+            targetSdk = 36
+            versionNameSuffix = "-mobile"
+            manifestPlaceholders += mapOf(
+                "screenOrientation" to "unspecified",
+                "applicationClass" to ".mobile.MobileApp"
+            )
+            ndk {
+                abiFilters.clear()
+                abiFilters += "arm64-v8a"
+            }
+            buildConfigField("String", "DEVICE_FORM", "\"mobile\"")
         }
     }
 
@@ -179,6 +201,7 @@ android {
     // 采用 ComposeView 混合方案,不引入 activity-compose,避免拉高 activity 版本与 appcompat 1.3.0 冲突。
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {
@@ -192,14 +215,26 @@ android {
         }
     }
 
-    applicationVariants.all {
-        outputs.all {
+    androidComponents {
+        onVariants { variant ->
+            if (variant.flavorName == "mobile") {
+                variant.outputs.forEach { output ->
+                    val abi = output.filters
+                        .firstOrNull { it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI }
+                        ?.identifier
+                    if (abi != "arm64-v8a") output.enable.set(false)
+                }
+            }
+        }
+    }
+
+    applicationVariants.all { variant ->
+        variant.outputs.all {
             val output = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            output?.let {
-                // splits 后一个 variant 有多个 output:用 ABI 过滤器区分,universal 无过滤器。
-                // 不能再用 name(所有 split 共享同一个 variant 名),否则三个包会写同一文件名互相覆盖。
-                val abi = it.getFilter("ABI") ?: "universal"
-                it.outputFileName = "TVBox_${buildType.name}-kt-${abi}.apk"
+            output?.let { outputImpl ->
+                // splits 后一个 variant 有多个 output:用 ABI 过滤器区分。
+                val abi = outputImpl.getFilter("ABI") ?: "universal"
+                outputImpl.outputFileName = "TVBox_${variant.flavorName}_${variant.buildType.name}-kt-${abi}.apk"
             }
         }
     }
@@ -237,6 +272,7 @@ dependencies {
     implementation("androidx.compose.material:material")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material:material-icons-extended:1.6.8")
+    implementation("androidx.compose.material3:material3")
     implementation("androidx.tv:tv-material:1.0.1")
     implementation("androidx.compose.material3:material3-window-size-class")
     debugImplementation("androidx.compose.ui:ui-tooling")

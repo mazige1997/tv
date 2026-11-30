@@ -12,7 +12,7 @@ import com.github.tvbox.kt.ui.adapter.CheckboxSearchAdapter
 import com.github.tvbox.kt.util.FastClickCheckUtil
 import com.owen.tvrecyclerview.widget.TvRecyclerView
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager
-import me.jessyan.autosize.utils.AutoSizeUtils
+import com.github.tvbox.kt.util.DimensionUtils
 import java.util.HashMap
 
 /** 搜索源勾选对话框,Kotlin 移植(与旧版 SearchCheckboxDialog 一致)。 */
@@ -68,7 +68,7 @@ class SearchCheckboxDialog(
         mGridView!!.layoutManager = V7GridLayoutManager(context, spanCount)
         val root = findViewById<View>(R.id.root)
         val clp = root.layoutParams
-        clp.width = AutoSizeUtils.mm2px(context, (400 + 260 * (spanCount - 1)).toFloat())
+        clp.width = DimensionUtils.dialogWidth(context, (400 + 260 * (spanCount - 1)).toFloat())
         root.layoutParams = clp
 
         mGridView!!.setAdapter(checkboxSearchAdapter)

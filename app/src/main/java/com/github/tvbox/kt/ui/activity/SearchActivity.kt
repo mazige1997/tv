@@ -137,12 +137,18 @@ class SearchActivity : BaseActivity() {
     }
 
     private fun requestSearchFocusWhenReady() {
-        val focusView = if (hasKeyBoard == true || isSearchBack == true) tvSearch else etSearch
+        val focusView = if (com.github.tvbox.kt.util.PlatformInput.touchEnabled) {
+            etSearch
+        } else if (hasKeyBoard == true || isSearchBack == true) {
+            tvSearch
+        } else {
+            etSearch
+        }
         if (focusView == null) return
         focusView.post {
             if (isFinishing) return@post
             focusView.requestFocus()
-            focusView.requestFocusFromTouch()
+            if (com.github.tvbox.kt.util.PlatformInput.touchEnabled) focusView.requestFocusFromTouch()
         }
     }
 

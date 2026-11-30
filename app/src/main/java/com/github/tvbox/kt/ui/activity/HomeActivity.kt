@@ -28,12 +28,12 @@ import com.github.tvbox.kt.cache.RoomDataManger
 import com.github.tvbox.kt.event.RefreshEvent
 import com.github.tvbox.kt.server.ControlManager
 import com.github.tvbox.kt.ui.adapter.SelectDialogAdapter
+import com.github.tvbox.kt.ui.compose.AdaptiveHomeScreen
+import com.github.tvbox.kt.ui.compose.AppTheme
 import com.github.tvbox.kt.ui.compose.HomeGridPageState
-import com.github.tvbox.kt.ui.compose.HomeScreen
 import com.github.tvbox.kt.ui.compose.HomeTabUi
 import com.github.tvbox.kt.ui.compose.HomeUiSnapshot
 import com.github.tvbox.kt.ui.compose.HomeUserPageState
-import com.github.tvbox.kt.ui.compose.TvTheme
 import com.github.tvbox.kt.ui.dialog.GridFilterDialog
 import com.github.tvbox.kt.ui.dialog.SelectDialog
 import com.github.tvbox.kt.ui.dialog.TipDialog
@@ -45,7 +45,6 @@ import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.ImgUtil
 import com.github.tvbox.kt.util.LOG
 import com.github.tvbox.kt.util.MD5
-import com.github.tvbox.kt.util.ScreenUtils
 import com.github.tvbox.kt.util.UA
 import com.github.tvbox.kt.viewmodel.SourceViewModel
 import com.google.gson.Gson
@@ -55,7 +54,7 @@ import com.lzy.okgo.callback.AbsCallback
 import com.orhanobut.hawk.Hawk
 import com.owen.tvrecyclerview.widget.TvRecyclerView
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager
-import me.jessyan.autosize.utils.AutoSizeUtils
+import com.github.tvbox.kt.util.DimensionUtils
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -140,8 +139,8 @@ class HomeActivity : BaseActivity() {
         setLoadSir(contentLayout!!)
         val composeView = findViewById<ComposeView>(R.id.homeComposeView)
         composeView.setContent {
-            TvTheme {
-                HomeScreen(
+            AppTheme {
+                AdaptiveHomeScreen(
                     ui = uiState.value,
                     gridPage = pageStates.getOrNull(currentSelected),
                     userPage = userPage,
@@ -790,7 +789,7 @@ class HomeActivity : BaseActivity() {
             "history" -> jumpActivity(HistoryActivity::class.java)
             "push" -> jumpActivity(PushActivity::class.java)
             "favorite" -> jumpActivity(CollectActivity::class.java)
-            "transfer" -> if (ScreenUtils.isTv(this)) jumpActivity(TransferActivity::class.java)
+            "transfer" -> jumpActivity(TransferActivity::class.java)
         }
     }
 
@@ -852,9 +851,10 @@ class HomeActivity : BaseActivity() {
     // ===== 数据源切换 / 刷新 =====
     private var menuKeyDownTime2 = 0L
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (topHide < 0) return false
+        if (topHide < 0) return super.dispatchKeyEvent(event)
         val keyCode = event.keyCode
         if (keyCode == KeyEvent.KEYCODE_MENU) {
+            if (super.dispatchKeyEvent(event)) return true
             if (event.action == KeyEvent.ACTION_DOWN) {
                 menuKeyDownTime2 = System.currentTimeMillis()
             } else if (event.action == KeyEvent.ACTION_UP) {
@@ -862,6 +862,7 @@ class HomeActivity : BaseActivity() {
                 if (duration >= LONG_PRESS_THRESHOLD) jumpActivity(SettingActivity::class.java)
                 else showSiteSwitch()
             }
+            return true
         }
         return super.dispatchKeyEvent(event)
     }
@@ -880,7 +881,7 @@ class HomeActivity : BaseActivity() {
             tvRecyclerView.layoutManager = V7GridLayoutManager(mSiteSwitchDialog!!.context, spanCount + 1)
             val clRoot = mSiteSwitchDialog!!.findViewById<ConstraintLayout>(R.id.cl_root)
             val clp = clRoot.layoutParams
-            clp.width = AutoSizeUtils.mm2px(mSiteSwitchDialog!!.context, (380 + 200 * spanCount).toFloat())
+            clp.width = DimensionUtils.dialogWidth(mSiteSwitchDialog!!.context, (380 + 200 * spanCount).toFloat())
             mSiteSwitchDialog!!.setTip("请选择首页数据源")
         }
         mSiteSwitchDialog!!.setAdapter(object : SelectDialogAdapter.SelectDialogInterface<SourceBean> {

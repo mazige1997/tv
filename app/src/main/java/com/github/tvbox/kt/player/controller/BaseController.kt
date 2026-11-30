@@ -20,6 +20,7 @@ import xyz.doikki.videoplayer.controller.IControlComponent
 import xyz.doikki.videoplayer.controller.IGestureComponent
 import xyz.doikki.videoplayer.player.VideoView
 import xyz.doikki.videoplayer.util.PlayerUtils
+import com.github.tvbox.kt.util.PlatformInput
 
 /**
  * 播放控制基类(手势/亮度/音量/进度),Kotlin 移植(与旧版 BaseController 一致)。
@@ -29,7 +30,7 @@ abstract class BaseController : BaseVideoController,
 
     private var mGestureDetector: GestureDetector? = null
     private var mAudioManager: AudioManager? = null
-    private var mIsGestureEnabled = true
+    private var mIsGestureEnabled = PlatformInput.touchEnabled
     private var mStreamVolume = 0
     private var mBrightness = 0f
     private var mSeekPosition = -1
@@ -91,15 +92,19 @@ abstract class BaseController : BaseVideoController,
 
     private fun initSelf() {
         mAudioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        mGestureDetector = GestureDetector(context, this)
-        setOnTouchListener(this)
+        if (PlatformInput.touchEnabled) {
+            mGestureDetector = GestureDetector(context, this)
+            setOnTouchListener(this)
+        }
     }
 
     override fun initView() {
         super.initView()
         mAudioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        mGestureDetector = GestureDetector(context, this)
-        setOnTouchListener(this)
+        if (PlatformInput.touchEnabled) {
+            mGestureDetector = GestureDetector(context, this)
+            setOnTouchListener(this)
+        }
         mSlideInfo = findViewWithTag("vod_control_slide_info") as TextView?
         mLoading = findViewWithTag("vod_control_loading") as ProgressBar?
         mPauseRoot = findViewWithTag("vod_control_pause") as ViewGroup?
@@ -153,7 +158,7 @@ abstract class BaseController : BaseVideoController,
 
     /** 是否开启手势控制,默认开启 */
     fun setGestureEnabled(gestureEnabled: Boolean) {
-        mIsGestureEnabled = gestureEnabled
+        mIsGestureEnabled = gestureEnabled && PlatformInput.touchEnabled
     }
 
     /** 是否开启双击播放/暂停,默认开启 */
@@ -194,7 +199,8 @@ abstract class BaseController : BaseVideoController,
     }
 
     protected fun canHandleGesture(event: MotionEvent?): Boolean {
-        return event != null &&
+        return PlatformInput.touchEnabled &&
+            event != null &&
             isInPlaybackState() &&
             mIsGestureEnabled &&
             mCanSlide &&
@@ -203,12 +209,13 @@ abstract class BaseController : BaseVideoController,
     }
 
     override fun onTouch(v: View, event: MotionEvent): Boolean {
+        if (!PlatformInput.touchEnabled || mGestureDetector == null) return false
         return mGestureDetector!!.onTouchEvent(event)
     }
 
     /** 手指按下的瞬间 */
     override fun onDown(e: MotionEvent): Boolean {
-        if (!isInPlaybackState() || !mIsGestureEnabled || PlayerUtils.isEdge(context, e)) return true
+        if (!PlatformInput.touchEnabled || !isInPlaybackState() || !mIsGestureEnabled || PlayerUtils.isEdge(context, e)) return true
         mStreamVolume = mAudioManager!!.getStreamVolume(AudioManager.STREAM_MUSIC)
         val activity = PlayerUtils.scanForActivity(context)
         if (activity == null) {
@@ -350,6 +357,7 @@ abstract class BaseController : BaseVideoController,
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!PlatformInput.touchEnabled || mGestureDetector == null) return false
         // 滑动结束时事件处理
         if (!mGestureDetector!!.onTouchEvent(event)) {
             when (event.action) {

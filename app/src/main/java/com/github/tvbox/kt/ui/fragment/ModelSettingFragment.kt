@@ -2,18 +2,15 @@ package com.github.tvbox.kt.ui.fragment
 
 import android.app.Activity
 import android.content.Intent
-import android.database.Cursor
 import android.net.Uri
-import android.os.Environment
 import android.os.Handler
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.recyclerview.widget.DiffUtil
 import com.github.tvbox.kt.R
+import com.github.tvbox.kt.BuildConfig
 import com.github.tvbox.kt.KtApp
 import com.github.tvbox.kt.api.ApiConfig
 import com.github.tvbox.kt.api.DanmakuApi
@@ -42,6 +39,7 @@ import com.github.tvbox.kt.util.FileUtils
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.HistoryHelper
 import com.github.tvbox.kt.util.LOG
+import com.github.tvbox.kt.util.LocalConfigStore
 import com.github.tvbox.kt.util.MD5
 import com.github.tvbox.kt.util.OkGoHelper
 import com.github.tvbox.kt.util.PlayerHelper
@@ -58,8 +56,6 @@ import com.orhanobut.hawk.Hawk
 import org.greenrobot.eventbus.EventBus
 import tv.danmaku.ijk.media.player.IjkMediaPlayer
 import java.io.File
-import java.io.FileOutputStream
-import java.io.InputStream
 import java.util.ArrayList
 
 /**
@@ -857,6 +853,10 @@ class ModelSettingFragment : BaseLazyFragment() {
 
     private fun openLocalConfig(live: Boolean) {
         selectLocalLive = live
+        if (BuildConfig.DEVICE_FORM == "mobile") {
+            openLocalFileActivity(live)
+            return
+        }
         if (!XXPermissions.isGranted(mContext, Permission.Group.STORAGE)) {
             Toast.makeText(context, "请选择文件前需要先授予存储权限", Toast.LENGTH_SHORT).show()
             XXPermissions.with(mActivity)
@@ -903,96 +903,7 @@ class ModelSettingFragment : BaseLazyFragment() {
     }
 
     private fun localConfigToApi(uri: Uri): String {
-        var path = getPathFromUri(uri)
-        if (path == null || path.isEmpty()) {
-            path = copyUriToLocalConfig(uri)
-        }
-        if (path == null || path.isEmpty()) {
-            return ""
-        }
-        val storageRoot = Environment.getExternalStorageDirectory().absolutePath
-        if (path.startsWith(storageRoot)) {
-            return "clan://localhost/" + path.substring(storageRoot.length).replaceFirst("^/+".toRegex(), "")
-        }
-        path = copyUriToLocalConfig(uri)
-        if (path != null && path.startsWith(storageRoot)) {
-            return "clan://localhost/" + path.substring(storageRoot.length).replaceFirst("^/+".toRegex(), "")
-        }
-        return ""
-    }
-
-    private fun getPathFromUri(uri: Uri): String? {
-        try {
-            if ("file".equals(uri.scheme, ignoreCase = true)) {
-                return uri.path
-            }
-            if (DocumentsContract.isDocumentUri(mContext, uri)) {
-                val docId = DocumentsContract.getDocumentId(uri)
-                if ("com.android.externalstorage.documents" == uri.authority) {
-                    val split = docId.split(":")
-                    if (split.size > 1 && "primary".equals(split[0], ignoreCase = true)) {
-                        return Environment.getExternalStorageDirectory().absolutePath + "/" + split[1]
-                    }
-                }
-                if ("com.android.providers.downloads.documents" == uri.authority && docId.startsWith("raw:")) {
-                    return docId.substring(4)
-                }
-            }
-        } catch (ignored: Throwable) {
-        }
-        return null
-    }
-
-    private fun copyUriToLocalConfig(uri: Uri): String {
-        var input: InputStream? = null
-        var output: FileOutputStream? = null
-        try {
-            input = mContext.contentResolver.openInputStream(uri)
-            if (input == null) return ""
-            val dir = File(FileUtils.getExternalCachePath(), "config")
-            if (!dir.exists()) dir.mkdirs()
-            val file = File(dir, getDisplayName(uri))
-            output = FileOutputStream(file)
-            val buffer = ByteArray(8192)
-            var length: Int
-            while (input.read(buffer).also { length = it } != -1) {
-                output.write(buffer, 0, length)
-            }
-            return file.absolutePath
-        } catch (th: Throwable) {
-            th.printStackTrace()
-            return ""
-        } finally {
-            try {
-                output?.close()
-            } catch (ignored: Throwable) {
-            }
-            try {
-                input?.close()
-            } catch (ignored: Throwable) {
-            }
-        }
-    }
-
-    private fun getDisplayName(uri: Uri): String {
-        var name = "local_config.json"
-        var cursor: Cursor? = null
-        try {
-            cursor = mContext.contentResolver.query(uri, null, null, null, null)
-            if (cursor != null && cursor.moveToFirst()) {
-                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (index >= 0) {
-                    val displayName = cursor.getString(index)
-                    if (displayName != null && displayName.isNotEmpty()) {
-                        name = displayName
-                    }
-                }
-            }
-        } catch (ignored: Throwable) {
-        } finally {
-            cursor?.close()
-        }
-        return name
+        return LocalConfigStore.toApi(mContext, uri)
     }
 
     private fun onClickClearCache(v: View) {

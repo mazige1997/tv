@@ -13,7 +13,7 @@ import com.github.tvbox.kt.ui.adapter.ApiHistoryDialogAdapter
 import com.github.tvbox.kt.ui.adapter.SelectDialogAdapter
 import com.github.tvbox.kt.ui.tv.widget.QRCodeGen
 import com.owen.tvrecyclerview.widget.TvRecyclerView
-import me.jessyan.autosize.utils.AutoSizeUtils
+import com.github.tvbox.kt.util.DimensionUtils
 
 /** 通用选择对话框,Kotlin 移植(与旧版 SelectDialog 一致)。 */
 open class SelectDialog<T>(context: Context) : BaseDialog(context) {
@@ -109,8 +109,8 @@ class RemoteDialog(context: Context) : BaseDialog(context) {
         ivQRCode.setImageBitmap(
             QRCodeGen.generateBitmap(
                 address,
-                AutoSizeUtils.mm2px(context, 240f),
-                AutoSizeUtils.mm2px(context, 240f)
+                DimensionUtils.mm2px(context, 240f),
+                DimensionUtils.mm2px(context, 240f)
             )
         )
     }

@@ -574,7 +574,17 @@ private fun showApiDialog(context: Context, activity: BaseActivity, api: android
             restart()
         }
         override fun onLocalConfig(live: Boolean) {
-            Toast.makeText(context, "请在原版设置中使用本地配置导入", Toast.LENGTH_SHORT).show()
+            if (activity is SettingActivity) {
+                activity.pickLocalConfig(live) { selectedLive, api ->
+                    if (api.isEmpty()) {
+                        Toast.makeText(context, "读取本地配置失败", Toast.LENGTH_SHORT).show()
+                    } else {
+                        dialog.setLocalApi(api, selectedLive)
+                    }
+                }
+            } else {
+                Toast.makeText(context, "当前页面不支持本地配置导入", Toast.LENGTH_SHORT).show()
+            }
         }
     })
     dialog.setOnDismissListener {

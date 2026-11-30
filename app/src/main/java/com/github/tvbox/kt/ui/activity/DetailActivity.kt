@@ -25,12 +25,12 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.runtime.mutableStateOf
 import androidx.fragment.app.FragmentContainerView
 import androidx.lifecycle.ViewModelProvider
+import com.github.tvbox.kt.ui.compose.AdaptiveDetailScreen
+import com.github.tvbox.kt.ui.compose.AppTheme
 import com.github.tvbox.kt.ui.compose.DetailScrollTarget
 import com.github.tvbox.kt.ui.compose.DetailSeriesUi
 import com.github.tvbox.kt.ui.compose.DetailFlagUi
 import com.github.tvbox.kt.ui.compose.DetailUiSnapshot
-import com.github.tvbox.kt.ui.compose.DetailScreen
-import com.github.tvbox.kt.ui.compose.TvTheme
 import com.github.tvbox.kt.ui.compose.TvAdaptiveLayout
 import com.github.tvbox.kt.KtApp
 import com.github.tvbox.kt.R
@@ -49,6 +49,8 @@ import com.github.tvbox.kt.util.DefaultConfig
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.ImgUtil
 import com.github.tvbox.kt.util.LOG
+import com.github.tvbox.kt.util.PlatformInput
+import com.github.tvbox.kt.util.PlaybackSystemUi
 import com.github.tvbox.kt.util.SearchHelper
 import com.github.tvbox.kt.util.SubtitleHelper
 import com.github.tvbox.kt.viewmodel.SourceViewModel
@@ -65,7 +67,7 @@ import java.util.HashSet
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.regex.Pattern
-import me.jessyan.autosize.utils.AutoSizeUtils
+import com.github.tvbox.kt.util.DimensionUtils
 
 /**
  * @author pj567
@@ -212,7 +214,7 @@ class DetailActivity : BaseActivity() {
         llPlayerFragmentContainer = findViewById(R.id.previewPlayer)
         llPlayerFragmentContainerBlock = findViewById(R.id.previewPlayerBlock)
         applyPreviewRoundCorners()
-        llPlayerFragmentContainerBlock!!.isFocusable = showPreview
+        llPlayerFragmentContainerBlock!!.isFocusable = showPreview && !PlatformInput.touchEnabled
         llPlayerFragmentContainerBlock!!.setOnClickListener {
             enterFullPreview()
             if (firstReverse) {
@@ -231,10 +233,10 @@ class DetailActivity : BaseActivity() {
 
         val composeView = findViewById<ComposeView>(R.id.detailComposeView)
         composeView.setContent {
-            TvTheme {
+            AppTheme {
                 TvAdaptiveLayout {
                     val s = uiState.value
-                    DetailScreen(
+                    AdaptiveDetailScreen(
                         state = s,
                         seriesScroll = seriesScroll.value,
                         flagScroll = flagScroll.value,
@@ -266,6 +268,7 @@ class DetailActivity : BaseActivity() {
         }
         // 初始焦点:Compose 组合完成后再请求,避免 FocusRequester 未 attach
         composeView.post {
+            if (PlatformInput.touchEnabled) return@post
             try {
                 if (showPreview) {
                     llPlayerFragmentContainerBlock?.requestFocus()
@@ -283,8 +286,8 @@ class DetailActivity : BaseActivity() {
         if (url.isNotEmpty()) {
             ImgUtil.loadCenterCrop(
                 DefaultConfig.checkReplaceProxy(url), iv,
-                AutoSizeUtils.mm2px(mContext, 10f), AutoSizeUtils.mm2px(mContext, 300f),
-                AutoSizeUtils.mm2px(mContext, 400f), name
+                DimensionUtils.mm2px(mContext, 10f), DimensionUtils.mm2px(mContext, 300f),
+                DimensionUtils.mm2px(mContext, 400f), name
             )
         } else {
             iv.setImageDrawable(ImgUtil.createTextDrawable(name))
@@ -783,7 +786,7 @@ class DetailActivity : BaseActivity() {
             if (showPreview) {
                 llPlayerFragmentContainer?.visibility = View.VISIBLE
                 llPlayerFragmentContainerBlock?.visibility = View.VISIBLE
-                if (!previewFocusRequested) {
+                if (!previewFocusRequested && !PlatformInput.touchEnabled) {
                     previewFocusRequested = true
                     llPlayerFragmentContainerBlock?.post {
                         if (!fullWindows && llPlayerFragmentContainerBlock?.visibility == View.VISIBLE) {
@@ -1779,6 +1782,7 @@ class DetailActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        if (PlatformInput.touchEnabled) PlaybackSystemUi.exit(this)
         resetDetailFallback()
         super.onDestroy()
         try {
@@ -1905,6 +1909,9 @@ class DetailActivity : BaseActivity() {
             previewOrientationChanged = false
         }
         fullWindows = full
+        if (PlatformInput.touchEnabled) {
+            if (full) PlaybackSystemUi.enter(this) else PlaybackSystemUi.exit(this)
+        }
         if (playFragment != null) {
             playFragment!!.setAutoSwitchLineEnabled(!fullWindows)
             playFragment!!.setPreviewMode(!fullWindows)
@@ -1917,7 +1924,7 @@ class DetailActivity : BaseActivity() {
             playFragment!!.pauseForHidden()
         }
         pushUiState()
-        if (!fullWindows) {
+        if (!fullWindows && !PlatformInput.touchEnabled) {
             llLayout?.post {
                 try {
                     playFocusRequester.requestFocus()
