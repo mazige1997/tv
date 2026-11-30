@@ -2,9 +2,7 @@ package com.github.tvbox.kt.ui.dialog
 
 import android.app.Activity
 import android.content.Context
-import android.view.View
-import android.widget.ImageView
-import android.widget.TextView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,7 +48,6 @@ import com.github.tvbox.kt.ui.adapter.SelectDialogAdapter
 import com.github.tvbox.kt.ui.compose.TvColors
 import com.github.tvbox.kt.ui.tv.widget.QRCodeGen
 import com.github.tvbox.kt.util.HistoryHelper
-import com.owen.tvrecyclerview.widget.TvRecyclerView
 import com.github.tvbox.kt.util.DimensionUtils
 
 /**
@@ -206,28 +206,34 @@ class LivePasswordDialog(context: Context) : ComposeDialog(context) {
     }
 }
 
-/** 遥控二维码对话框,Kotlin 移植(与旧版 RemoteDialog 一致)。 */
-class RemoteDialog(context: Context) : BaseDialog(context) {
-    private val ivQRCode: ImageView
-    private val tvAddress: TextView
+/** 遥控二维码对话框：Compose 版，宽度由基类统一约束，避免 mm 尺寸在 mobile 溢出。 */
+class RemoteDialog(context: Context) : ComposeDialog(context) {
 
     init {
-        setContentView(R.layout.dialog_remote)
         setCanceledOnTouchOutside(false)
-        ivQRCode = findViewById(R.id.ivQRCode)
-        tvAddress = findViewById(R.id.tvAddress)
-        refreshQRCode()
     }
 
-    private fun refreshQRCode() {
+    @Composable
+    override fun Content() {
         val address = ControlManager.get().getAddress(false)
-        tvAddress.text = String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address)
-        ivQRCode.setImageBitmap(
+        val bitmap = remember(address) {
             QRCodeGen.generateBitmap(
                 address,
                 DimensionUtils.mm2px(context, 240f),
                 DimensionUtils.mm2px(context, 240f)
             )
+        }
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "遥控二维码",
+            modifier = Modifier.size(200.dp)
+        )
+        Text(
+            text = String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address),
+            color = TvColors.RowText,
+            fontSize = 14.sp,
+            lineHeight = 22.sp,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }

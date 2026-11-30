@@ -1,14 +1,12 @@
 package com.github.tvbox.kt.ui.dialog
 
 import android.content.Context
-import android.widget.TextView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.tvbox.kt.R
 import com.github.tvbox.kt.cache.RoomDataManger
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,33 +49,37 @@ class TipDialog(
     }
 }
 
-/** 清空确认对话框,Kotlin 移植(与旧版 ConfirmClearDialog 一致)。 */
+/** 清空确认对话框：Compose 版，保留 Collect/History 全量删除副作用。 */
 class ConfirmClearDialog(
     context: Context,
-    type: String,
+    private val type: String,
     private val onCleared: () -> Unit = {}
-) : BaseDialog(context) {
-    private val tvYes: TextView
-    private val tvNo: TextView
+) : ComposeDialog(context) {
 
     init {
-        setContentView(R.layout.dialog_confirm)
         setCanceledOnTouchOutside(true)
-        tvYes = findViewById(R.id.btnConfirm)
-        tvNo = findViewById(R.id.btnCancel)
+    }
 
-        tvYes.setOnClickListener {
-            // if removing all Favorites
-            if (type == "Collect") {
-                RoomDataManger.deleteVodCollectAll()
-                // if removing all History
-            } else if (type == "History") {
-                RoomDataManger.deleteVodRecordAll()
-            }
-            onCleared()
-            dismiss()
+    private fun confirm() {
+        if (type == "Collect") {
+            RoomDataManger.deleteVodCollectAll()
+        } else if (type == "History") {
+            RoomDataManger.deleteVodRecordAll()
         }
-        tvNo.setOnClickListener { dismiss() }
+        onCleared()
+        dismiss()
+    }
+
+    @Composable
+    override fun Content() {
+        DialogTitle("确定全部删除 ?")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DialogButton("是", { confirm() }, modifier = Modifier.weight(1f))
+            DialogButton("否", { dismiss() }, primary = false, modifier = Modifier.weight(1f))
+        }
     }
 }
 

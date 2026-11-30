@@ -4,37 +4,54 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ProgressBar
-import android.widget.TextView
 import android.widget.Toast
-import androidx.recyclerview.widget.RecyclerView
-import com.github.tvbox.kt.R
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.tvbox.kt.dlna.CastDevice
 import com.github.tvbox.kt.dlna.CastVideo
 import com.github.tvbox.kt.dlna.DLNACastManager
 import com.github.tvbox.kt.player.thirdparty.RemoteTVBox
-import com.owen.tvrecyclerview.widget.TvRecyclerView
+import com.github.tvbox.kt.ui.compose.TvColors
 import java.io.IOException
 import java.net.URLEncoder
-import java.util.ArrayList
 import java.util.HashMap
-import java.util.LinkedHashMap
 
-/** 投屏设备选择对话框,Kotlin 移植(与旧版 CastDeviceDialog 一致)。 */
-class CastDeviceDialog(context: Context, private val video: CastVideo) : BaseDialog(context) {
+/** 投屏设备选择对话框：Compose 版，内部 LazyColumn 由 scrollable=false 接管滚动。 */
+class CastDeviceDialog(context: Context, private val video: CastVideo) : ComposeDialog(context) {
+
+    override val scrollable: Boolean = false
 
     private val handler = Handler(Looper.getMainLooper())
-    private val devices = LinkedHashMap<String, CastDevice>()
-    private val adapter = DeviceAdapter()
+    private val devices = mutableStateMapOf<String, CastDevice>()
     private var onCastListener: OnCastListener? = null
-    private var title: TextView? = null
-    private var progressBar: ProgressBar? = null
-    private var tvScanning: TextView? = null
-    private var tvEmpty: TextView? = null
-    private var searchFinished = false
+    private var searchFinished by mutableStateOf(false)
 
     interface OnCastListener {
         fun onCastSuccess()
@@ -44,17 +61,6 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : BaseDia
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = findViewById(R.id.title)
-        progressBar = findViewById(R.id.progressBar)
-        tvScanning = findViewById(R.id.tvScanning)
-        tvEmpty = findViewById(R.id.tvEmpty)
-        val btnRefresh = findViewById<TextView>(R.id.btnRefresh)
-        val btnCancel = findViewById<TextView>(R.id.btnCancel)
-        val list = findViewById<TvRecyclerView>(R.id.list)
-        list.setAdapter(adapter)
-        title!!.text = "投屏到设备"
-        btnRefresh.setOnClickListener { refreshDevices() }
-        btnCancel.setOnClickListener { dismiss() }
         searchDevices()
     }
 
@@ -70,12 +76,10 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : BaseDia
 
     private fun searchDevices() {
         searchFinished = false
-        updateState()
         searchTvBoxDevices()
         searchDlnaDevices()
         handler.postDelayed({
             searchFinished = true
-            updateState()
         }, 15000)
     }
 
@@ -84,7 +88,6 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : BaseDia
         DLNACastManager.get().setDeviceListener(null)
         DLNACastManager.get().release(context)
         devices.clear()
-        adapter.setData(ArrayList())
         searchDevices()
     }
 
@@ -96,9 +99,7 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : BaseDia
                 }
 
                 override fun fail(all: Boolean, end: Boolean) {
-                    if (end) {
-                        handler.post { updateTitle() }
-                    }
+                    // Compose 状态由 devices / searchFinished 驱动，无需额外刷新标题。
                 }
             })
         }.start()
@@ -107,8 +108,10 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : BaseDia
     private fun searchDlnaDevices() {
         DLNACastManager.get().setDeviceListener(object : DLNACastManager.DeviceListener {
             override fun onDeviceChanged() {
-                for (device in DLNACastManager.get().devices) {
-                    addDevice(device)
+                handler.post {
+                    for (device in DLNACastManager.get().devices) {
+                        addDevice(device)
+                    }
                 }
             }
         })
@@ -120,21 +123,61 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : BaseDia
 
     private fun addDevice(device: CastDevice) {
         devices[device.type.toString() + ":" + device.id] = device
-        adapter.setData(ArrayList(devices.values))
-        updateState()
     }
 
-    private fun updateTitle() {
-        updateState()
-    }
-
-    private fun updateState() {
-        if (title == null) return
-        title!!.text = "投屏到设备"
-        val hasDevice = devices.isNotEmpty()
-        progressBar?.visibility = if (!hasDevice && !searchFinished) View.VISIBLE else View.GONE
-        tvScanning?.visibility = if (!hasDevice && !searchFinished) View.VISIBLE else View.GONE
-        tvEmpty?.visibility = if (!hasDevice && searchFinished) View.VISIBLE else View.GONE
+    @Composable
+    override fun Content() {
+        DialogTitle("投屏到设备")
+        DialogText(
+            "确认电视/盒子已安装TVBox或已打开DLNA投屏\n电视/盒子与手机连接在同一Wi-Fi下",
+            hint = true
+        )
+        Box(modifier = Modifier.fillMaxWidth().height(220.dp)) {
+            val found = devices.values.toList()
+            if (found.isEmpty()) {
+                if (!searchFinished) {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(color = TvColors.Accent)
+                        Text("正在搜索设备...", color = TvColors.HintText, fontSize = 14.sp)
+                    }
+                } else {
+                    Text(
+                        text = "未找到可用设备",
+                        color = TvColors.HintText,
+                        fontSize = 14.sp,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(found.size) { index ->
+                        val device = found[index]
+                        DeviceRow(device = device, onClick = { castToDevice(device) })
+                    }
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DialogButton(
+                "刷新",
+                { refreshDevices() },
+                primary = false,
+                modifier = Modifier.weight(1f)
+            )
+            DialogButton(
+                "取消",
+                { dismiss() },
+                primary = false,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 
     private fun castToDevice(device: CastDevice) {
@@ -191,36 +234,44 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : BaseDia
             onCastListener?.onCastFailed()
         }
     }
+}
 
-    private inner class DeviceAdapter() : RecyclerView.Adapter<DeviceHolder>() {
-        private val data = ArrayList<CastDevice>()
-
-        fun setData(devices: List<CastDevice>) {
-            data.clear()
-            data.addAll(devices)
-            notifyDataSetChanged()
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DeviceHolder {
-            return DeviceHolder(
-                LayoutInflater.from(parent.context).inflate(R.layout.item_cast_device, parent, false)
+@Composable
+private fun DeviceRow(device: CastDevice, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(shape)
+            .background(if (focused) TvColors.PanelStrong else TvColors.PanelElevated)
+            .border(
+                width = 1.dp,
+                color = if (focused) TvColors.Accent else Color.Transparent,
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .focusable(true)
+            .onFocusChanged { focused = it.isFocused }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = device.name,
+                color = TvColors.RowText,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = (if (device.type == CastDevice.TYPE_DLNA) "DLNA  " else "TVBox  ") + device.id,
+                color = TvColors.HintText,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-
-        override fun onBindViewHolder(holder: DeviceHolder, position: Int) {
-            val device = data[position]
-            val name = holder.itemView.findViewById<TextView>(R.id.tvDeviceName)
-            val ip = holder.itemView.findViewById<TextView>(R.id.tvDeviceIp)
-            name.text = device.name
-            ip.text = (if (device.type == CastDevice.TYPE_DLNA) "DLNA  " else "TVBox  ") + device.id
-            holder.itemView.setOnClickListener { castToDevice(device) }
-        }
-
-        override fun getItemCount(): Int {
-            return data.size
-        }
-
     }
-
-    private class DeviceHolder(itemView: View) : RecyclerView.ViewHolder(itemView)
 }

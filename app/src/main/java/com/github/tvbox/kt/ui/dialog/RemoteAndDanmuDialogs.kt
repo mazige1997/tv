@@ -1,42 +1,45 @@
 package com.github.tvbox.kt.ui.dialog
 
 import android.content.Context
-import android.view.View
-import android.widget.TextView
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.recyclerview.widget.DiffUtil
-import com.github.tvbox.kt.R
 import com.github.tvbox.kt.api.DanmakuApi
-import com.github.tvbox.kt.callback.EmptyCallback
-import com.github.tvbox.kt.callback.LoadingCallback
 import com.github.tvbox.kt.event.RefreshEvent
 import com.github.tvbox.kt.player.thirdparty.RemoteTVBox
 import com.github.tvbox.kt.ui.adapter.SelectDialogAdapter
+import com.github.tvbox.kt.ui.compose.TvColors
 import com.github.tvbox.kt.ui.fragment.ModelSettingFragment
 import com.github.tvbox.kt.util.HawkConfig
-import com.kingja.loadsir.callback.Callback
-import com.kingja.loadsir.core.LoadService
-import com.kingja.loadsir.core.LoadSir
 import com.orhanobut.hawk.Hawk
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 
-/** 附近 TVBox 搜索对话框,Kotlin 移植(与旧版 SearchRemoteTvDialog 一致)。 */
-class SearchRemoteTvDialog(context: Context) : BaseDialog(context) {
+/** 附近 TVBox 搜索对话框：Compose 版，保留原 LoadSir 对应的状态 API。 */
+class SearchRemoteTvDialog(context: Context) : ComposeDialog(context) {
 
-    private var mLoadService: LoadService<*>? = null
+    private enum class SearchState { LOADING, EMPTY, SUCCESS }
+
+    private var tip by mutableStateOf("")
+    private var state by mutableStateOf(SearchState.LOADING)
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun refresh(event: RefreshEvent) {
@@ -45,14 +48,42 @@ class SearchRemoteTvDialog(context: Context) : BaseDialog(context) {
         }
     }
 
-    init {
-        setContentView(R.layout.dialog_search_remotetv)
+    fun setTip(tip: String) {
+        this.tip = tip
+        showLoading()
     }
 
-    fun setTip(tip: String) {
-        (findViewById<View>(R.id.title) as TextView).text = tip
-        setLoadSir(findViewById(R.id.list))
-        showLoading()
+    fun showLoading() {
+        state = SearchState.LOADING
+    }
+
+    fun showEmpty() {
+        state = SearchState.EMPTY
+    }
+
+    fun showSuccess() {
+        state = SearchState.SUCCESS
+    }
+
+    @Composable
+    override fun Content() {
+        DialogTitle(tip)
+        Box(
+            modifier = Modifier.fillMaxWidth().height(160.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            when (state) {
+                SearchState.LOADING -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator(color = TvColors.Accent)
+                    Text("正在搜索附近TVBox...", color = TvColors.HintText, fontSize = 14.sp)
+                }
+                SearchState.EMPTY -> Text("未找到附近TVBox", color = TvColors.HintText, fontSize = 14.sp)
+                SearchState.SUCCESS -> Text("已找到附近TVBox", color = TvColors.HintText, fontSize = 14.sp)
+            }
+        }
     }
 
     private fun showRemoteTvDialog(found: Boolean) {
@@ -90,24 +121,6 @@ class SearchRemoteTvDialog(context: Context) : BaseDialog(context) {
             remoteTvHostList, defaultPos
         )
         dialog.show()
-    }
-
-    private fun setLoadSir(view: View) {
-        if (mLoadService == null) {
-            mLoadService = LoadSir.getDefault().register(view) { }
-        }
-    }
-
-    fun showLoading() {
-        mLoadService?.showCallback(LoadingCallback::class.java)
-    }
-
-    fun showEmpty() {
-        mLoadService?.showCallback(EmptyCallback::class.java)
-    }
-
-    fun showSuccess() {
-        mLoadService?.showSuccess()
     }
 }
 
