@@ -12,8 +12,6 @@ import android.view.animation.Interpolator
 import android.widget.Scroller
 import android.widget.TextView
 import androidx.viewpager.widget.ViewPager
-import com.chad.library.adapter.base.loadmore.LoadMoreView
-import com.github.tvbox.kt.R
 
 /** 禁止滑动/按键切换的 ViewPager,Kotlin 移植(与旧版 NoScrollViewPager 一致)。 */
 class NoScrollViewPager : ViewPager {
@@ -76,25 +74,6 @@ class FixedSpeedScroller : Scroller {
 
     override fun startScroll(startX: Int, startY: Int, dx: Int, dy: Int) {
         super.startScroll(startX, startY, dx, dy, mDuration)
-    }
-}
-
-/** 加载更多布局,Kotlin 移植(与旧版 LoadMoreView 一致)。 */
-class LoadMoreView : LoadMoreView() {
-    override fun getLayoutId(): Int {
-        return R.layout.item_view_load_more
-    }
-
-    override fun getLoadingViewId(): Int {
-        return R.id.load_more_loading_view
-    }
-
-    override fun getLoadFailViewId(): Int {
-        return R.id.load_more_load_fail_view
-    }
-
-    override fun getLoadEndViewId(): Int {
-        return R.id.load_more_load_end_view
     }
 }
 

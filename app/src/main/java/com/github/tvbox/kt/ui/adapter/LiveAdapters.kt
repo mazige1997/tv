@@ -3,7 +3,6 @@ package com.github.tvbox.kt.ui.adapter
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.util.Log
-import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -12,7 +11,6 @@ import android.widget.TextView
 import com.chad.library.adapter.base.BaseQuickAdapter
 import com.chad.library.adapter.base.BaseViewHolder
 import com.github.tvbox.kt.R
-import com.github.tvbox.kt.bean.DanmuSearchResult
 import com.github.tvbox.kt.bean.Epginfo
 import com.github.tvbox.kt.bean.LiveChannelGroup
 import com.github.tvbox.kt.bean.LiveChannelItem
@@ -400,26 +398,5 @@ class LiveSettingItemAdapter : BaseQuickAdapter<LiveSettingItem, BaseViewHolder>
             if (item.isItemSelected()) return item.itemIndex
         }
         return -1
-    }
-}
-
-/** 弹幕搜索结果适配器,Kotlin 移植(与旧版 SearchDanmuAdapter 一致)。 */
-class SearchDanmuAdapter : BaseQuickAdapter<DanmuSearchResult, BaseViewHolder>(R.layout.item_search_danmu_result, ArrayList()) {
-
-    override fun convert(helper: BaseViewHolder, item: DanmuSearchResult) {
-        helper.setText(R.id.danmuName, item.getName())
-        helper.addOnClickListener(R.id.danmuItem)
-        helper.getView<View>(R.id.danmuItem).setOnKeyListener { view, keyCode, event ->
-            if (event.action == KeyEvent.ACTION_UP &&
-                (keyCode == KeyEvent.KEYCODE_ENTER ||
-                    keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
-                    keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
-                    keyCode == KeyEvent.KEYCODE_BUTTON_A)
-            ) {
-                view.performClick()
-                return@setOnKeyListener true
-            }
-            false
-        }
     }
 }

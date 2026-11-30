@@ -4,7 +4,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.text.TextUtils
-import android.widget.LinearLayout
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModelProvider
@@ -48,7 +47,6 @@ import java.util.concurrent.atomic.AtomicInteger
  * 快捷聚合搜索页(多源并行搜索 + 结果合并/过滤),Kotlin 移植(与旧版 FastSearchActivity 一致)。
  */
 class FastSearchActivity : BaseActivity() {
-    private var llLayout: LinearLayout? = null
     private var sourceViewModel: SourceViewModel? = null
 
     private var searchTitle = ""
@@ -94,8 +92,6 @@ class FastSearchActivity : BaseActivity() {
 
     private fun initView() {
         EventBus.getDefault().register(this)
-        llLayout = findViewById(R.id.llLayout)
-        setLoadSir(llLayout!!)
 
         val composeView = findViewById<ComposeView>(R.id.fastSearchComposeView)
         composeView.setContent {
@@ -150,6 +146,20 @@ class FastSearchActivity : BaseActivity() {
             showResults = showResults,
             siteFocusToken = siteFocusToken
         )
+    }
+
+    override fun showLoading() {
+        statusLine1 = "正在搜索..."
+        pushUiState()
+    }
+
+    override fun showEmpty() {
+        statusLine1 = "没有找到结果"
+        pushUiState()
+    }
+
+    override fun showSuccess() {
+        pushUiState()
     }
 
     private fun initViewModel() {

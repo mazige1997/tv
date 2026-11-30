@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.view.KeyEvent
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
@@ -38,7 +37,6 @@ import com.github.tvbox.kt.ui.dialog.SelectDialog
 import com.github.tvbox.kt.ui.dialog.TipDialog
 import com.github.tvbox.kt.util.AppManager
 import com.github.tvbox.kt.util.DefaultConfig
-import com.github.tvbox.kt.util.FastClickCheckUtil
 import com.github.tvbox.kt.util.FileUtils
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.ImgUtil
@@ -66,7 +64,7 @@ import java.util.Locale
  * 数据源切换/筛选 Dialog、双击退出、MENU 键、EventBus 等 Activity 级逻辑保留原生。
  */
 class HomeActivity : BaseActivity() {
-    private var contentLayout: LinearLayout? = null
+    private var homeLoading = false
     private var sourceViewModel: SourceViewModel? = null
 
     private var currentSelected = 0
@@ -131,8 +129,6 @@ class HomeActivity : BaseActivity() {
     }
 
     private fun initView() {
-        contentLayout = findViewById(R.id.contentLayout)
-        setLoadSir(contentLayout!!)
         val composeView = findViewById<ComposeView>(R.id.homeComposeView)
         composeView.setContent {
             AppTheme {
@@ -163,6 +159,21 @@ class HomeActivity : BaseActivity() {
         return position in sortList.indices && sortList[position].id == "my0"
     }
 
+    override fun showLoading() {
+        homeLoading = true
+        pushUiState()
+    }
+
+    override fun showEmpty() {
+        homeLoading = false
+        pushUiState()
+    }
+
+    override fun showSuccess() {
+        homeLoading = false
+        pushUiState()
+    }
+
     /** 统一推送首页 UI 快照。 */
     private fun pushUiState() {
         val tabs = sortList.mapIndexed { index, data ->
@@ -177,7 +188,7 @@ class HomeActivity : BaseActivity() {
             tabs = tabs,
             selected = currentSelected,
             topHidden = topHide != 0,
-            screenLoading = isLoading(),
+            screenLoading = homeLoading,
             tabFocusToken = tabFocusToken,
             pageGeneration = pageGeneration
         )
@@ -495,7 +506,7 @@ class HomeActivity : BaseActivity() {
             cancelHomeSortLoading()
             return
         }
-        if (isLoading()) {
+        if (homeLoading) {
             refreshEmpty()
             return
         }
@@ -632,7 +643,6 @@ class HomeActivity : BaseActivity() {
 
     /** 站点名点击:清缓存(原 tvName.setOnClickListener)。 */
     private fun onSiteClicked() {
-        FastClickCheckUtil.check(contentLayout!!)
         if (dataInitOk && jarInitOk) {
             val jar = ApiConfig.get().homeSourceBean.jar
             val jarUrl = if (!jar.isNullOrEmpty()) jar else ApiConfig.get().getSpider() ?: ""

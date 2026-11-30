@@ -212,7 +212,7 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
         }
     }
 
-    fun showLoading() {
+    open fun showLoading() {
         mLoadService?.showCallback(LoadingCallback::class.java)
     }
 
@@ -223,11 +223,11 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
         return false
     }
 
-    fun showEmpty() {
+    open fun showEmpty() {
         mLoadService?.showCallback(EmptyCallback::class.java)
     }
 
-    fun showSuccess() {
+    open fun showSuccess() {
         mLoadService?.showSuccess()
     }
 

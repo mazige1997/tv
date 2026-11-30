@@ -1,25 +1,14 @@
 package com.github.tvbox.kt.ui.activity
 
 import android.content.Context
-import android.content.Intent
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
-import android.util.TypedValue
-import android.view.Gravity
-import android.view.KeyEvent
-import android.view.View
-import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
-import android.widget.GridLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModelProvider
-import com.chad.library.adapter.base.BaseQuickAdapter
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.api.ApiConfig
 import com.github.tvbox.kt.base.BaseActivity
@@ -29,12 +18,13 @@ import com.github.tvbox.kt.bean.SourceBean
 import com.github.tvbox.kt.core.spider.JsLoader
 import com.github.tvbox.kt.event.RefreshEvent
 import com.github.tvbox.kt.event.ServerEvent
-import com.github.tvbox.kt.ui.adapter.PinyinAdapter
-import com.github.tvbox.kt.ui.adapter.SearchAdapter
+import com.github.tvbox.kt.ui.compose.AppTheme
+import com.github.tvbox.kt.ui.compose.SearchScreen
+import com.github.tvbox.kt.ui.compose.SearchUiSnapshot
+import com.github.tvbox.kt.ui.compose.SearchUiStatus
+import com.github.tvbox.kt.ui.compose.SearchVideoUi
 import com.github.tvbox.kt.ui.dialog.RemoteDialog
 import com.github.tvbox.kt.ui.dialog.SearchCheckboxDialog
-import com.github.tvbox.kt.ui.tv.widget.SearchKeyboard
-import com.github.tvbox.kt.util.FastClickCheckUtil
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.HistoryHelper
 import com.github.tvbox.kt.util.SearchHelper
@@ -47,9 +37,6 @@ import com.lzy.okgo.OkGo
 import com.lzy.okgo.callback.AbsCallback
 import com.lzy.okgo.model.Response
 import com.orhanobut.hawk.Hawk
-import com.owen.tvrecyclerview.widget.TvRecyclerView
-import com.owen.tvrecyclerview.widget.V7GridLayoutManager
-import com.owen.tvrecyclerview.widget.V7LinearLayoutManager
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -69,31 +56,29 @@ import java.util.concurrent.atomic.AtomicInteger
  * @author pj567
  * @date :2020/12/23
  * @description:
- * 搜索页,Kotlin 移植(与旧版 SearchActivity 一致)。
- * TODO: FastSearchActivity 与 SearchKeyboard(ui/tv/widget)由并行任务移植,此处按原 Java 签名引用。
+ * 搜索页：搜索并发/超时/文件夹回退逻辑保留，UI 由 Compose SearchScreen 承载。
  */
 class SearchActivity : BaseActivity() {
-    private var llLayout: LinearLayout? = null
-    private var llHistoryWord: LinearLayout? = null
-    private var mGridView: TvRecyclerView? = null
-    private var mGridViewWord: TvRecyclerView? = null
-    private var historyWordGrid: GridLayout? = null
     private var sourceViewModel: SourceViewModel? = null
     private var remoteDialog: RemoteDialog? = null
-    private var etSearch: EditText? = null
-    private var tvSearch: TextView? = null
-    private var tvClear: TextView? = null
-    private var tvHistoryClear: ImageView? = null
-    private var keyboard: SearchKeyboard? = null
-    private var searchAdapter: SearchAdapter? = null
-    private var wordAdapter: PinyinAdapter? = null
-    private var hotWordAdapter: PinyinAdapter? = null
     private var searchTitle = ""
-    private var tvSearchCheckboxBtn: TextView? = null
     private var mSearchCheckboxDialog: SearchCheckboxDialog? = null
-    private var wordsSwitch: TextView? = null
     private var aggregateSearchMode = false
     private var aggregateSearchModeInited = false
+
+    // ===== Compose 状态：业务搜索逻辑保持不变，UI 由快照驱动 =====
+    private val uiState = mutableStateOf(SearchUiSnapshot())
+    private var queryText = ""
+    private var status = SearchUiStatus.IDLE
+    private var wordTitle = "热词 | 历史"
+    private var words = ArrayList<String>()
+    private var historyWords = ArrayList<String>()
+    private val searchResults = ArrayList<Movie.Video>()
+    private var gridStyle = false
+    private var focusToken = 0
+    private var wordMode = WordMode.HOT
+
+    private enum class WordMode { HOT, HISTORY }
 
     private var searchExecutorService: ExecutorService? = null
     private var searchTimeoutExecutor: ScheduledExecutorService? = null
@@ -110,14 +95,12 @@ class SearchActivity : BaseActivity() {
     private var folderLoading = false
 
     override val layoutResID: Int
-        get() = R.layout.activity_search
+        get() = R.layout.activity_simple_compose
 
     override fun init() {
         initView()
         initViewModel()
         initData()
-        hasKeyBoard = true
-        isSearchBack = false
     }
 
     override fun onResume() {
@@ -125,205 +108,158 @@ class SearchActivity : BaseActivity() {
         if (searchPaused) {
             resumePausedSearches()
         }
-        requestSearchFocusWhenReady()
+        focusToken++
         applySearchWordMode()
         if (aggregateSearchMode) {
             refreshSearchHistoryWords()
-            val hotsNow = hots
-            if (hotsNow != null && hotsNow.isNotEmpty()) {
-                hotWordAdapter!!.setNewData(hotsNow)
-            }
         }
-    }
-
-    private fun requestSearchFocusWhenReady() {
-        val focusView = if (com.github.tvbox.kt.util.PlatformInput.touchEnabled) {
-            etSearch
-        } else if (hasKeyBoard == true || isSearchBack == true) {
-            tvSearch
-        } else {
-            etSearch
-        }
-        if (focusView == null) return
-        focusView.post {
-            if (isFinishing) return@post
-            focusView.requestFocus()
-            if (com.github.tvbox.kt.util.PlatformInput.touchEnabled) focusView.requestFocusFromTouch()
-        }
+        pushUiState()
     }
 
     private fun initView() {
         EventBus.getDefault().register(this)
-        llLayout = findViewById(R.id.llLayout)
-        llHistoryWord = findViewById(R.id.llHistoryWord)
-        etSearch = findViewById(R.id.etSearch)
-        tvSearch = findViewById(R.id.tvSearch)
-        tvSearchCheckboxBtn = findViewById(R.id.tvSearchCheckboxBtn)
-        tvClear = findViewById(R.id.tvClear)
-        mGridView = findViewById(R.id.mGridView)
-        keyboard = findViewById(R.id.keyBoardRoot)
-        mGridViewWord = findViewById(R.id.mGridViewWord)
-        historyWordGrid = findViewById(R.id.historyWordGrid)
-        tvHistoryClear = findViewById(R.id.tvHistoryClear)
-        mGridViewWord!!.setHasFixedSize(true)
-        wordAdapter = PinyinAdapter()
-        hotWordAdapter = PinyinAdapter()
-        wordsSwitch = findViewById(R.id.wordSwitch)
-        applySearchWordMode()
-        wordAdapter!!.setOnItemClickListener { _, _, position ->
-            startSearch(wordAdapter!!.getItem(position))
-        }
-        hotWordAdapter!!.setOnItemClickListener { _, _, position ->
-            startSearch(hotWordAdapter!!.getItem(position))
-        }
-        mGridView!!.setHasFixedSize(true)
-        // lite
-        if (Hawk.get(HawkConfig.SEARCH_VIEW, 0) == 0)
-            mGridView!!.layoutManager = V7LinearLayoutManager(this.mContext, 1, false)
-        // with preview
-        else
-            mGridView!!.layoutManager = V7GridLayoutManager(this.mContext, 3)
-        searchAdapter = SearchAdapter()
-        mGridView!!.setAdapter(searchAdapter)
-        searchAdapter!!.setOnItemClickListener { _, view, position ->
-            FastClickCheckUtil.check(view)
-            val video = searchAdapter!!.data[position]
-            if (video != null) {
-                openSearchVideo(video)
+        gridStyle = Hawk.get(HawkConfig.SEARCH_VIEW, 0) != 0
+        val composeView = findViewById<ComposeView>(R.id.composeView)
+        composeView.setContent {
+            AppTheme {
+                SearchScreen(
+                    state = uiState.value,
+                    onQueryChange = {
+                        queryText = it
+                        pushUiState()
+                    },
+                    onSearch = { submitQuery() },
+                    onClear = { clearSearch() },
+                    onOpenSources = { showSourceDialog() },
+                    onRemoteSearch = { showRemoteDialog() },
+                    onKeyInput = { appendKey(it) },
+                    onBackspace = { backspace() },
+                    onWordClick = { startSearch(it) },
+                    onToggleWords = { toggleWords() },
+                    onClearHistory = { clearHistory() },
+                    onResultClick = { index ->
+                        val video = searchResults.getOrNull(index)
+                        if (video != null) openSearchVideo(video)
+                    }
+                )
             }
         }
-        wordsSwitch!!.setOnClickListener { v ->
-            if (aggregateSearchMode) {
-                return@setOnClickListener
-            }
-            FastClickCheckUtil.check(v)
-            val wd = wordsSwitch!!.text.toString().trim()
-            if (wd.contains("热词")) {
-                val hisWord = Hawk.get(HawkConfig.SEARCH_HISTORY, ArrayList<String>())
-                if (hisWord.isEmpty()) {
-                    Toast.makeText(mContext, "暂无历史搜索", Toast.LENGTH_SHORT).show()
-                } else {
-                    wordsSwitch!!.text = "历史 搜索"
-                    wordAdapter!!.setNewData(hisWord)
-                }
-            }
-            if (wd == "历史 搜索") {
-                wordsSwitch!!.text = "热词 搜索"
-                val hotsNow = hots
-                if (hotsNow != null && hotsNow.isNotEmpty()) {
-                    wordAdapter!!.setNewData(hotsNow)
-                }
-            }
-        }
-        tvHistoryClear!!.setOnClickListener { v ->
-            FastClickCheckUtil.check(v)
-            HistoryHelper.clearSearchHistory()
-            refreshSearchHistoryWords()
-            Toast.makeText(mContext, "已清空搜索历史", Toast.LENGTH_SHORT).show()
-        }
-        tvSearch!!.setOnClickListener { v ->
-            FastClickCheckUtil.check(v)
-            hasKeyBoard = true
-            val wd = etSearch!!.text.toString().trim()
-            if (!TextUtils.isEmpty(wd)) {
-                if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)) {
-                    val bundle = Bundle()
-                    bundle.putString("title", wd)
-                    jumpActivity(FastSearchActivity::class.java, bundle)
-                } else {
-                    search(wd)
-                }
-            } else {
-                Toast.makeText(mContext, "输入内容不能为空", Toast.LENGTH_SHORT).show()
-            }
-        }
-        tvClear!!.setOnClickListener { v ->
-            FastClickCheckUtil.check(v)
-            initData()
-            etSearch!!.setText("")
-        }
+        pushUiState()
+    }
 
-        //软键盘
+    override fun showLoading() {
+        status = SearchUiStatus.LOADING
+        pushUiState()
+    }
 
-        etSearch!!.setOnEditorActionListener { v, actionId, event ->
-            if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_SEARCH || (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER)) {
-                val wd = etSearch!!.text.toString().trim()
-                if (!TextUtils.isEmpty(wd)) {
-                    if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)) {
-                        val bundle = Bundle()
-                        bundle.putString("title", wd)
-                        jumpActivity(FastSearchActivity::class.java, bundle)
-                    } else {
-                        hiddenImm()
-                        search(wd)
-                    }
-                } else {
-                    Toast.makeText(mContext, "输入内容不能为空", Toast.LENGTH_SHORT).show()
-                }
-                true
-            } else {
-                false
-            }
-        }
+    override fun showEmpty() {
+        status = SearchUiStatus.EMPTY
+        pushUiState()
+    }
 
-        // 监听遥控器
-        etSearch!!.setOnKeyListener { v, keyCode, event ->
-            if (event.action == KeyEvent.ACTION_DOWN && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
-                val wd = etSearch!!.text.toString().trim()
-                if (!TextUtils.isEmpty(wd)) {
-                    if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)) {
-                        val bundle = Bundle()
-                        bundle.putString("title", wd)
-                        jumpActivity(FastSearchActivity::class.java, bundle)
-                    } else {
-                        hiddenImm()
-                        search(wd)
-                    }
-                } else {
-                    Toast.makeText(mContext, "输入内容不能为空", Toast.LENGTH_SHORT).show()
-                }
-                true
-            } else {
-                false
-            }
+    override fun showSuccess() {
+        status = SearchUiStatus.SUCCESS
+        pushUiState()
+    }
+
+    private fun submitQuery() {
+        val wd = queryText.trim()
+        if (wd.isEmpty()) {
+            Toast.makeText(mContext, "输入内容不能为空", Toast.LENGTH_SHORT).show()
+            return
         }
-        keyboard!!.setOnSearchKeyListener(object : SearchKeyboard.OnSearchKeyListener {
-            override fun onSearchKey(pos: Int, key: String?) {
-                if (pos > 1) {
-                    var text = etSearch!!.text.toString().trim()
-                    text += key
-                    etSearch!!.setText(text)
-                    if (text.length > 0) {
-                        loadRec(text)
-                    }
-                } else if (pos == 1) {
-                    var text = etSearch!!.text.toString().trim()
-                    if (text.length > 0) {
-                        text = text.substring(0, text.length - 1)
-                        etSearch!!.setText(text)
-                    }
-                    if (text.length > 0) {
-                        loadRec(text)
-                    }
-                } else if (pos == 0) {
-                    remoteDialog = RemoteDialog(this@SearchActivity)
-                    remoteDialog!!.show()
-                }
-            }
-        })
-        setLoadSir(llLayout!!)
-        tvSearchCheckboxBtn!!.setOnClickListener { view ->
-            val searchAbleSource = ApiConfig.get().getSearchSourceBeanList()
-            if (mSearchCheckboxDialog == null) {
-                mSearchCheckboxDialog = SearchCheckboxDialog(this, searchAbleSource, mCheckSources)
-            } else {
-                if (searchAbleSource.size != mSearchCheckboxDialog!!.mSourceList!!.size) {
-                    mSearchCheckboxDialog!!.setMSourceList(searchAbleSource)
-                }
-            }
-            mSearchCheckboxDialog!!.setOnDismissListener { dialog -> dialog.dismiss() }
-            mSearchCheckboxDialog!!.show()
+        if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)) {
+            val bundle = Bundle()
+            bundle.putString("title", wd)
+            jumpActivity(FastSearchActivity::class.java, bundle)
+        } else {
+            hiddenImm()
+            search(wd)
         }
+    }
+
+    private fun clearSearch() {
+        initData()
+        queryText = ""
+        status = SearchUiStatus.IDLE
+        searchResults.clear()
+        pushUiState()
+    }
+
+    private fun showSourceDialog() {
+        val searchAbleSource = ApiConfig.get().getSearchSourceBeanList()
+        if (mSearchCheckboxDialog == null) {
+            mSearchCheckboxDialog = SearchCheckboxDialog(this, searchAbleSource, mCheckSources)
+        } else if (searchAbleSource.size != mSearchCheckboxDialog!!.mSourceList!!.size) {
+            mSearchCheckboxDialog!!.setMSourceList(searchAbleSource)
+        }
+        mSearchCheckboxDialog!!.show()
+    }
+
+    private fun showRemoteDialog() {
+        remoteDialog = RemoteDialog(this)
+        remoteDialog!!.show()
+    }
+
+    private fun appendKey(key: String) {
+        queryText += key
+        pushUiState()
+        if (queryText.isNotEmpty()) loadRec(queryText)
+    }
+
+    private fun backspace() {
+        if (queryText.isNotEmpty()) {
+            queryText = queryText.dropLast(1)
+            pushUiState()
+        }
+        if (queryText.isNotEmpty()) loadRec(queryText)
+    }
+
+    private fun toggleWords() {
+        if (aggregateSearchMode) return
+        if (wordMode == WordMode.HOT) {
+            val hisWord = Hawk.get(HawkConfig.SEARCH_HISTORY, ArrayList<String>())
+            if (hisWord.isEmpty()) {
+                Toast.makeText(mContext, "暂无历史搜索", Toast.LENGTH_SHORT).show()
+            } else {
+                wordMode = WordMode.HISTORY
+                wordTitle = "历史 搜索"
+                words = ArrayList(hisWord)
+            }
+        } else {
+            wordMode = WordMode.HOT
+            wordTitle = "热词 搜索"
+            val hotsNow = hots
+            words = if (hotsNow.isNullOrEmpty()) ArrayList() else ArrayList(hotsNow)
+        }
+        pushUiState()
+    }
+
+    private fun clearHistory() {
+        HistoryHelper.clearSearchHistory()
+        refreshSearchHistoryWords()
+        Toast.makeText(mContext, "已清空搜索历史", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun pushUiState() {
+        uiState.value = SearchUiSnapshot(
+            query = queryText,
+            status = status,
+            aggregateMode = aggregateSearchMode,
+            wordTitle = wordTitle,
+            words = ArrayList(words),
+            historyWords = ArrayList(historyWords),
+            results = searchResults.map { video ->
+                SearchVideoUi(
+                    name = video.name.orEmpty(),
+                    pic = video.pic,
+                    siteName = ApiConfig.get().getSource(video.sourceKey)?.name.orEmpty(),
+                    note = video.note
+                )
+            },
+            gridStyle = gridStyle,
+            focusToken = focusToken
+        )
     }
 
     private fun startSearch(wd: String?) {
@@ -344,118 +280,40 @@ class SearchActivity : BaseActivity() {
     }
 
     private fun setAggregateHotTitle() {
-        wordsSwitch!!.text = "热  门"
-        wordsSwitch!!.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.ts_22))
-        wordsSwitch!!.setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            wordsSwitch!!.letterSpacing = 0.08f
-        }
+        wordTitle = "热  门"
+        pushUiState()
     }
 
     private fun setNormalWordTitle() {
-        wordsSwitch!!.text = "热词 | 历史"
-        wordsSwitch!!.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.ts_20))
-        wordsSwitch!!.setTypeface(Typeface.DEFAULT, Typeface.NORMAL)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            wordsSwitch!!.letterSpacing = 0f
-        }
+        wordTitle = "热词 | 历史"
+        pushUiState()
     }
 
     private fun applySearchWordMode() {
-        val aggregateMode = isAggregateSearchMode()
-        if (aggregateSearchModeInited && aggregateSearchMode == aggregateMode) {
+        val aggregate = isAggregateSearchMode()
+        if (aggregateSearchModeInited && aggregateSearchMode == aggregate) {
             return
         }
         aggregateSearchModeInited = true
-        aggregateSearchMode = aggregateMode
-        if (aggregateSearchMode) {
-            llHistoryWord!!.visibility = View.VISIBLE
-            llLayout!!.visibility = View.GONE
-            mGridView!!.visibility = View.GONE
-            setAggregateHotTitle()
-            wordsSwitch!!.isFocusable = false
-            wordsSwitch!!.background = null
-            mGridViewWord!!.layoutManager = V7LinearLayoutManager(this.mContext, 1, false)
-            mGridViewWord!!.setAdapter(hotWordAdapter)
+        aggregateSearchMode = aggregate
+        wordTitle = if (aggregate) "热  门" else "热词 | 历史"
+        if (aggregate) {
             refreshSearchHistoryWords()
         } else {
-            llHistoryWord!!.visibility = View.GONE
-            llLayout!!.visibility = View.VISIBLE
-            if (mGridView!!.visibility == View.GONE) {
-                mGridView!!.visibility = View.INVISIBLE
-            }
-            setNormalWordTitle()
-            wordsSwitch!!.isFocusable = true
-            wordsSwitch!!.setBackgroundResource(R.drawable.shape_search_word)
-            mGridViewWord!!.layoutManager = V7LinearLayoutManager(this.mContext, 1, false)
-            mGridViewWord!!.setAdapter(wordAdapter)
+            historyWords.clear()
         }
+        pushUiState()
     }
 
     private fun setHotWordsData(data: ArrayList<String>?) {
-        if (aggregateSearchMode) {
-            hotWordAdapter!!.setNewData(data)
-        } else {
-            wordAdapter!!.setNewData(data)
-        }
+        words = if (data.isNullOrEmpty()) ArrayList() else ArrayList(data)
+        pushUiState()
     }
 
     private fun refreshSearchHistoryWords() {
-        historyWordGrid!!.post {
-            if (!aggregateSearchMode) return@post
-            val history = Hawk.get(HawkConfig.SEARCH_HISTORY, ArrayList<String>())
-            historyWordGrid!!.removeAllViews()
-            val itemHeight = resources.getDimensionPixelSize(R.dimen.vs_50)
-            val itemMargin = resources.getDimensionPixelSize(R.dimen.vs_5)
-            val paddingH = resources.getDimensionPixelSize(R.dimen.vs_10)
-            val minWidth = resources.getDimensionPixelSize(R.dimen.vs_80)
-            var availableWidth = historyWordGrid!!.width
-            if (availableWidth <= 0) availableWidth = llHistoryWord!!.width
-            val textSize = resources.getDimension(R.dimen.ts_22)
-            val textColor = resources.getColor(R.color.color_FFFFFF)
-            var row: LinearLayout? = null
-            var rowWidth = 0
-            for (i in history.indices) {
-                val word = history[i]
-                val item = TextView(this@SearchActivity)
-                item.text = word
-                item.setSingleLine(true)
-                item.gravity = Gravity.CENTER
-                item.includeFontPadding = false
-                item.isFocusable = true
-                item.setTextColor(textColor)
-                item.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
-                item.minWidth = minWidth
-                item.setPadding(paddingH, 0, paddingH, 0)
-                item.setBackgroundResource(R.drawable.shape_search_word)
-                item.stateListAnimator = android.animation.AnimatorInflater.loadStateListAnimator(
-                    this@SearchActivity, R.animator.focus_scale
-                )
-                item.measure(
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                    View.MeasureSpec.makeMeasureSpec(itemHeight, View.MeasureSpec.EXACTLY)
-                )
-                val itemWidth = Math.max(minWidth, item.measuredWidth)
-                val rowItemWidth = itemWidth + itemMargin * 2
-                if (row == null || (rowWidth > 0 && rowWidth + rowItemWidth > availableWidth)) {
-                    row = LinearLayout(this@SearchActivity)
-                    row.orientation = LinearLayout.HORIZONTAL
-                    val rowParams = GridLayout.LayoutParams(
-                        GridLayout.spec(GridLayout.UNDEFINED),
-                        GridLayout.spec(GridLayout.UNDEFINED)
-                    )
-                    rowParams.width = GridLayout.LayoutParams.MATCH_PARENT
-                    rowParams.height = GridLayout.LayoutParams.WRAP_CONTENT
-                    historyWordGrid!!.addView(row, rowParams)
-                    rowWidth = 0
-                }
-                item.setOnClickListener { startSearch(word) }
-                val params = LinearLayout.LayoutParams(itemWidth, itemHeight)
-                params.setMargins(itemMargin, itemMargin, itemMargin, itemMargin)
-                row!!.addView(item, params)
-                rowWidth += rowItemWidth
-            }
-        }
+        val history = Hawk.get(HawkConfig.SEARCH_HISTORY, ArrayList<String>())
+        historyWords = if (history.isNullOrEmpty()) ArrayList() else ArrayList(history)
+        pushUiState()
     }
 
     private fun initViewModel() {
@@ -468,22 +326,21 @@ class SearchActivity : BaseActivity() {
                 return@observe
             }
             showSuccess()
-            mGridView!!.visibility = View.VISIBLE
-            searchAdapter!!.setNewData(data.movie!!.videoList)
+            searchResults.clear()
+            searchResults.addAll(data.movie!!.videoList!!)
+            pushUiState()
         }
     }
 
     private fun openSearchVideo(video: Movie.Video) {
         pauseSearchTasks()
-        hasKeyBoard = false
         if (TextUtils.equals("folder", video.tag)) {
-            folderHistory.add(ArrayList(searchAdapter!!.data))
+            folderHistory.add(ArrayList(searchResults))
             folderLoading = true
             showLoading()
             sourceViewModel!!.getList(video.sourceKey ?: "", video.id ?: "")
             return
         }
-        isSearchBack = true
         val bundle = Bundle()
         bundle.putString("id", video.id)
         bundle.putString("sourceKey", video.sourceKey)
@@ -498,8 +355,9 @@ class SearchActivity : BaseActivity() {
             folderLoading = false
             val previous = folderHistory.removeAt(folderHistory.size - 1)
             showSuccess()
-            mGridView!!.visibility = View.VISIBLE
-            searchAdapter!!.setNewData(previous)
+            searchResults.clear()
+            searchResults.addAll(previous)
+            pushUiState()
             return
         }
         super.onBackPressed()
@@ -534,9 +392,8 @@ class SearchActivity : BaseActivity() {
                                 .get("keyword_txt").asString
                             hots.add(keywordTxt.trim())
                         }
-                        wordsSwitch!!.text = "猜你 想搜"
+                        wordTitle = "猜你 想搜"
                         setHotWordsData(hots)
-                        mGridViewWord!!.smoothScrollToPosition(0)
                     } catch (th: Throwable) {
                         th.printStackTrace()
                     }
@@ -681,14 +538,15 @@ class SearchActivity : BaseActivity() {
             remoteDialog = null
         }
         showLoading()
-        etSearch!!.setText(title)
+        queryText = title.orEmpty()
+        pushUiState()
 
         //写入历史记录
         HistoryHelper.setSearchHistory(title ?: "")
 
         this.searchTitle = title ?: ""
-        mGridView!!.visibility = View.INVISIBLE
-        searchAdapter!!.setNewData(ArrayList())
+        searchResults.clear()
+        pushUiState()
         searchResult()
     }
 
@@ -706,7 +564,8 @@ class SearchActivity : BaseActivity() {
         } catch (th: Throwable) {
             th.printStackTrace()
         } finally {
-            searchAdapter!!.setNewData(ArrayList())
+            searchResults.clear()
+            pushUiState()
             allRunCount.set(0)
             pendingSearchKeys.clear()
             waitingSearchTasks.clear()
@@ -749,14 +608,15 @@ class SearchActivity : BaseActivity() {
     }
 
     private fun addSearchResults(data: List<Movie.Video>?) {
-        if (data == null || data.isEmpty()) return
-        if (searchAdapter!!.data.size > 0) {
-            searchAdapter!!.addData(data)
+        if (data.isNullOrEmpty()) return
+        if (searchResults.isNotEmpty()) {
+            searchResults.addAll(data)
         } else {
             showSuccess()
-            mGridView!!.visibility = View.VISIBLE
-            searchAdapter!!.setNewData(data)
+            searchResults.clear()
+            searchResults.addAll(data)
         }
+        pushUiState()
     }
 
     private fun searchData(absXml: AbsXml?) {
@@ -973,7 +833,7 @@ class SearchActivity : BaseActivity() {
     private fun finishSearchIfDone() {
         if (allRunCount.get() > 0) return
         searchPaused = false
-        if (searchAdapter!!.data.size <= 0) {
+        if (searchResults.isEmpty()) {
             showEmpty()
         }
         cancel()
@@ -1024,9 +884,7 @@ class SearchActivity : BaseActivity() {
 
     private fun hiddenImm() {
         val imm = mContext?.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager?
-        if (imm != null) {
-            imm.hideSoftInputFromWindow(etSearch!!.windowToken, 0)
-        }
+        imm?.hideSoftInputFromWindow(window.decorView.windowToken, 0)
     }
 
     companion object {
@@ -1053,8 +911,6 @@ class SearchActivity : BaseActivity() {
         private var mCheckSources: HashMap<String, String>? = null
         private var hots: ArrayList<String>? = null
         private var hotWordsRequested = false
-        private var hasKeyBoard: Boolean? = null
-        private var isSearchBack: Boolean? = null
 
         @JvmStatic
         fun setCheckedSourcesForSearch(checkedSources: HashMap<String, String>?) {
