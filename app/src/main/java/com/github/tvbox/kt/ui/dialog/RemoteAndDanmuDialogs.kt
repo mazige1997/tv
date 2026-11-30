@@ -2,11 +2,20 @@ package com.github.tvbox.kt.ui.dialog
 
 import android.content.Context
 import android.view.View
-import android.view.KeyEvent
-import android.view.inputmethod.EditorInfo
-import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import androidx.recyclerview.widget.DiffUtil
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.api.DanmakuApi
@@ -102,33 +111,18 @@ class SearchRemoteTvDialog(context: Context) : BaseDialog(context) {
     }
 }
 
-/** 弹幕接口配置对话框,Kotlin 移植(与旧版 DanmuApiDialog 一致)。 */
-class DanmuApiDialog(context: Context) : BaseDialog(context) {
-    private val input: EditText
+/** 弹幕接口配置对话框：Compose 版，保留 initWith Hawk 默认值与 IME Done 保存行为。 */
+class DanmuApiDialog(context: Context) : ComposeDialog(context) {
     private var listener: OnListener? = null
+    private var input by mutableStateOf(Hawk.get(HawkConfig.DANMU_API, ""))
+    private val hint = getDefaultApi()
 
     interface OnListener {
         fun onChange(api: String)
     }
 
     init {
-        setContentView(R.layout.dialog_danmu_api)
         setCanceledOnTouchOutside(false)
-        input = findViewById(R.id.input)
-        input.setText(Hawk.get(HawkConfig.DANMU_API, ""))
-        input.hint = getDefaultApi()
-        findViewById<View>(R.id.inputDefault).setOnClickListener { saveDefault() }
-        findViewById<View>(R.id.inputSubmit).setOnClickListener { save(input.text.toString().trim()) }
-        input.setOnEditorActionListener { _, actionId, event ->
-            if (actionId == EditorInfo.IME_ACTION_DONE ||
-                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER)
-            ) {
-                save(input.text.toString().trim())
-                true
-            } else {
-                false
-            }
-        }
     }
 
     private fun getDefaultApi(): String {
@@ -150,5 +144,29 @@ class DanmuApiDialog(context: Context) : BaseDialog(context) {
 
     fun setOnListener(listener: OnListener?) {
         this.listener = listener
+    }
+
+    @Composable
+    override fun Content() {
+        val focusManager = LocalFocusManager.current
+        DialogTitle("弹幕地址")
+        DialogTextField(
+            value = input,
+            onValueChange = { input = it },
+            label = "弹幕搜索地址",
+            placeholder = hint,
+            imeAction = ImeAction.Done,
+            keyboardActions = KeyboardActions(onDone = {
+                focusManager.clearFocus()
+                save(input.trim())
+            })
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DialogButton("默认", { saveDefault() }, primary = false, modifier = Modifier.weight(1f))
+            DialogButton("确定", { save(input.trim()) }, modifier = Modifier.weight(1f))
+        }
     }
 }

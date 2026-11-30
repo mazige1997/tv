@@ -6,28 +6,73 @@ import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.recyclerview.widget.DiffUtil
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.server.ControlManager
 import com.github.tvbox.kt.ui.adapter.ApiHistoryDialogAdapter
 import com.github.tvbox.kt.ui.adapter.SelectDialogAdapter
+import com.github.tvbox.kt.ui.compose.TvColors
 import com.github.tvbox.kt.ui.tv.widget.QRCodeGen
+import com.github.tvbox.kt.util.HistoryHelper
 import com.owen.tvrecyclerview.widget.TvRecyclerView
 import com.github.tvbox.kt.util.DimensionUtils
 
-/** 通用选择对话框,Kotlin 移植(与旧版 SelectDialog 一致)。 */
-open class SelectDialog<T>(context: Context) : BaseDialog(context) {
+/**
+ * 通用选择对话框：Compose 版。
+ *
+ * 公开 API（setTip / setAdapter 全签名）保持不变，调用方零改动；
+ * DiffUtil.ItemCallback 参数保留但不使用——LazyColumn 自带差分。
+ * 内部含 LazyColumn，故覆写 scrollable=false 关闭外层滚动。
+ */
+open class SelectDialog<T>(context: Context) : ComposeDialog(context) {
+
+    override val scrollable: Boolean = false
+
+    private var tip by mutableStateOf("")
+    private var items by mutableStateOf<List<T>>(emptyList())
+    private var selected by mutableStateOf(0)
+    private var display: (T) -> String = { it.toString() }
+    private var click: ((T, Int) -> Unit)? = null
+    private val focusRequester = FocusRequester()
 
     constructor(context: Context, resId: Int) : this(context) {
-        setContentView(resId)
-    }
-
-    init {
-        setContentView(R.layout.dialog_select)
+        // 兼容旧签名；resId 在 Compose 版不再使用（无调用方传入）。
     }
 
     fun setTip(tip: String) {
-        (findViewById<View>(R.id.title) as TextView).text = tip
+        this.tip = tip
     }
 
     fun setAdapter(
@@ -36,21 +81,81 @@ open class SelectDialog<T>(context: Context) : BaseDialog(context) {
         data: List<T>,
         select: Int
     ) {
-        val selectIdx = select
-        val adapter = SelectDialogAdapter(sourceBeanSelectDialogInterface, sourceBeanItemCallback)
-        adapter.setData(data, select)
-        val tvRecyclerView = findViewById<TvRecyclerView>(R.id.list)
-        tvRecyclerView.setAdapter(adapter)
-        tvRecyclerView.setSelectedPosition(select)
-        if (select < 10) {
-            tvRecyclerView.setSelection(select)
+        this.items = data
+        this.selected = if (data.isEmpty()) 0 else select.coerceIn(data.indices)
+        this.display = { sourceBeanSelectDialogInterface.getDisplay(it) }
+        this.click = { value, pos -> sourceBeanSelectDialogInterface.click(value, pos) }
+    }
+
+    @Composable
+    override fun Content() {
+        val listState = rememberLazyListState()
+        DialogTitle(tip)
+        LaunchedEffect(selected) {
+            if (selected > 0) listState.animateScrollToItem(selected)
         }
-        tvRecyclerView.post {
-            if (selectIdx >= 10) {
-                tvRecyclerView.smoothScrollToPosition(selectIdx)
-                tvRecyclerView.setSelectionWithSmooth(selectIdx)
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().height(360.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            items(items.size) { pos ->
+                val item = items[pos]
+                val isSelected = pos == selected
+                SelectRow(
+                    text = display(item),
+                    selected = isSelected,
+                    focusRequester = if (pos == selected) focusRequester else null,
+                    onClick = {
+                        // 是否 dismiss 由调用方决定，与原 View 版行为一致
+                        click?.invoke(item, pos)
+                    }
+                )
+                if (isSelected) {
+                    LaunchedEffect(Unit) {
+                        runCatching { focusRequester.requestFocus() }
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SelectRow(
+    text: String,
+    selected: Boolean,
+    focusRequester: FocusRequester?,
+    onClick: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    var modifier = Modifier
+        .fillMaxWidth()
+        .height(44.dp)
+        .clip(RoundedCornerShape(8.dp))
+        .background(
+            when {
+                focused -> TvColors.PanelStrong
+                selected -> TvColors.PanelElevated
+                else -> Color.Transparent
+            }
+        )
+        .border(
+            width = if (focused || selected) 1.dp else 0.dp,
+            color = if (focused) TvColors.Accent else TvColors.StrokeIdle,
+            shape = RoundedCornerShape(8.dp)
+        )
+        .clickable(onClick = onClick)
+        .focusable(true)
+        .onFocusChanged { focused = it.isFocused }
+    if (focusRequester != null) modifier = modifier.focusRequester(focusRequester)
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Text(
+            text = text,
+            color = if (selected) TvColors.Accent else TvColors.RowText,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
     }
 }
 
@@ -116,15 +221,19 @@ class RemoteDialog(context: Context) : BaseDialog(context) {
     }
 }
 
-/** 接口历史对话框,Kotlin 移植(与旧版 ApiHistoryDialog 一致)。 */
-class ApiHistoryDialog(context: Context) : BaseDialog(context, R.style.CustomDialogStyleDim) {
+/** 接口历史对话框：Compose 版，行尾删除；del 回调只负责持久化，UI 本地维护。 */
+class ApiHistoryDialog(context: Context) : ComposeDialog(context, R.style.CustomDialogStyleDim) {
 
-    init {
-        setContentView(R.layout.dialog_api_history)
-    }
+    override val scrollable: Boolean = false
+
+    private var tip by mutableStateOf("")
+    private var click: ((String) -> Unit)? = null
+    private var del: ((String, ArrayList<String>) -> Unit)? = null
+    private val history = mutableStateListOf<String>()
+    private var selected = 0
 
     fun setTip(tip: String) {
-        (findViewById<View>(R.id.title) as TextView).text = tip
+        this.tip = tip
     }
 
     fun setAdapter(
@@ -132,11 +241,81 @@ class ApiHistoryDialog(context: Context) : BaseDialog(context, R.style.CustomDia
         data: List<String>,
         select: Int
     ) {
-        val adapter = ApiHistoryDialogAdapter(sourceBeanSelectDialogInterface)
-        adapter.setData(data, select)
-        val tvRecyclerView = findViewById<TvRecyclerView>(R.id.list)
-        tvRecyclerView.setAdapter(adapter)
-        tvRecyclerView.setSelectedPosition(select)
-        tvRecyclerView.post { tvRecyclerView.scrollToPosition(select) }
+        history.clear()
+        history.addAll(data)
+        selected = if (data.isEmpty()) 0 else select.coerceIn(data.indices)
+        click = { value -> sourceBeanSelectDialogInterface.click(value) }
+        del = { value, updated -> sourceBeanSelectDialogInterface.del(value, updated) }
+    }
+
+    @Composable
+    override fun Content() {
+        val listState = rememberLazyListState()
+        DialogTitle(tip)
+        LaunchedEffect(selected) {
+            if (selected > 0) listState.animateScrollToItem(selected)
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().height(360.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            items(history.size) { pos ->
+                val value = history[pos]
+                var display = if (HistoryHelper.isApiLineSource(value)) "[仓] $value" else value
+                if (pos == selected) display = "√ $display"
+                HistoryRow(
+                    text = display,
+                    selected = pos == selected,
+                    onClick = { click?.invoke(value) },
+                    onDelete = {
+                        history.removeAt(pos)
+                        del?.invoke(value, ArrayList(history))
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                when {
+                    focused -> TvColors.PanelStrong
+                    selected -> TvColors.PanelElevated
+                    else -> Color.Transparent
+                }
+            )
+            .border(
+                width = if (focused || selected) 1.dp else 0.dp,
+                color = if (focused) TvColors.Accent else TvColors.StrokeIdle,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clickable(onClick = onClick)
+            .focusable(true)
+            .onFocusChanged { focused = it.isFocused },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.Text(
+            text = text,
+            color = if (selected) TvColors.Accent else TvColors.RowText,
+            fontSize = 14.sp,
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+        )
+        IconButton(onClick = onDelete) {
+            Icon(Icons.Default.Delete, contentDescription = "删除", tint = TvColors.HintText)
+        }
     }
 }

@@ -1,8 +1,8 @@
 package com.github.tvbox.kt.ui.dialog
 
 import android.content.Context
-import android.content.DialogInterface
 import android.widget.TextView
+import androidx.compose.runtime.Composable
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.cache.RoomDataManger
 
@@ -68,10 +68,22 @@ class ConfirmClearDialog(
     }
 }
 
-/** 关于对话框,Kotlin 移植(与旧版 AboutDialog 一致)。 */
-class AboutDialog(context: Context) : BaseDialog(context) {
-    init {
-        setContentView(R.layout.dialog_about)
+/** 关于对话框：Compose 版，文案集中到 Kotlin，不再依赖 mm 尺寸 XML。 */
+class AboutDialog(context: Context) : ComposeDialog(context) {
+    @Composable
+    override fun Content() {
+        DialogTitle("关于")
+        DialogText(ABOUT_TEXT)
+    }
+
+    companion object {
+        const val ABOUT_TEXT =
+            "20261111-1518\n\n" +
+                "本软件只提供聚合展示功能，所有资源来自网上, 软件不参与任何制作, 上传, 储存, 下载等内容. " +
+                "软件仅供学习参考, 请于安装后24小时内删除。\n\n" +
+                "打包分发请保留出处\n" +
+                "https://github.com/CatVodTVOfficial/TVBoxOSC\n" +
+                "https://github.com/q215613905/TVBoxOS"
     }
 }
 

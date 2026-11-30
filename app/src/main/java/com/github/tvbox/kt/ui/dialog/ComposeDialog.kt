@@ -1,0 +1,221 @@
+package com.github.tvbox.kt.ui.dialog
+
+import android.content.Context
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.github.tvbox.kt.R
+import com.github.tvbox.kt.ui.compose.TvColors
+import com.github.tvbox.kt.util.PlatformInput
+
+/**
+ * Compose 版 Dialog 基类。
+ *
+ * 继承 BaseDialog，保留沉浸式、防泄漏、刘海适配与.show() 的 FLAG_NOT_FOCUSABLE 处理；
+ * 内容区改为 ComposeView 渲染。统一使用基于项目 TvColors 的 M3 深色主题——
+ * 因为 AppTheme 在 TV 端只套了 androidx.tv.material3.MaterialTheme，
+ * 直接放 M3 组件会拿到默认紫色主题，与项目青色视觉不一致。
+ *
+ * 子类只需实现 [Content]，并照常使用构造函数参数 / setter 保存状态，
+ * 状态字段用 mutableStateOf 即可在 show() 前被 setter 修改、show() 后由 Composition 读取。
+ */
+abstract class ComposeDialog(
+    context: Context,
+    style: Int = R.style.CustomDialogStyle
+) : BaseDialog(context, style) {
+
+    /**
+     * 面板外层是否可滚动。内部含 LazyColumn 的子类必须覆写为 false，
+     * 避免同向嵌套滚动抛异常。
+     */
+    protected open val scrollable: Boolean = true
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val view = ComposeView(context).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            setContent {
+                DialogTheme {
+                    DialogSurface(scrollable = this@ComposeDialog.scrollable) { Content() }
+                }
+            }
+        }
+        setContentView(view)
+
+        // mobile 竖屏：宽度为屏宽 92%、上限 480dp；TV 端由 DialogSurface 固定 480dp。
+        if (!PlatformInput.isTv) {
+            window?.let { w ->
+                val dm = context.resources.displayMetrics
+                val width = minOf((dm.widthPixels * 0.92f).toInt(), (480 * dm.density).toInt())
+                w.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
+            }
+        }
+    }
+
+    /** 面板内容，由子类实现。外层已套 [DialogSurface] 的 padding。 */
+    @Composable
+    abstract fun Content()
+}
+
+private val DialogColors = darkColorScheme(
+    primary = TvColors.Accent,
+    onPrimary = Color(0xFF003C36),
+    primaryContainer = Color(0xFF00594F),
+    onPrimaryContainer = Color(0xFF8CFCEA),
+    secondary = TvColors.GroupTitle,
+    onSecondary = Color(0xFF00363B),
+    surface = TvColors.PanelIdle,
+    onSurface = TvColors.RowText,
+    surfaceVariant = TvColors.PanelElevated,
+    onSurfaceVariant = TvColors.HintText,
+    background = TvColors.ScreenBg,
+    onBackground = TvColors.RowText,
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005)
+)
+
+@Composable
+private fun DialogTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = DialogColors, content = content)
+}
+
+/**
+ * 统一面板：TV 固定 480dp，mobile 跟随窗口宽度；圆角 + 描边 + padding。
+ * [scrollable] 默认为 true，供纯文本面板使用；内部含 LazyColumn 的面板必须传 false，
+ * 否则同向嵌套滚动会抛异常。
+ */
+@Composable
+private fun DialogSurface(scrollable: Boolean = true, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    val widthModifier = if (PlatformInput.isTv) Modifier.width(480.dp) else Modifier.fillMaxWidth()
+    var modifier = widthModifier
+        .wrapContentHeight()
+        .heightIn(max = 600.dp)
+        .clip(shape)
+        .background(TvColors.PanelIdle)
+        .border(1.dp, TvColors.StrokeIdle, shape)
+        .padding(20.dp)
+    if (scrollable) modifier = modifier.verticalScroll(rememberScrollState())
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        content()
+    }
+}
+
+@Composable
+fun DialogTitle(text: String) {
+    Text(
+        text = text,
+        color = TvColors.GroupTitle,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.SemiBold
+    )
+}
+
+@Composable
+fun DialogText(text: String, hint: Boolean = false) {
+    Text(
+        text = text,
+        color = if (hint) TvColors.HintText else TvColors.RowText,
+        fontSize = 14.sp,
+        lineHeight = 22.sp
+    )
+}
+
+/**
+ * 统一按钮：pressed / focused 时描边高亮，TV 遥控器与 mobile 触控共用。
+ * focusable 由 Button 自带，无需额外 modifier。
+ */
+@Composable
+fun DialogButton(
+    text: String,
+    onClick: () -> Unit,
+    primary: Boolean = true,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null
+) {
+    var focused by remember { mutableStateOf(false) }
+    var baseModifier = modifier
+        .height(44.dp)
+        .onFocusChanged { focused = it.isFocused }
+    if (focusRequester != null) baseModifier = baseModifier.focusRequester(focusRequester)
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = baseModifier,
+        shape = RoundedCornerShape(8.dp),
+        border = if (focused) BorderStroke(2.dp, TvColors.RowText) else null,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (primary) TvColors.Accent else TvColors.PanelElevated,
+            contentColor = if (primary) Color(0xFF003C36) else TvColors.RowText,
+            disabledContainerColor = TvColors.PanelElevated,
+            disabledContentColor = TvColors.HintText
+        )
+    ) {
+        Text(text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** 带标签的单行输入框，ImeAction 与 keyboardOptions 由调用方指定。 */
+@Composable
+fun DialogTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String? = null,
+    imeAction: ImeAction = ImeAction.Done,
+    focusRequester: FocusRequester? = null,
+    keyboardActions: KeyboardActions? = null
+) {
+    var modifier = Modifier.fillMaxWidth()
+    if (focusRequester != null) modifier = modifier.focusRequester(focusRequester)
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        label = { Text(label, fontSize = 13.sp) },
+        placeholder = placeholder?.let { { Text(it, color = TvColors.HintText, fontSize = 13.sp) } },
+        singleLine = true,
+        maxLines = 1,
+        keyboardOptions = KeyboardOptions(imeAction = imeAction),
+        keyboardActions = keyboardActions ?: KeyboardActions.Default
+    )
+}
