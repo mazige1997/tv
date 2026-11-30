@@ -1,19 +1,25 @@
 package com.github.tvbox.kt.ui.dialog
 
 import android.app.Activity
-import android.app.Dialog
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import androidx.activity.ComponentDialog
 import com.github.tvbox.kt.R
 import xyz.doikki.videoplayer.util.CutoutUtil
 
 /**
  * 对话框基类(沉浸式 + 防泄漏),Kotlin 移植(与旧版 BaseDialog 一致)。
+ *
+ * 继承 ComponentDialog 而非原生 Dialog:ComponentDialog 在 setContentView 时会自动
+ * 把自身的 LifecycleOwner / SavedStateRegistryOwner / ViewModelStoreOwner 绑定到
+ * decorView,这是 Dialog 内使用 ComposeView 的必要前提(原生 Dialog 不做这件事,
+ * ComposeView 首次 attach 会抛 ViewTreeLifecycleOwner not found)。它自带独立的
+ * LifecycleRegistry,能正确响应 ON_CREATE/START/STOP,比手动复用 Activity 的 owner 更稳。
  */
-open class BaseDialog : Dialog {
+open class BaseDialog : ComponentDialog {
 
     constructor(context: Context) : super(context, R.style.CustomDialogStyle)
 

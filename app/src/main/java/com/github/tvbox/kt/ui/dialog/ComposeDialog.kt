@@ -1,11 +1,7 @@
 package com.github.tvbox.kt.ui.dialog
 
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.os.Bundle
-import android.util.Log
-import android.view.View
 import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -81,9 +77,10 @@ abstract class ComposeDialog(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        bindViewTreeOwners()
+        // BaseDialog 继承 ComponentDialog,其 setContentView 已把自身的 lifecycle/savedstate/
+        // viewModelStore owner 绑到 decorView,ComposeView 无需再手动找 ViewTreeLifecycleOwner。
         val view = ComposeView(context).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 DialogTheme {
                     if (this@ComposeDialog.fullscreen) {
@@ -104,54 +101,6 @@ abstract class ComposeDialog(
                 w.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
             }
         }
-    }
-
-    /**
-     * Dialog 的 Window 不在 Activity 的 View 树里，ComposeView 首次 attach 时
-     * 找不到 ViewTreeLifecycleOwner 会直接抛 IllegalStateException。
-     *
-     * 通过反射把宿主 Activity 作为 lifecycle/savedstate owner 绑定到 Dialog decorView。
-     * 之所以用反射：项目的 app 编译类路径被 lifecycle-extensions:2.2.0 锁在旧版
-     * lifecycle-runtime，直接 import ViewTreeLifecycleOwner 会 Unresolved reference；
-     * 但运行时 Compose 依赖的是新版（Activity 内的 ComposeView 能正常工作即证明），
-     * 因此运行时反射一定找得到这两个类。这样编译期零依赖，运行期行为与官方一致。
-     */
-    private fun bindViewTreeOwners() {
-        val decorView = window?.decorView ?: return
-        val activity = findActivity(context) ?: return
-        setViewTreeOwner(decorView, activity, "androidx.lifecycle.ViewTreeLifecycleOwner")
-        setViewTreeOwner(decorView, activity, "androidx.savedstate.ViewTreeSavedStateRegistryOwner")
-    }
-
-    /**
-     * 等价于 ViewTreeXxxOwner.set(view, activity)，但 owner 类型用反射匹配，
-     * 避免 app 编译类路径需要 LifecycleOwner / SavedStateRegistryOwner 的显式符号。
-     */
-    private fun setViewTreeOwner(view: View, activity: Activity, ownerHolderClass: String) {
-        try {
-            val holder = Class.forName(ownerHolderClass)
-            // 找到 set(View, Owner) 中 Owner 能被当前 activity 赋值的方法。
-            val setter = holder.declaredMethods.firstOrNull { m ->
-                m.name == "set" &&
-                    m.parameterTypes.size == 2 &&
-                    m.parameterTypes[0] == View::class.java &&
-                    m.parameterTypes[1].isInstance(activity)
-            } ?: return
-            setter.isAccessible = true
-            setter.invoke(null, view, activity)
-        } catch (t: Throwable) {
-            // 运行时类缺失时静默降级，避免把原本可工作的弹窗变成崩溃。
-            Log.w("ComposeDialog", "bind view tree owner failed: $ownerHolderClass", t)
-        }
-    }
-
-    private fun findActivity(context: Context): Activity? {
-        var current: Context? = context
-        while (current is ContextWrapper) {
-            if (current is Activity) return current
-            current = current.baseContext
-        }
-        return current as? Activity
     }
 
     /** 面板内容，由子类实现。外层已套 [DialogSurface] 的 padding。 */
