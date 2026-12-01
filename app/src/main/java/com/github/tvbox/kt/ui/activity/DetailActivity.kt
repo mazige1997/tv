@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Outline
 import android.graphics.Paint
@@ -1910,7 +1911,17 @@ class DetailActivity : BaseActivity() {
         }
         fullWindows = full
         if (PlatformInput.touchEnabled) {
-            if (full) PlaybackSystemUi.enter(this) else PlaybackSystemUi.exit(this)
+            // 移动端：进入全屏时显式请求横屏（requestedOrientation 优先于系统自动旋转锁定，
+            // 手机锁竖屏也能转过来）；退出全屏交还系统控制，恢复用户当前设置的方向。
+            // 参考直播页 LivePlayActivity 的既有做法；Activity 配置了
+            // configChanges="orientation|screenSize"，旋转不会重建页面。
+            if (full) {
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                PlaybackSystemUi.enter(this)
+            } else {
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                PlaybackSystemUi.exit(this)
+            }
         }
         if (playFragment != null) {
             playFragment!!.setAutoSwitchLineEnabled(!fullWindows)
