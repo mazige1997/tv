@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,14 +26,17 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.kt.util.PlatformInput
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -152,7 +159,9 @@ private fun MobileDetailScreen(
         val hasFilters = state.flags.isNotEmpty() ||
             (state.showGroups && state.groups.isNotEmpty()) ||
             (state.showQualities && state.qualities.isNotEmpty())
-        val seriesHeaderCount = if (hasFilters) 2 else 1
+        // 选集较多时在网格前插入定位栏(header 计数随之 +1,保证定位滚动不错位)。
+        val showLocator = state.series.size >= 30
+        val seriesHeaderCount = 1 + (if (hasFilters) 1 else 0) + (if (showLocator) 1 else 0)
         val seriesRowCount = (state.series.size + columns - 1) / columns
         val listState = rememberLazyListState()
         val flagListState = rememberLazyListState()
@@ -341,6 +350,17 @@ private fun MobileDetailScreen(
                 }
             }
 
+            if (showLocator) {
+                item(key = "series-locator", contentType = "series-locator") {
+                    SeriesLocatorBar(
+                        series = state.series,
+                        headerCount = seriesHeaderCount,
+                        listState = listState,
+                        columns = columns
+                    )
+                }
+            }
+
             items(count = seriesRowCount, key = { row -> "series-$row" }) { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -385,5 +405,72 @@ private fun MobileDetailScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * 选集快捷定位栏(集数 >= 30 时显示):标题 + 目标集名 + 拖动滑块。
+ *
+ * 交互对齐主流视频 App 的浏览定位:拖动滑块实时预览目标集名,松手平滑滚动到该集
+ * 所在行;只改变视口位置,不触发切集/换源。滑块松手后回显当前播放集位置。
+ */
+@Composable
+private fun SeriesLocatorBar(
+    series: List<DetailSeriesUi>,
+    headerCount: Int,
+    listState: LazyListState,
+    columns: Int
+) {
+    if (series.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    val maxIdx = series.size - 1
+    val selectedIdx = series.indexOfFirst { it.selected }.coerceAtLeast(0)
+    var dragging by remember { mutableStateOf(false) }
+    var dragPosition by remember { mutableFloatStateOf(selectedIdx.toFloat()) }
+    // 切换线路/分组导致列表重建时,滑块回到当前播放集。
+    LaunchedEffect(series) { dragPosition = selectedIdx.toFloat() }
+    val previewIdx = (if (dragging) dragPosition else selectedIdx.toFloat())
+        .roundToInt()
+        .coerceIn(0, maxIdx)
+
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "选集",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = series[previewIdx].name,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (dragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "共${series.size}集",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        Slider(
+            value = previewIdx.toFloat(),
+            onValueChange = {
+                dragging = true
+                dragPosition = it
+            },
+            onValueChangeFinished = {
+                dragging = false
+                val targetRow = dragPosition.roundToInt().coerceIn(0, maxIdx) / columns
+                scope.launch {
+                    runCatching { listState.animateScrollToItem(headerCount + targetRow) }
+                }
+            },
+            valueRange = 0f..maxIdx.toFloat(),
+            steps = if (maxIdx <= 1) 0 else maxIdx - 1
+        )
     }
 }
