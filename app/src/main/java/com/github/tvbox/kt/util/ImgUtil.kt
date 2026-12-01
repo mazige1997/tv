@@ -20,6 +20,7 @@ import com.bumptech.glide.load.model.LazyHeaders
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.bumptech.glide.load.resource.bitmap.FitCenter
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
+import com.bumptech.glide.load.resource.bitmap.BitmapTransitionOptions
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.Target
@@ -106,7 +107,6 @@ object ImgUtil {
         val options = RequestOptions()
             .format(DecodeFormat.PREFER_ARGB_8888)
             .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
-            .dontAnimate()
             .transform(FitCenter(), RoundedCorners(radius))
         val finalOptions = if (newWidth > 0 && newHeight > 0) options.override(newWidth, newHeight) else options
         Glide.with(KtApp.instance())
@@ -115,6 +115,8 @@ object ImgUtil {
             .placeholder(placeholder)
             .listener(getListener(view, scaleType, fallbackLabel, newWidth, newHeight, fallbackRadius))
             .apply(finalOptions)
+            // 加载完成淡入 220ms,避免海报网格刷新时生硬跳变。
+            .transition(BitmapTransitionOptions.withCrossFade(220))
             .into(view)
     }
 
@@ -130,9 +132,10 @@ object ImgUtil {
             return
         }
         val options = RequestOptions()
-            .format(DecodeFormat.PREFER_RGB_565)
+            // ARGB_8888:海报多为暗色调渐变,RGB_565 会有明显色带;解码尺寸已由
+            // override(w,h) 控制,内存可控。
+            .format(DecodeFormat.PREFER_ARGB_8888)
             .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
-            .dontAnimate()
             .transform(CenterCrop(), RoundedCorners(radius))
         val finalOptions = if (newWidth > 0 && newHeight > 0) options.override(newWidth, newHeight) else options
         Glide.with(KtApp.instance())
@@ -141,6 +144,8 @@ object ImgUtil {
             .placeholder(placeholder)
             .listener(getListener(view, ImageView.ScaleType.CENTER_CROP, fallbackLabel, newWidth, newHeight, fallbackRadius))
             .apply(finalOptions)
+            // 加载完成淡入 220ms,提升海报网格滚动的流畅观感。
+            .transition(BitmapTransitionOptions.withCrossFade(220))
             .into(view)
     }
 

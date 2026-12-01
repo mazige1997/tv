@@ -25,7 +25,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Button
@@ -48,6 +48,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -148,13 +149,17 @@ private fun MobileHomeScreen(
     onHotItemClick: (Movie.Video) -> Unit,
     onHotItemLongClick: (Movie.Video) -> Unit
 ) {
+    // 顶栏随内容滚动自动收起/展开,向下浏览时腾出整屏内容(主流视频 App 的标准行为)。
+    val topBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             Column {
                 TopAppBar(
                 windowInsets = WindowInsets(0),
+                scrollBehavior = topBarScrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground
@@ -186,7 +191,7 @@ private fun MobileHomeScreen(
                 },
                 actions = {
                     IconButton(onClick = { onEntryClick("push") }) {
-                        Icon(Icons.Rounded.Send, contentDescription = "推送")
+                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "推送")
                     }
                     IconButton(onClick = { onEntryClick("transfer") }) {
                         Icon(Icons.Rounded.SwapHoriz, contentDescription = "传输")
