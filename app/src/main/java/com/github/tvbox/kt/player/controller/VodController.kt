@@ -46,6 +46,7 @@ import com.github.tvbox.kt.util.FastClickCheckUtil
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.LOG
 import com.github.tvbox.kt.util.M3u8
+import com.github.tvbox.kt.util.PlatformInput
 import com.github.tvbox.kt.util.PlayerHelper
 import com.github.tvbox.kt.util.PlaybackSystemUi
 import com.github.tvbox.kt.util.ScreenUtils
@@ -136,6 +137,7 @@ class VodController(context: Context) : BaseController(context) {
     lateinit var mScreenDisplay: TextView // 屏显开关
     lateinit var tv_screen_display: LinearLayout // 屏显布局
     lateinit var mCastBtn: TextView
+    lateinit var mSeriesBtn: TextView
     lateinit var net_play_speed: TextView
     private var hasDanmu = false
     private var showParse = false
@@ -340,6 +342,12 @@ class VodController(context: Context) : BaseController(context) {
         seekTime = findViewById(R.id.tv_seek_time)
         mScreenDisplay = findViewById(R.id.screen_display)
         mCastBtn = findViewById(R.id.play_cast)
+        mSeriesBtn = findViewById(R.id.play_series)
+        // 选集入口仅触屏端显示:TV 端遥控器通过页面选集网格操作。
+        mSeriesBtn.visibility = if (PlatformInput.touchEnabled) VISIBLE else GONE
+        mSeriesBtn.setOnClickListener {
+            if (listener != null) listener!!.clickSeries()
+        }
         updateDanmuBtn()
         updateDanmuSearchUiBtn()
         backBtn?.setOnClickListener {
@@ -1138,6 +1146,9 @@ class VodController(context: Context) : BaseController(context) {
         fun onM3u8ProxyUrl(proxyUrl: String?, sourceUrl: String?)
 
         fun clickCast()
+
+        /** 触屏端全屏控制条"选集"入口(仅移动端按钮可见)。 */
+        fun clickSeries() {}
 
         fun setAllowSwitchPlayer(isAllow: Boolean)
     }

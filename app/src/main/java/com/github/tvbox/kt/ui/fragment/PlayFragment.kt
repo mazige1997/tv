@@ -149,6 +149,25 @@ class PlayFragment : BaseLazyFragment() {
     private var qualityResult: JSONObject? = null
     private var mHandler: Handler? = null
     private var exitingPreview = false
+
+    /** 控制条"选集"按钮回调,由宿主(DetailActivity)注册。 */
+    var onSeriesClick: (() -> Unit)? = null
+
+    /** 换源/换线路接续:一次性 seek 目标(毫秒),播放就绪后应用并清零。 */
+    private var pendingSeekPosition = -1L
+
+    fun setPendingSeekPosition(positionMs: Long) {
+        pendingSeekPosition = positionMs
+    }
+
+    /** 当前播放位置,不可用时返回 -1(供换源前记录进度)。 */
+    fun currentPositionSafe(): Long {
+        return try {
+            mVideoView?.currentPosition ?: -1
+        } catch (_: Throwable) {
+            -1
+        }
+    }
     private var audioPlayback = false
     private var switchingPlayback = false
     private var reusePlayerOnSwitch = false
@@ -295,6 +314,18 @@ class PlayFragment : BaseLazyFragment() {
         mVideoView!!.setProgressManager(progressManager)
         mVideoView!!.addOnStateChangeListener(object : VideoView.SimpleOnStateChangeListener() {
             override fun onPlayStateChanged(playState: Int) {
+                // 换源接续:首次就绪时 seek 到换源前的进度。
+                if (pendingSeekPosition > 0 &&
+                    (playState == VideoView.STATE_PREPARED || playState == VideoView.STATE_BUFFERED || playState == VideoView.STATE_PLAYING)
+                ) {
+                    val target = pendingSeekPosition
+                    pendingSeekPosition = -1
+                    try {
+                        mVideoView?.seekTo(target)
+                    } catch (th: Throwable) {
+                        th.printStackTrace()
+                    }
+                }
                 if (webPlayUrl != null && isStartedPlayState(playState)) {
                     markPlaybackStarted()
                     hideTipOnUiThread()
@@ -436,6 +467,10 @@ class PlayFragment : BaseLazyFragment() {
 
             override fun clickCast() {
                 showCastDialog()
+            }
+
+            override fun clickSeries() {
+                onSeriesClick?.invoke()
             }
 
             override fun setAllowSwitchPlayer(isAllow: Boolean) {

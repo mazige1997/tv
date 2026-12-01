@@ -293,7 +293,7 @@ class HomeActivity : BaseActivity() {
                 ApiConfig.get().loadJar(useCacheConfig, ApiConfig.get().getSpider(), object : ApiConfig.LoadConfigCallback {
                     override fun success() {
                         jarInitOk = true
-                        mHandler.postDelayed({ initData() }, 50)
+                        mHandler.post { initData() }
                     }
 
                     override fun notice(msg: String) {
@@ -323,7 +323,8 @@ class HomeActivity : BaseActivity() {
                     " spider=" + (ApiConfig.get().getSpider() ?: ""))
                 dataInitOk = true
                 if (ApiConfig.get().getSpider().isNullOrEmpty()) jarInitOk = true
-                mHandler.postDelayed({ initData() }, 50)
+                // 冷启动:原 50ms postDelayed 无语义必要,直接投递缩短配置链路延迟。
+                mHandler.post { initData() }
             }
 
             override fun error(msg: String) {

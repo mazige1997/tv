@@ -253,6 +253,9 @@ dependencies {
     implementation(project(":player"))
     implementation("wang.harlon.quickjs:wrapper-java:2.1.0")
 
+    // 单元测试(集名匹配等纯 JVM 逻辑)
+    testImplementation("junit:junit:4.13.2")
+
     // 原版依赖库(jar/aar),保证 thunder(磁力/迅雷)、xwalk(webview嗅探)能力不丢
     api(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
 

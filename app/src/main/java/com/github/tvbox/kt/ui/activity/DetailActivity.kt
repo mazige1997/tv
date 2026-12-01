@@ -44,9 +44,11 @@ import com.github.tvbox.kt.bean.VodInfo
 import com.github.tvbox.kt.cache.RoomDataManger
 import com.github.tvbox.kt.event.RefreshEvent
 import com.github.tvbox.kt.ui.dialog.DescDialog
+import com.github.tvbox.kt.ui.dialog.EpisodePickerDialog
 import com.github.tvbox.kt.ui.dialog.QuickSearchDialog
 import com.github.tvbox.kt.ui.fragment.PlayFragment
 import com.github.tvbox.kt.util.DefaultConfig
+import com.github.tvbox.kt.util.EpisodeMatcher
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.ImgUtil
 import com.github.tvbox.kt.util.LOG
@@ -160,6 +162,10 @@ class DetailActivity : BaseActivity() {
     private val detailFallbackTriedKeys = HashSet<String?>()
     private var detailFallbackEpisode: VodInfo.VodSeries? = null
     private var detailFallbackEpisodeIndex = -1
+
+    /** 手动换源(聚合搜索选择)接续:切换前集 + 播放进度,新源详情加载后一次性恢复。 */
+    private var manualSourceSwitchEpisode: VodInfo.VodSeries? = null
+    private var manualSourceSwitchSeekMs = -1L
     private var detailFallbackActive = false
     private var detailFallbackSearching = false
     private var detailFallbackSearchCollecting = false
@@ -914,6 +920,25 @@ class DetailActivity : BaseActivity() {
                         vodInfo!!.playFlag = vodInfo!!.seriesMap!!.keys.toTypedArray()[0]
 
                     restoreDetailFallbackEpisode()
+                    // 手动换源接续:按五维集名匹配定位切换前的同一集(含跨线路查找)。
+                    if (manualSourceSwitchEpisode != null) {
+                        val currentList = vodInfo!!.seriesMap!![vodInfo!!.playFlag ?: ""]
+                        val matchedIndex = findMatchingEpisodeIndex(manualSourceSwitchEpisode, currentList)
+                        if (matchedIndex >= 0) {
+                            vodInfo!!.playIndex = matchedIndex
+                        } else if (vodInfo!!.seriesFlags != null) {
+                            for (seriesFlag in vodInfo!!.seriesFlags!!) {
+                                val otherList = vodInfo!!.seriesMap!![seriesFlag.name ?: ""]
+                                val otherIndex = findMatchingEpisodeIndex(manualSourceSwitchEpisode, otherList)
+                                if (otherIndex >= 0) {
+                                    vodInfo!!.playFlag = seriesFlag.name
+                                    vodInfo!!.playIndex = otherIndex
+                                    break
+                                }
+                            }
+                        }
+                        manualSourceSwitchEpisode = null
+                    }
                     resetDetailFallback()
                     val playingSeriesList = vodInfo!!.seriesMap!![vodInfo!!.playFlag ?: ""]!!
                     vodInfo!!.playIndex = Math.max(0, Math.min(vodInfo!!.playIndex, playingSeriesList.size - 1))
@@ -934,6 +959,11 @@ class DetailActivity : BaseActivity() {
                     refreshList()
                     if (showPreview) {
                         jumpToPlay()
+                        // 换源接续进度:播放就绪后一次性 seek 到切换前的位置。
+                        if (manualSourceSwitchSeekMs > 0 && playFragment != null) {
+                            playFragment!!.setPendingSeekPosition(manualSourceSwitchSeekMs)
+                        }
+                        manualSourceSwitchSeekMs = -1L
                         llPlayerFragmentContainer!!.visibility = View.VISIBLE
                         llPlayerFragmentContainerBlock!!.visibility = View.VISIBLE
                         toggleSubtitleTextSize()
@@ -1459,6 +1489,8 @@ class DetailActivity : BaseActivity() {
         detailFallbackTriedKeys.clear()
         detailFallbackEpisode = null
         detailFallbackEpisodeIndex = -1
+        manualSourceSwitchEpisode = null
+        manualSourceSwitchSeekMs = -1L
         if (llLayout != null) {
             llLayout!!.removeCallbacks(detailFallbackTimeout)
             llLayout!!.removeCallbacks(detailFallbackDetailTimeout)
@@ -1515,6 +1547,15 @@ class DetailActivity : BaseActivity() {
                 val video = event.obj as Movie.Video
                 vod_name = video.name ?: ""
                 vod_picture = video.pic ?: ""
+                // 记录切换前的集与播放进度:新源加载后按五维集名匹配接续同一集,
+                // 并 seek 到原进度继续播放。
+                manualSourceSwitchEpisode = getPlayingSeries(previewVodInfo, previewVodInfo?.playFlag)
+                    ?: routeSwitchSeries
+                manualSourceSwitchSeekMs = if (TextUtils.equals(
+                        previewVodInfo?.playFlag,
+                        vodInfo?.playFlag
+                    )
+                ) playFragment?.currentPositionSafe() ?: -1L else -1L
                 loadDetail(video.id, video.sourceKey)
             }
         } else if (event.type == RefreshEvent.TYPE_QUICK_SEARCH_WORD_CHANGE) {
@@ -1716,60 +1757,18 @@ class DetailActivity : BaseActivity() {
         if (currentSeries == null || TextUtils.isEmpty(currentSeries.name)) {
             return -1
         }
-        val currentEpisode = extractEpisodeNumber(currentSeries.name)
+        // 五维集名匹配(季/集/上下集/版本/播出日期):公共维度全部对得上才算同一集,
+        // 对不上或存在歧义一律不选(matchScore=0),保持 fallback,避免错播相邻期/预告。
         var matchedIndex = -1
         var bestScore = 0
         for (i in targetList.indices) {
-            val targetSeries = targetList[i]
-            val score = getEpisodeMatchScore(currentSeries.name, currentEpisode, targetSeries?.name)
+            val score = EpisodeMatcher.matchScore(currentSeries.name, targetList[i]?.name)
             if (score > bestScore) {
                 bestScore = score
                 matchedIndex = i
             }
         }
         return matchedIndex
-    }
-
-    private fun getEpisodeMatchScore(currentName: String?, currentEpisode: Int, targetName: String?): Int {
-        if (TextUtils.isEmpty(currentName) || TextUtils.isEmpty(targetName)) {
-            return 0
-        }
-        if (targetName!!.equals(currentName!!, ignoreCase = true)) {
-            return 100
-        }
-        if (currentEpisode >= 0 && extractEpisodeNumber(targetName) == currentEpisode) {
-            return 80
-        }
-        val currentLower = currentName.lowercase()
-        val targetLower = targetName.lowercase()
-        if (currentEpisode < 0 && currentName.length >= 2 && targetLower.contains(currentLower)) {
-            return 70
-        }
-        if (currentEpisode < 0 && targetName.length >= 2 && currentLower.contains(targetLower)) {
-            return 60
-        }
-        return 0
-    }
-
-    private fun extractEpisodeNumber(name: String?): Int {
-        if (TextUtils.isEmpty(name)) {
-            return -1
-        }
-        try {
-            var text = name!!.replace(Regex("\\[.*?\\]|\\(.*?\\)"), "")
-            text = text.replace(Regex("\\b(19|20)\\d{2}\\b"), "")
-            text = text.lowercase().replace(Regex("2160p|1080p|720p|480p|4k|h26[45]|x26[45]|mp4"), "")
-            val matcher = Pattern.compile("(?i)(?:ep|\\u7b2c|e|[\\-\\.\\s])\\s?(\\d{1,4})").matcher(text)
-            if (matcher.find()) {
-                return Integer.parseInt(matcher.group(1))
-            }
-            val number = text.replace(Regex("\\D+"), "")
-            if (!TextUtils.isEmpty(number)) {
-                return Integer.parseInt(number)
-            }
-        } catch (ignored: Exception) {
-        }
-        return -1
     }
 
     private fun insertVod(sourceKey: String, vodInfo: VodInfo) {
@@ -1957,8 +1956,30 @@ class DetailActivity : BaseActivity() {
     private fun ensurePlayFragment() {
         if (playFragment != null) return
         playFragment = PlayFragment()
+        playFragment!!.onSeriesClick = { showEpisodePicker() }
         supportFragmentManager.beginTransaction().add(R.id.previewPlayer, playFragment!!).commitNowAllowingStateLoss()
         playFragment!!.setPreviewMode(!fullWindows)
+    }
+
+    /** 全屏控制条"选集"入口:弹出当前线路全部集,选完切集且保持全屏。 */
+    private fun showEpisodePicker() {
+        val info = vodInfo ?: return
+        val list = info.seriesMap?.get(info.playFlag ?: "") ?: return
+        if (list.isEmpty()) return
+        val dialog = EpisodePickerDialog(
+            this,
+            info.playFlag ?: "",
+            list.mapIndexed { idx, s -> s.name ?: "第${idx + 1}集" },
+            info.playIndex,
+            onSelect = { position ->
+                onSeriesSelected(position)
+                if (fullWindows) {
+                    // 保持沉浸状态(切集不会动 fullWindows,这里仅确保系统栏隐藏)。
+                    PlaybackSystemUi.enter(this)
+                }
+            }
+        )
+        dialog.show()
     }
 
     private fun releasePlayFragment() {
