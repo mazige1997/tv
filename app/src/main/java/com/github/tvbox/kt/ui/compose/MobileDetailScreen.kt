@@ -10,20 +10,23 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -159,9 +162,11 @@ private fun MobileDetailScreen(
         val hasFilters = state.flags.isNotEmpty() ||
             (state.showGroups && state.groups.isNotEmpty()) ||
             (state.showQualities && state.qualities.isNotEmpty())
-        // 选集较多时在网格前插入定位栏(header 计数随之 +1,保证定位滚动不错位)。
-        val showLocator = state.series.size >= 30
-        val seriesHeaderCount = 1 + (if (hasFilters) 1 else 0) + (if (showLocator) 1 else 0)
+        // 选集工具栏:>= 2 集即显示(提供正序/倒序快捷切换);>= 30 集时附带拖动定位
+        // 滑块。header 计数随之 +1,保证定位滚动不错位。
+        val showToolbar = state.series.size >= 2
+        val showSlider = state.series.size >= 30
+        val seriesHeaderCount = 1 + (if (hasFilters) 1 else 0) + (if (showToolbar) 1 else 0)
         val seriesRowCount = (state.series.size + columns - 1) / columns
         val listState = rememberLazyListState()
         val flagListState = rememberLazyListState()
@@ -319,13 +324,7 @@ private fun MobileDetailScreen(
                         }
                         if (state.showGroups && state.groups.isNotEmpty()) {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                item(key = "sort") {
-                                    FilterChip(
-                                        selected = false,
-                                        onClick = onSort,
-                                        label = { Text(state.sortText) }
-                                    )
-                                }
+                                // 排序入口已统一移到选集工具栏,这里只保留分组筛选。
                                 itemsIndexed(state.groups, key = { index, group -> "$group\u0001$index" }) { index, group ->
                                     FilterChip(
                                         selected = index == state.selectedGroup,
@@ -350,10 +349,13 @@ private fun MobileDetailScreen(
                 }
             }
 
-            if (showLocator) {
+            if (showToolbar) {
                 item(key = "series-locator", contentType = "series-locator") {
-                    SeriesLocatorBar(
+                    SeriesToolbarBar(
                         series = state.series,
+                        sortText = state.sortText,
+                        onSort = onSort,
+                        showSlider = showSlider,
                         headerCount = seriesHeaderCount,
                         listState = listState,
                         columns = columns
@@ -409,68 +411,88 @@ private fun MobileDetailScreen(
 }
 
 /**
- * 选集快捷定位栏(集数 >= 30 时显示):标题 + 目标集名 + 拖动滑块。
+ * 选集工具栏(集数 >= 2 显示):标题 + 正序/倒序切换;集数 >= 30 时附带拖动定位滑块。
  *
- * 交互对齐主流视频 App 的浏览定位:拖动滑块实时预览目标集名,松手平滑滚动到该集
- * 所在行;只改变视口位置,不触发切集/换源。滑块松手后回显当前播放集位置。
+ * 排序切换直接复用业务侧 onSort(翻转列表并回写 sortText),chip 带方向图标
+ * 一眼可辨当前顺序。定位滑块交互对齐主流视频 App 的浏览定位:拖动实时预览目标
+ * 集名,松手平滑滚动到该集所在行;只改变视口位置,不触发切集/换源。
  */
 @Composable
-private fun SeriesLocatorBar(
+private fun SeriesToolbarBar(
     series: List<DetailSeriesUi>,
+    sortText: String,
+    onSort: () -> Unit,
+    showSlider: Boolean,
     headerCount: Int,
     listState: LazyListState,
     columns: Int
 ) {
     if (series.isEmpty()) return
     val scope = rememberCoroutineScope()
+    val isReverse = sortText.contains("倒序")
     val maxIdx = series.size - 1
     val selectedIdx = series.indexOfFirst { it.selected }.coerceAtLeast(0)
     var dragging by remember { mutableStateOf(false) }
     var dragPosition by remember { mutableFloatStateOf(selectedIdx.toFloat()) }
-    // 切换线路/分组导致列表重建时,滑块回到当前播放集。
+    // 切换线路/分组/排序导致列表重建时,滑块回到当前播放集。
     LaunchedEffect(series) { dragPosition = selectedIdx.toFloat() }
     val previewIdx = (if (dragging) dragPosition else selectedIdx.toFloat())
         .roundToInt()
         .coerceIn(0, maxIdx)
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = "选集",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = series[previewIdx].name,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (dragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "共${series.size}集",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+            if (showSlider) {
+                Text(
+                    text = series[previewIdx].name,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (dragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "共${series.size}集",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+            FilterChip(
+                selected = isReverse,
+                onClick = onSort,
+                label = { Text(sortText) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = if (isReverse) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             )
         }
-        Slider(
-            value = previewIdx.toFloat(),
-            onValueChange = {
-                dragging = true
-                dragPosition = it
-            },
-            onValueChangeFinished = {
-                dragging = false
-                val targetRow = dragPosition.roundToInt().coerceIn(0, maxIdx) / columns
-                scope.launch {
-                    runCatching { listState.animateScrollToItem(headerCount + targetRow) }
-                }
-            },
-            valueRange = 0f..maxIdx.toFloat(),
-            steps = if (maxIdx <= 1) 0 else maxIdx - 1
-        )
+        if (showSlider) {
+            Slider(
+                value = previewIdx.toFloat(),
+                onValueChange = {
+                    dragging = true
+                    dragPosition = it
+                },
+                onValueChangeFinished = {
+                    dragging = false
+                    val targetRow = dragPosition.roundToInt().coerceIn(0, maxIdx) / columns
+                    scope.launch {
+                        runCatching { listState.animateScrollToItem(headerCount + targetRow) }
+                    }
+                },
+                valueRange = 0f..maxIdx.toFloat(),
+                steps = if (maxIdx <= 1) 0 else maxIdx - 1
+            )
+        }
     }
 }
