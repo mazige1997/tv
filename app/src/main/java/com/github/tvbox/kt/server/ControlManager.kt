@@ -22,11 +22,6 @@ class ControlManager private constructor() {
 
     private var mServer: RemoteServer? = null
 
-    /** Web 服务启动专用单线程:串行绑定端口,失败重试也不并发。 */
-    private val serverExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-        Thread(r, "control-server").apply { isDaemon = true }
-    }
-
     fun getAddress(local: Boolean): String {
         if (mServer == null || !mServer!!.isStarting()) {
             startServer()
@@ -42,12 +37,8 @@ class ControlManager private constructor() {
         if (mServer != null && mServer!!.isStarting()) {
             return
         }
-        // 冷启动优化:ServerSocket 绑定(含端口冲突重试)是 IO 操作,移出主线程,
-        // 避免首页首帧被阻塞。@Synchronized 保证并发调用只创建一个服务。
-        serverExecutor.execute { startServerBlocking() }
-    }
-
-    private fun startServerBlocking() {
+        // 注意:这里必须同步启动。本地 Web 服务是配置拉取/推送的同步依赖,
+        // getAddress() 在服务未就绪时会返回空地址,导致"拉取配置失败"。
         do {
             mServer = RemoteServer(RemoteServer.serverPort, mContext!!)
             mServer!!.setDataReceiver(object : DataReceiver {
