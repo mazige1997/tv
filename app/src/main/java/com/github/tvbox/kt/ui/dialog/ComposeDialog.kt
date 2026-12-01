@@ -3,6 +3,7 @@ package com.github.tvbox.kt.ui.dialog
 import android.content.Context
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -42,6 +44,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.ui.compose.TvColors
@@ -199,8 +202,14 @@ fun DialogButton(
     focusRequester: FocusRequester? = null
 ) {
     var focused by remember { mutableStateOf(false) }
+    // 聚焦描边用颜色渐变而非 null/BorderStroke 切换,避免出现/消失时内容轻微跳动。
+    val borderColor by animateColorAsState(
+        targetValue = if (focused) TvColors.RowText else Color.Transparent,
+        label = "dialogButtonBorder"
+    )
+    // min 高度而非固定高度:文字换行时按钮自动长高,永远不会把文字裁掉。
     var baseModifier = modifier
-        .height(48.dp)
+        .heightIn(min = 48.dp)
         .onFocusChanged { focused = it.isFocused }
     if (focusRequester != null) baseModifier = baseModifier.focusRequester(focusRequester)
     Button(
@@ -208,7 +217,10 @@ fun DialogButton(
         enabled = enabled,
         modifier = baseModifier,
         shape = RoundedCornerShape(8.dp),
-        border = if (focused) BorderStroke(2.dp, TvColors.RowText) else null,
+        border = BorderStroke(2.dp, borderColor),
+        // 默认 24dp 水平内边距太大,weight(1f) 等分时"本地点播"这类 4 字标签会被挤换行;
+        // 收窄到 12dp 保证常规屏宽下单行放得下。
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (primary) TvColors.Accent else TvColors.PanelElevated,
             contentColor = if (primary) Color(0xFF003C36) else TvColors.RowText,
@@ -216,7 +228,12 @@ fun DialogButton(
             disabledContentColor = TvColors.HintText
         )
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
     }
 }
 
