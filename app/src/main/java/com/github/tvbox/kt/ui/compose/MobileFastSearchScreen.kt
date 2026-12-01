@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -146,7 +147,7 @@ private fun MobileFastSearchScreen(
                                 pic = item.pic,
                                 badge = item.siteName,
                                 note = item.note,
-                                modifier = Modifier.fillMaxWidth().height(220.dp),
+                                modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
                                 onClick = { onResultClick(index, !state.showMainGrid) }
                             )
                         }

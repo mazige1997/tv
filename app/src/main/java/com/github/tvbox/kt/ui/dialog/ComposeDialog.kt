@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +41,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -148,6 +152,9 @@ private fun DialogTheme(content: @Composable () -> Unit) {
  */
 @Composable
 private fun DialogSurface(scrollable: Boolean = true, content: @Composable () -> Unit) {
+    // 弹窗面板出现时做 160ms 淡入 + 轻微放大,提升打开瞬间的观感。
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, tween(durationMillis = 160)) }
     val shape = RoundedCornerShape(16.dp)
     val widthModifier = if (PlatformInput.isTv) Modifier.width(480.dp) else Modifier.fillMaxWidth()
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
@@ -159,6 +166,12 @@ private fun DialogSurface(scrollable: Boolean = true, content: @Composable () ->
     var modifier = widthModifier
         .wrapContentHeight()
         .heightIn(max = maxHeight)
+        .graphicsLayer {
+            alpha = appear.value
+            val scale = 0.96f + 0.04f * appear.value
+            scaleX = scale
+            scaleY = scale
+        }
         .clip(shape)
         .background(TvColors.PanelIdle)
         .border(1.dp, TvColors.StrokeIdle, shape)

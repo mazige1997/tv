@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -131,7 +132,7 @@ private fun MobileGridMediaScreen(
                             pic = item.pic,
                             badge = item.sourceName,
                             note = item.note,
-                            modifier = Modifier.fillMaxWidth().height(220.dp),
+                            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
                             onClick = { if (delMode) onItemDelete(index) else onItemClick(index) },
                             onLongClick = { onItemLongClick(index) },
                             deleteMode = delMode

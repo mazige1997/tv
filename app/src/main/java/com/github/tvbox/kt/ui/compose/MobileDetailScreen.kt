@@ -28,6 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -255,13 +259,23 @@ private fun MobileDetailScreen(
                         )
                     }
                     if (state.des.isNotBlank()) {
-                        Text(
-                            text = state.des,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 5,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        // 长简介默认收起,可展开/收起,避免被硬截断丢失内容。
+                        var descExpanded by remember { mutableStateOf(false) }
+                        Column {
+                            Text(
+                                text = state.des,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = if (descExpanded) Int.MAX_VALUE else 5,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            // 超过一屏简介才提供展开入口,短简介不显示多余按钮。
+                            if (state.des.length > 80 || state.des.contains('\n')) {
+                                TextButton(onClick = { descExpanded = !descExpanded }) {
+                                    Text(if (descExpanded) "收起" else "展开全部")
+                                }
+                            }
+                        }
                     }
                 }
             }
