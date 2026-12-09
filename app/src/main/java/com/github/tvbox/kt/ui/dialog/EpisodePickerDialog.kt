@@ -12,10 +12,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.github.tvbox.kt.ui.miuix.FilterChip
+import com.github.tvbox.kt.ui.miuix.FilterChipDefaults
+import com.github.tvbox.kt.ui.miuix.MaterialTheme
+import com.github.tvbox.kt.ui.miuix.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip

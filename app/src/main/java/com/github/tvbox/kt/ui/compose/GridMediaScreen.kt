@@ -28,8 +28,8 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import com.github.tvbox.kt.ui.miuix.MaterialTheme
+import com.github.tvbox.kt.ui.miuix.Text
 import com.github.tvbox.kt.R
 
 /** 收藏/历史共用的列表项数据。 */

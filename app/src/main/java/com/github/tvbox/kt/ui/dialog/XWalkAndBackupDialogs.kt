@@ -21,8 +21,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.github.tvbox.kt.ui.miuix.Icon
+import com.github.tvbox.kt.ui.miuix.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -358,7 +358,7 @@ private fun BackupRow(name: String, onClick: () -> Unit, onDelete: () -> Unit) {
             .onFocusChanged { focused = it.isFocused },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        androidx.compose.material3.Text(
+        Text(
             text = name,
             color = TvColors.RowText,
             fontSize = 14.sp,

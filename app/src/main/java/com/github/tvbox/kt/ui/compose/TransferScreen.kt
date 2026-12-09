@@ -24,10 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import com.github.tvbox.kt.ui.miuix.Button
+import com.github.tvbox.kt.ui.miuix.ButtonDefaults
+import com.github.tvbox.kt.ui.miuix.MaterialTheme
+import com.github.tvbox.kt.ui.miuix.Text
 import java.io.File
 
 @Composable

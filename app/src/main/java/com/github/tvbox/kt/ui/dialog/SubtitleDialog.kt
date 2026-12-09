@@ -160,7 +160,7 @@ class SubtitleDialog(context: Context) : ComposeDialog(context) {
 
     @Composable
     private fun DialogTextCompat(text: String, hint: Boolean = false) {
-        androidx.compose.material3.Text(
+        Text(
             text = text,
             color = if (hint) TvColors.HintText else TvColors.RowText,
             fontSize = 14.sp
@@ -175,7 +175,7 @@ class SubtitleDialog(context: Context) : ComposeDialog(context) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             DialogButton("−", onMinus, primary = false)
-            androidx.compose.material3.Text(
+            Text(
                 text = "$label: $value",
                 color = TvColors.RowText,
                 fontSize = 14.sp,

@@ -23,12 +23,13 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
+import com.github.tvbox.kt.ui.miuix.Button
+import com.github.tvbox.kt.ui.miuix.ButtonDefaults
+import com.github.tvbox.kt.ui.miuix.MaterialTheme
+import com.github.tvbox.kt.ui.miuix.OutlinedTextField
+import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -133,7 +134,7 @@ private val DialogColors = darkColorScheme(
     surface = TvColors.PanelIdle,
     onSurface = TvColors.RowText,
     surfaceVariant = TvColors.PanelElevated,
-    onSurfaceVariant = TvColors.HintText,
+    onSurfaceVariantSummary = TvColors.HintText,
     background = TvColors.ScreenBg,
     onBackground = TvColors.RowText,
     error = Color(0xFFFFB4AB),
@@ -142,7 +143,7 @@ private val DialogColors = darkColorScheme(
 
 @Composable
 private fun DialogTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = DialogColors, content = content)
+    MiuixTheme(colors = DialogColors, content = content)
 }
 
 /**
@@ -267,10 +268,8 @@ fun DialogTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-        placeholder = placeholder?.let {
-            { Text(it, color = TvColors.HintText, style = MaterialTheme.typography.bodyMedium) }
-        },
+        label = label,
+        placeholder = placeholder,
         singleLine = true,
         maxLines = 1,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),

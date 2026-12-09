@@ -35,14 +35,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Tab
-import androidx.tv.material3.TabRow
-import androidx.tv.material3.TabRowDefaults
-import androidx.tv.material3.Text
+import com.github.tvbox.kt.ui.miuix.Button
+import com.github.tvbox.kt.ui.miuix.ButtonDefaults
+import com.github.tvbox.kt.ui.miuix.Icon
+import com.github.tvbox.kt.ui.miuix.MaterialTheme
+import com.github.tvbox.kt.ui.miuix.Tab
+import com.github.tvbox.kt.ui.miuix.TabRow
+import com.github.tvbox.kt.ui.miuix.TabRowDefaults
+import com.github.tvbox.kt.ui.miuix.Text
 import com.github.tvbox.kt.R
 
 @Composable
@@ -223,7 +223,7 @@ fun TvCategoryBar(
                                         false
                                     }
                                 },
-                            colors = androidx.tv.material3.TabDefaults.pillIndicatorTabColors(
+                            colors = TabDefaults.pillIndicatorTabColors(
                                 inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,

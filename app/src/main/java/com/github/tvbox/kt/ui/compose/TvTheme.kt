@@ -1,12 +1,17 @@
 package com.github.tvbox.kt.ui.compose
 
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * Legacy TV typography / spacing / color scale.
+ *
+ * The Material3 theming from this file is now provided by Miuix
+ * (see [com.github.tvbox.kt.ui.miuix.AppTheme]); only the shared design tokens
+ * remain here so all screens keep compiling unchanged.
+ */
 object TvSpec {
     val Hero = 34.sp
     val Title = 24.sp
@@ -66,73 +71,4 @@ object TvColors {
     val BadgeBg = Color(0xCC0A1118)
     val DeleteMask = Color(0xAA000000)
     val HintText = Color(0xFFB8C4CF)
-}
-
-private val TvShapes = androidx.tv.material3.Shapes(
-    extraSmall = RoundedCornerShape(TvSpec.CornerXs),
-    small = RoundedCornerShape(TvSpec.CornerSm),
-    medium = RoundedCornerShape(TvSpec.CornerMd),
-    large = RoundedCornerShape(TvSpec.CornerLg),
-    extraLarge = RoundedCornerShape(TvSpec.CornerXl)
-)
-
-private val TvColorScheme = androidx.tv.material3.darkColorScheme(
-    primary = TvColors.Accent,
-    onPrimary = Color(0xFF003C36),
-    primaryContainer = Color(0xFF00594F),
-    onPrimaryContainer = Color(0xFF8CFCEA),
-    secondary = TvColors.GroupTitle,
-    onSecondary = Color(0xFF00363B),
-    secondaryContainer = Color(0xFF004F57),
-    onSecondaryContainer = Color(0xFFA6F3FF),
-    tertiary = Color(0xFFB8C7FF),
-    onTertiary = Color(0xFF1D2D61),
-    tertiaryContainer = Color(0xFF344578),
-    onTertiaryContainer = Color(0xFFDEE2FF),
-    background = TvColors.ScreenBg,
-    onBackground = TvColors.RowText,
-    surface = TvColors.ScreenBg,
-    onSurface = TvColors.RowText,
-    surfaceVariant = TvColors.PanelIdle,
-    onSurfaceVariant = TvColors.HintText,
-    surfaceTint = TvColors.Accent,
-    inverseSurface = Color(0xFFE3E8ED),
-    inverseOnSurface = Color(0xFF131C22),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    border = Color(0xFF5A6B78),
-    borderVariant = TvColors.StrokeIdle,
-    scrim = Color.Black
-)
-
-private val TvTypography = androidx.tv.material3.Typography().let { default ->
-    default.copy(
-        displayLarge = default.displayLarge.copy(fontSize = 44.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold),
-        displayMedium = default.displayMedium.copy(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold),
-        displaySmall = default.displaySmall.copy(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold),
-        headlineLarge = default.headlineLarge.copy(fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold),
-        headlineMedium = default.headlineMedium.copy(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
-        headlineSmall = default.headlineSmall.copy(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
-        titleLarge = default.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-        titleMedium = default.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
-        titleSmall = default.titleSmall.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
-        bodyLarge = default.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp),
-        bodyMedium = default.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
-        bodySmall = default.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
-        labelLarge = default.labelLarge.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-        labelMedium = default.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-        labelSmall = default.labelSmall.copy(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
-    )
-}
-
-@Composable
-fun TvTheme(content: @Composable () -> Unit) {
-    androidx.tv.material3.MaterialTheme(
-        colorScheme = TvColorScheme,
-        shapes = TvShapes,
-        typography = TvTypography,
-        content = content
-    )
 }

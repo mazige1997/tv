@@ -28,11 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.AssistChip
-import androidx.tv.material3.AssistChipDefaults
-import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import com.github.tvbox.kt.ui.miuix.AssistChip
+import com.github.tvbox.kt.ui.miuix.AssistChipDefaults
+import com.github.tvbox.kt.ui.miuix.ExperimentalTvMaterial3Api
+import com.github.tvbox.kt.ui.miuix.MaterialTheme
+import com.github.tvbox.kt.ui.miuix.Text
 
 data class FastVideoUi(
     val name: String,

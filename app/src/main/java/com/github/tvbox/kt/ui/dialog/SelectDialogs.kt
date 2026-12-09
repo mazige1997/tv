@@ -20,9 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
+import com.github.tvbox.kt.ui.miuix.Icon
+import com.github.tvbox.kt.ui.miuix.IconButton
+import com.github.tvbox.kt.ui.miuix.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -342,7 +342,7 @@ private fun HistoryRow(
             .onFocusChanged { focused = it.isFocused },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        androidx.compose.material3.Text(
+        Text(
             text = text,
             color = if (selected) TvColors.Accent else TvColors.RowText,
             fontSize = 14.sp,

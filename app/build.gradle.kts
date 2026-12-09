@@ -108,7 +108,8 @@ tasks.register("buildRustCore") {
 
 android {
     namespace = "com.github.tvbox.kt"
-    compileSdk = 36
+    // Miuix 0.9.5-rc05 的 AAR 元数据要求 minCompileSdk=37 / minCompileMinorSdk=2
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.github.tvbox.osc.jun"   // 与原版一致,配置/历史数据可直接沿用
@@ -185,11 +186,12 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        // Miuix 的 class 文件为 Java 21 bytecode,AGP 9 / Gradle 9 也要求 JDK 21
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     kotlinOptions {
-        jvmTarget = "17"
+        jvmTarget = "21"
     }
 
     // Jetpack Compose:使用 Kotlin 2.2.10 对应的 Compose 编译器插件。
@@ -269,19 +271,17 @@ dependencies {
     implementation("com.google.zxing:core:3.3.0")
     implementation("androidx.appcompat:appcompat:1.3.0")
 
-    // ---- Jetpack Compose UI ----
-    // BOM 2024.06.00 统一各 compose 库版本,compiler 1.5.14 与之匹配。
-    // TV Material 1.0.1 兼容当前 Compose 1.6.8/Kotlin 1.9.24 工具链。
-    val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
+    // ---- Compose UI(Miuix)----
+    // BOM 2026.11.01 对应 AndroidX Compose 1.13.0,与 Miuix 依赖的 CMP 1.13.0 对齐。
+    // TV + Mobile 的 UI 组件已全量切换到 Miuix;Material3 / tv-material 依赖移除。
+    // windowsizeclass 由 Miuix 的 CMP 依赖传递引入,不再重复声明 AndroidX 版本。
+    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)
+    implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.5-rc05")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material:material")
     implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.material:material-icons-extended:1.6.8")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.tv:tv-material:1.0.1")
-    implementation("androidx.compose.material3:material3-window-size-class")
+    implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("androidx.media:media:1.2.1")
