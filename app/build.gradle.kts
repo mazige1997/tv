@@ -109,7 +109,12 @@ tasks.register("buildRustCore") {
 android {
     namespace = "com.github.tvbox.kt"
     // Miuix 0.9.5-rc05 的 AAR 元数据要求 minCompileSdk=37 / minCompileMinorSdk=2
-    compileSdk = 37
+    // API 37 起包名带小版本(platforms;android-37.2),AGP 9 需用结构化 DSL 声明 minorApiLevel
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.github.tvbox.osc.jun"   // 与原版一致,配置/历史数据可直接沿用
