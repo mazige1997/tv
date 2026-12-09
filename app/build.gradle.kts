@@ -255,10 +255,14 @@ tasks.named("preBuild") {
 
 configurations.configureEach {
     resolutionStrategy {
-        // lifecycle-extensions:2.2.0 会把 lifecycle-runtime 拉回旧版；ComposeView 的
-        // ViewTreeLifecycleOwner / ViewTreeSavedStateRegistryOwner 需要 2.3.0+。
-        force("androidx.lifecycle:lifecycle-runtime:2.6.1")
-        force("androidx.savedstate:savedstate:1.2.1")
+        // 必须与 Compose 1.13.0 / CMP 1.13.0 配套:
+        // - CMP 的 ui-android 依赖 lifecycle-runtime-compose 2.10.0 / savedstate-compose 1.5.0;
+        // - 其 SavedStateHandlesProvider 调用 SavedStateWriter(该类自 savedstate 1.3.0 才有)。
+        // 迁移前这里是 Compose 1.6.8 配套的 2.6.1/1.2.1,升到 CMP 1.13.0 后未同步,
+        // 导致启动时 NoClassDefFoundError: androidx.savedstate.SavedStateWriter 闪退。
+        // lifecycle-extensions:2.2.0 会试图拉低版本,force 锁定到新版本。
+        force("androidx.lifecycle:lifecycle-runtime:2.10.0")
+        force("androidx.savedstate:savedstate:1.5.0")
     }
 }
 
@@ -309,8 +313,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-extensions:2.2.0")
     // ComposeView/Dialog 需要直接引用 ViewTreeLifecycleOwner / ViewTreeSavedStateRegistryOwner；
     // 这两个类在 Compose 的传递依赖里不会暴露到 app 的编译类路径。
-    implementation("androidx.lifecycle:lifecycle-runtime:2.6.1")
-    implementation("androidx.savedstate:savedstate:1.2.1")
+    implementation("androidx.lifecycle:lifecycle-runtime:2.10.0")
+    implementation("androidx.savedstate:savedstate:1.5.0")
     implementation("androidx.recyclerview:recyclerview:1.2.1")
 
     implementation("com.squareup.okhttp3:okhttp:3.12.11")
