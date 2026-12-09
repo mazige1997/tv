@@ -31,10 +31,27 @@ dependencyResolutionManagement {
             mavenCentral()
             // 一批老库(loadsir / autosize / DanmakuFlameMaster / okgo / tv-recyclerview)
             // 仅在原 jcenter 镜像发布,google()/mavenCentral()/jitpack 均为 404。
-            // 放在官方源之后兜底,并用多镜像冗余:官方源 404 时才走到这里,任一镜像可用即可。
-            maven { url = uri("https://repo.huaweicloud.com/repository/maven") }
-            maven { url = uri("https://maven.aliyun.com/repository/public") }
-            maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
+            // 关键:必须用 content filter 把镜像限定为"只服务这几个 group"。否则 com.github.*
+            // 的 jitpack 库(XXPermissions / BaseRecyclerViewAdapterHelper 等)会被镜像的 POM
+            // 截获,Gradle 的 metadata pinning 会锁定同一仓库取 AAR —— 而 jcenter 镜像往往
+            // 只有 POM 没有 AAR,导致 transform 失败且不会回退 jitpack。
+            val jcenterOnlyGroups = listOf(
+                "com.kingja.loadsir",   // loadsir
+                "me.jessyan",           // autosize
+                "com.github.ctiao",     // DanmakuFlameMaster(jitpack 404,必须走镜像)
+                "com.lzy.net",          // okgo
+                "com.owen",             // tv-recyclerview
+            )
+            for (repoUrl in listOf(
+                "https://repo.huaweicloud.com/repository/maven",
+                "https://maven.aliyun.com/repository/public",
+                "https://mirrors.cloud.tencent.com/nexus/repository/maven-public",
+            )) {
+                maven {
+                    url = uri(repoUrl)
+                    content { jcenterOnlyGroups.forEach { includeGroup(it) } }
+                }
+            }
         } else {
             maven { url = uri("https://maven.aliyun.com/repository/google") }
             maven { url = uri("https://maven.aliyun.com/repository/public") }
