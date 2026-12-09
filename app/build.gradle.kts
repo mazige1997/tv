@@ -284,7 +284,10 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.3.0")
     // BaseDialog 继承 androidx.activity.ComponentDialog(该类自 activity 1.5.0 起提供)。
     // 迁移到 Miuix 后失去原先传递引入的 activity 依赖,需显式声明,否则所有 Dialog 连锁报 unresolved。
-    implementation("androidx.activity:activity:1.5.1")
+    // 必须用 1.7.2+:它配套 lifecycle-runtime 2.6.1(Kotlin 版 LifecycleOwner)与 savedstate 1.2.1,
+    // 与下方 force 的版本一致。1.5.x 按 lifecycle 2.5.1 的 Java 版 LifecycleOwner 编译,
+    // 在 Kotlin 2.5 下会被判定为未实现 val lifecycle,导致所有 Dialog 子类编译失败。
+    implementation("androidx.activity:activity:1.7.2")
 
     // ---- Compose UI(Miuix)----
     // BOM 2026.11.01 对应 AndroidX Compose 1.13.0,与 Miuix 依赖的 CMP 1.13.0 对齐。
