@@ -25,8 +25,16 @@ dependencyResolutionManagement {
     val isCi = System.getenv("GITHUB_ACTIONS") == "true"
     repositories {
         if (isCi) {
+            // 官方源在前:AGP/Compose 等依赖从这里解析,避免海外 runner 访问阿里云镜像偶发 502
+            // 导致整条依赖链失败(上一轮就是阿里云 google 镜像 502 被 Gradle 禁用)。
             google()
             mavenCentral()
+            // 一批老库(loadsir / autosize / DanmakuFlameMaster / okgo / tv-recyclerview)
+            // 仅在原 jcenter 镜像发布,google()/mavenCentral()/jitpack 均为 404。
+            // 放在官方源之后兜底,并用多镜像冗余:官方源 404 时才走到这里,任一镜像可用即可。
+            maven { url = uri("https://repo.huaweicloud.com/repository/maven") }
+            maven { url = uri("https://maven.aliyun.com/repository/public") }
+            maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
         } else {
             maven { url = uri("https://maven.aliyun.com/repository/google") }
             maven { url = uri("https://maven.aliyun.com/repository/public") }
