@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 import java.io.File
 
 plugins {
@@ -43,7 +45,7 @@ tasks.register("buildRustCore") {
         // AGP 在未安装 NDK 时访问 ndkDirectory 会抛异常,必须容错
         val ndkDir = try {
             val d = android.ndkDirectory
-            if (d != null && d.exists()) d else null
+            if (d.exists()) d else null
         } catch (th: Throwable) {
             null
         }
@@ -195,9 +197,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
-    kotlinOptions {
-        jvmTarget = "21"
-    }
 
     // Jetpack Compose:使用 Kotlin 2.2.10 对应的 Compose 编译器插件。
     // 采用 ComposeView 混合方案,不引入 activity-compose,避免拉高 activity 版本与 appcompat 1.3.0 冲突。
@@ -224,7 +223,7 @@ android {
                     val abi = output.filters
                         .firstOrNull { it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI }
                         ?.identifier
-                    if (abi != "arm64-v8a") output.enable.set(false)
+                    if (abi != "arm64-v8a") output.enabled.set(false)
                 }
             }
         }
@@ -239,6 +238,14 @@ android {
                 impl.outputFileName = "TVBox_${variant.flavorName}_${variant.buildType.name}-kt-${abi}.apk"
             }
         }
+    }
+}
+
+// KGP 2.5:kotlinOptions DSL 已废弃并提升为 error,改用顶层 compilerOptions DSL。
+// Miuix 的 class 文件为 Java 21 bytecode,jvmTarget 必须对齐 JVM_21。
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
 }
 
