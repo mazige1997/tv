@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -429,14 +429,14 @@ private fun SettingPageHeader(siteName: String) {
     ) {
         Text(
             text = "设置",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground
+            style = MiuixTheme.textStyles.headline1,
+            color = MiuixTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.weight(1f))
         Text(
             text = siteName,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            style = MiuixTheme.textStyles.button,
+            color = MiuixTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

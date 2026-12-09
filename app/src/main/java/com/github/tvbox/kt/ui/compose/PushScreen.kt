@@ -21,8 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 fun PushScreen(
@@ -46,15 +46,15 @@ fun PushScreen(
             ) {
             Text(
                 text = "推送到电视",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
+                style = MiuixTheme.textStyles.headline1,
+                color = MiuixTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(TvSpec.SpaceSm))
             Text(
                 text = "扫描二维码，或在浏览器中打开地址后上传内容",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 520.dp)
             )
@@ -81,15 +81,15 @@ fun PushScreen(
                 modifier = Modifier
                     .widthIn(max = 560.dp)
                     .background(
-                        MaterialTheme.colorScheme.surfaceVariant,
+                        MiuixTheme.colorScheme.surfaceVariant,
                         RoundedCornerShape(TvSpec.CornerMd)
                     )
                     .padding(horizontal = 20.dp, vertical = 14.dp)
             ) {
                 Text(
                     text = address,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.title2,
+                    color = MiuixTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
             }

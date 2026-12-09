@@ -6,7 +6,6 @@ import android.view.WindowManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.KeyboardActions
@@ -23,12 +22,11 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.ButtonDefaults
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.OutlinedTextField
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.ButtonColors
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,9 +57,8 @@ import com.github.tvbox.kt.util.PlatformInput
  * Compose 版 Dialog 基类。
  *
  * 继承 BaseDialog，保留沉浸式、防泄漏、刘海适配与.show() 的 FLAG_NOT_FOCUSABLE 处理；
- * 内容区改为 ComposeView 渲染。统一使用基于项目 TvColors 的 M3 深色主题——
- * 因为 AppTheme 在 TV 端只套了 androidx.tv.material3.MaterialTheme，
- * 直接放 M3 组件会拿到默认紫色主题，与项目青色视觉不一致。
+ * 内容区改为 ComposeView 渲染。统一使用基于项目 TvColors 的 Miuix 深色主题，
+ * 保证对话框与主界面共享同一套青绿视觉语言。
  *
  * 子类只需实现 [Content]，并照常使用构造函数参数 / setter 保存状态，
  * 状态字段用 mutableStateOf 即可在 show() 前被 setter 修改、show() 后由 Composition 读取。
@@ -188,7 +185,7 @@ fun DialogTitle(text: String) {
     Text(
         text = text,
         color = TvColors.GroupTitle,
-        style = MaterialTheme.typography.titleLarge,
+        style = MiuixTheme.textStyles.title1,
         modifier = Modifier.semantics { heading() }
     )
 }
@@ -198,7 +195,7 @@ fun DialogText(text: String, hint: Boolean = false) {
     Text(
         text = text,
         color = if (hint) TvColors.HintText else TvColors.RowText,
-        style = MaterialTheme.typography.bodyMedium
+        style = MiuixTheme.textStyles.body2
     )
 }
 
@@ -229,22 +226,20 @@ fun DialogButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = baseModifier,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(2.dp, borderColor),
-        // 默认 24dp 水平内边距太大,weight(1f) 等分时"本地点播"这类 4 字标签会被挤换行;
-        // 收窄到 12dp 保证常规屏宽下单行放得下。
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (primary) TvColors.Accent else TvColors.PanelElevated,
+        modifier = baseModifier.then(Modifier.border(2.dp, borderColor, RoundedCornerShape(8.dp))),
+        cornerRadius = 8.dp,
+        // 收窄水平内边距,保证 weight(1f) 等分时四字标签单放得下。
+        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        colors = ButtonColors(
+            color = if (primary) TvColors.Accent else TvColors.PanelElevated,
+            disabledColor = TvColors.PanelElevated,
             contentColor = if (primary) Color(0xFF003C36) else TvColors.RowText,
-            disabledContainerColor = TvColors.PanelElevated,
-            disabledContentColor = TvColors.HintText
-        )
+            disabledContentColor = TvColors.HintText,
+        ),
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MiuixTheme.textStyles.button,
             textAlign = TextAlign.Center,
             maxLines = 2
         )
@@ -252,6 +247,7 @@ fun DialogButton(
 }
 
 /** 带标签的单行输入框，ImeAction 与 keyboardOptions 由调用方指定。 */
+@Suppress("DEPRECATION")
 @Composable
 fun DialogTextField(
     value: String,
@@ -264,15 +260,15 @@ fun DialogTextField(
 ) {
     var modifier = Modifier.fillMaxWidth()
     if (focusRequester != null) modifier = modifier.focusRequester(focusRequester)
-    OutlinedTextField(
+    TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        label = label,
-        placeholder = placeholder,
+        label = placeholder ?: label,
+        useLabelAsPlaceholder = placeholder != null,
         singleLine = true,
         maxLines = 1,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
-        keyboardActions = keyboardActions ?: KeyboardActions.Default
+        keyboardActions = keyboardActions ?: KeyboardActions.Default,
     )
 }

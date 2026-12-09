@@ -20,10 +20,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.ButtonDefaults
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -262,19 +262,19 @@ fun DetailScreen(
                             .fillMaxWidth()
                             .height(48.dp)
                             .tvPointerClickable(onClick = onPlayUrlClick),
-                        shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerSm)),
-                        colors = ButtonDefaults.colors(
-                            containerColor = Color.Transparent,
+                        cornerRadius = TvSpec.CornerSm,
+                        minWidth = 0.dp,
+                        colors = ButtonColors(
+                            color = Color.Transparent,
+                            disabledColor = Color.Transparent,
                             contentColor = TvColors.ValueText,
-                            focusedContainerColor = TvColors.PanelElevated,
-                            focusedContentColor = MaterialTheme.colorScheme.primary
+                            disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
                         ),
-                        scale = ButtonDefaults.scale(focusedScale = 1.0f),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     ) {
                         Text(
                             text = state.playUrl,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MiuixTheme.textStyles.footnote2,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

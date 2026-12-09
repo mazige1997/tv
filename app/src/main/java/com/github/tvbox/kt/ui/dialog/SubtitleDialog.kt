@@ -1,5 +1,5 @@
 package com.github.tvbox.kt.ui.dialog
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.Text
 
 import android.app.Activity
 import android.content.Context

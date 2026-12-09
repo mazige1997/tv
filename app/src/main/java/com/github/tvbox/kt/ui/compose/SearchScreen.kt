@@ -28,8 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import com.github.tvbox.kt.ui.miuix.CircularProgressIndicator
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -406,7 +406,7 @@ private fun ResultsPanel(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                CircularProgressIndicator(color = TvColors.Accent)
+                InfiniteProgressIndicator(color = TvColors.Accent)
                 Text("正在搜索...", color = TvColors.HintText, fontSize = 14.sp)
             }
             SearchUiStatus.EMPTY -> Text(

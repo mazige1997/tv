@@ -28,19 +28,16 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SwapHoriz
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.ExperimentalMaterial3Api
-import com.github.tvbox.kt.ui.miuix.FilterChip
-import com.github.tvbox.kt.ui.miuix.Icon
-import com.github.tvbox.kt.ui.miuix.IconButton
-import com.github.tvbox.kt.ui.miuix.LinearProgressIndicator
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.NavigationBar
-import com.github.tvbox.kt.ui.miuix.NavigationBarItem
-import com.github.tvbox.kt.ui.miuix.Scaffold
-import com.github.tvbox.kt.ui.miuix.Text
-import com.github.tvbox.kt.ui.miuix.TopAppBar
-import com.github.tvbox.kt.ui.miuix.TopAppBarDefaults
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -70,7 +67,7 @@ private val MobileNavItems = listOf(
     MobileNavItem("setting", "设置", Icons.Rounded.Settings)
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AdaptiveHomeScreen(
     ui: HomeUiSnapshot,
@@ -130,7 +127,7 @@ fun AdaptiveHomeScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MobileHomeScreen(
     ui: HomeUiSnapshot,
@@ -150,67 +147,45 @@ private fun MobileHomeScreen(
     onHotItemLongClick: (Movie.Video) -> Unit
 ) {
     // 顶栏随内容滚动自动收起/展开,向下浏览时腾出整屏内容(主流视频 App 的标准行为)。
-    val topBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val topBarScrollBehavior = MiuixScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             Column {
-                TopAppBar(
-                windowInsets = WindowInsets(0),
-                scrollBehavior = topBarScrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                ),
-                title = {
-                    Column(
-                        modifier = Modifier.combinedClickable(
-                            role = Role.Button,
-                            onClick = onSiteClick,
-                            onLongClick = onSiteLongClick
-                        )
-                    ) {
-                        Text(
-                            text = ui.siteName.ifBlank { "TVBox" },
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (clock.value.isNotBlank()) {
-                            Text(
-                                text = clock.value,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                AppTopBar(
+                    title = ui.siteName.ifBlank { "TVBox" },
+                    subtitle = clock.value.takeIf { it.isNotBlank() },
+                    containerColor = MiuixTheme.colorScheme.background,
+                    titleColor = MiuixTheme.colorScheme.onBackground,
+                    onTitleClick = onSiteClick,
+                    onTitleLongClick = onSiteLongClick,
+                    actions = {
+                        IconButton(onClick = { onEntryClick("push") }) {
+                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "推送")
                         }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { onEntryClick("push") }) {
-                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "推送")
-                    }
-                    IconButton(onClick = { onEntryClick("transfer") }) {
-                        Icon(Icons.Rounded.SwapHoriz, contentDescription = "传输")
-                    }
-                }
-            )
+                        IconButton(onClick = { onEntryClick("transfer") }) {
+                            Icon(Icons.Rounded.SwapHoriz, contentDescription = "传输")
+                        }
+                    },
+                )
             if (ui.screenLoading) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    progress = { 0.35f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             }
         },
         bottomBar = {
-            NavigationBar(windowInsets = WindowInsets(0)) {
+            NavigationBar(color = MiuixTheme.colorScheme.surface) {
                 MobileNavItems.forEach { item ->
                     NavigationBarItem(
                         selected = false,
                         onClick = { onEntryClick(item.key) },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label) }
+                        icon = item.icon,
+                        label = item.label,
                     )
                 }
             }
@@ -219,7 +194,7 @@ private fun MobileHomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.background)
                 .padding(padding)
         ) {
             if (ui.tabs.isNotEmpty()) {
@@ -228,10 +203,10 @@ private fun MobileHomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     rowItemsIndexed(ui.tabs, key = { index, tab -> "${tab.id}\u0001$index" }) { index, tab ->
-                        FilterChip(
+                        AppChip(
+                            text = tab.name,
                             selected = index == ui.selected,
                             onClick = { onTabClick(index) },
-                            label = { Text(tab.name) }
                         )
                     }
                 }

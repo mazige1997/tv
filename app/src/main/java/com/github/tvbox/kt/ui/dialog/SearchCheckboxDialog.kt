@@ -14,9 +14,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.github.tvbox.kt.ui.miuix.Checkbox
-import com.github.tvbox.kt.ui.miuix.CheckboxDefaults
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.Checkbox
+import androidx.compose.ui.state.ToggleableState
+import top.yukonga.miuix.kmp.basic.CheckboxDefaults
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
@@ -117,12 +118,12 @@ private fun SourceCheckRow(name: String, checked: Boolean, onToggle: (Boolean) -
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
-            checked = checked,
-            onCheckedChange = null,
-            colors = CheckboxDefaults.colors(
-                checkedColor = TvColors.Accent,
-                uncheckedColor = TvColors.HintText
-            )
+            state = if (checked) ToggleableState.On else ToggleableState.Off,
+            onClick = null,
+            colors = CheckboxDefaults.checkboxColors(
+                checkedBackgroundColor = TvColors.Accent,
+                uncheckedBackgroundColor = TvColors.HintText,
+            ),
         )
         Text(name, color = TvColors.RowText, fontSize = 13.sp)
     }

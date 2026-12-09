@@ -23,18 +23,14 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.ExperimentalMaterial3Api
-import com.github.tvbox.kt.ui.miuix.Icon
-import com.github.tvbox.kt.ui.miuix.IconButton
-import com.github.tvbox.kt.ui.miuix.LinearProgressIndicator
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.OutlinedButton
-import com.github.tvbox.kt.ui.miuix.Scaffold
-import com.github.tvbox.kt.ui.miuix.Surface
-import com.github.tvbox.kt.ui.miuix.Text
-import com.github.tvbox.kt.ui.miuix.TopAppBar
-import com.github.tvbox.kt.ui.miuix.TopAppBarDefaults
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +58,6 @@ fun AdaptiveTransferScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileTransferScreen(
     qrBitmap: Bitmap?,
@@ -74,21 +69,18 @@ private fun MobileTransferScreen(
     onDeleteFile: (File) -> Unit
 ) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets(0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                ),
-                title = { Text("文件传输") }
+            AppTopBar(
+                title = "文件传输",
+                containerColor = MiuixTheme.colorScheme.background,
+                titleColor = MiuixTheme.colorScheme.onBackground,
             )
         }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(padding),
+            modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background).padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -98,8 +90,8 @@ private fun MobileTransferScreen(
                     SelectionContainer {
                         Text(
                             text = address,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -108,13 +100,13 @@ private fun MobileTransferScreen(
             item(key = "progress") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LinearProgressIndicator(
-                        progress = progress.coerceIn(0, 100) / 100f,
+                        progress = { progress.coerceIn(0, 100) / 100f },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
                         text = status,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
                 }
             }
@@ -129,7 +121,7 @@ private fun MobileTransferScreen(
                 items(files, key = { it.absolutePath }) { file ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        color = MiuixTheme.colorScheme.surfaceVariant
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
@@ -138,17 +130,17 @@ private fun MobileTransferScreen(
                             Column(modifier = Modifier.weight(1f).padding(vertical = 12.dp)) {
                                 Text(
                                     text = file.name,
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MiuixTheme.textStyles.title3,
                                     maxLines = 2,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = mobileReadableSize(file.length()),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 )
                             }
-                            OutlinedButton(onClick = { onOpenFile(file) }) { Text("打开") }
+                            AppOutlinedButton(onClick = { onOpenFile(file) }) { Text("打开") }
                             IconButton(onClick = { onDeleteFile(file) }) {
                                 Icon(Icons.Rounded.Delete, contentDescription = "删除文件")
                             }
@@ -179,7 +171,7 @@ private fun MobilePushScreen(
     address: String,
     onPushClipboard: () -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
@@ -191,25 +183,25 @@ private fun MobilePushScreen(
         ) {
             Text(
                 text = "推送到电视",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground
+                style = MiuixTheme.textStyles.headline1,
+                color = MiuixTheme.colorScheme.onBackground
             )
             Text(
                 text = "扫描二维码，或在浏览器中打开地址后上传内容",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center
             )
             MobileQrImage(qrBitmap)
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
+                color = MiuixTheme.colorScheme.surfaceVariant
             ) {
                 SelectionContainer {
                     Text(
                         text = address,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MiuixTheme.textStyles.title3,
+                        color = MiuixTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(16.dp)
                     )

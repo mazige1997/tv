@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -28,6 +29,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -35,15 +37,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.ButtonDefaults
-import com.github.tvbox.kt.ui.miuix.Icon
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Tab
-import com.github.tvbox.kt.ui.miuix.TabDefaults
-import com.github.tvbox.kt.ui.miuix.TabRow
-import com.github.tvbox.kt.ui.miuix.TabRowDefaults
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonColors
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 import com.github.tvbox.kt.R
 
 @Composable
@@ -61,8 +59,8 @@ fun TvHomeStatusBar(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.background
+                        MiuixTheme.colorScheme.surface,
+                        MiuixTheme.colorScheme.background
                     )
                 )
             )
@@ -76,19 +74,18 @@ fun TvHomeStatusBar(
     ) {
         Button(
             onClick = onSiteClick,
-            onLongClick = onSiteLongClick,
             modifier = Modifier
                 .widthIn(max = 360.dp)
                 .tvPointerClickable(onClick = onSiteClick, onLongClick = onSiteLongClick),
-            shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerMd)),
-            colors = ButtonDefaults.colors(
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            cornerRadius = TvSpec.CornerMd,
+            minWidth = 0.dp,
+            colors = ButtonColors(
+                color = Color.Transparent,
+                disabledColor = Color.Transparent,
+                contentColor = MiuixTheme.colorScheme.onSurface,
+                disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
             ),
-            scale = ButtonDefaults.scale(focusedScale = 1.02f),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            insideMargin = PaddingValues(
                 horizontal = 10.dp,
                 vertical = if (metrics.compactHeight) 4.dp else 6.dp
             )
@@ -97,7 +94,7 @@ fun TvHomeStatusBar(
                 modifier = Modifier
                     .size(if (metrics.compactHeight) 30.dp else 34.dp)
                     .background(
-                        MaterialTheme.colorScheme.primaryContainer,
+                        MiuixTheme.colorScheme.primaryContainer,
                         RoundedCornerShape(TvSpec.CornerSm)
                     ),
                 contentAlignment = Alignment.Center
@@ -105,7 +102,7 @@ fun TvHomeStatusBar(
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = MiuixTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(if (metrics.compactHeight) 20.dp else 22.dp)
                 )
             }
@@ -117,9 +114,9 @@ fun TvHomeStatusBar(
                 Text(
                     text = siteName.ifBlank { stringResource(R.string.app_name) },
                     style = if (metrics.compactHeight) {
-                        MaterialTheme.typography.titleMedium
+                        MiuixTheme.textStyles.title2
                     } else {
-                        MaterialTheme.typography.titleLarge
+                        MiuixTheme.textStyles.title1
                     },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -127,8 +124,8 @@ fun TvHomeStatusBar(
                 if (!metrics.compactHeight) {
                     Text(
                         text = "当前影视源",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1
                     )
                 }
@@ -137,8 +134,8 @@ fun TvHomeStatusBar(
         Spacer(modifier = Modifier.weight(1f))
         Text(
             text = dateTime,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             maxLines = 1,
             textAlign = TextAlign.End,
             modifier = Modifier.padding(start = TvSpec.SpaceLg)
@@ -166,37 +163,28 @@ fun TvCategoryBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MiuixTheme.colorScheme.background)
             .padding(horizontal = metrics.horizontalGutter),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (tabs.isEmpty()) {
             Text(
                 text = "暂无分类，请先配置订阅",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(vertical = 16.dp)
             )
         } else {
             val selectedIndex = selected.coerceIn(tabs.indices)
-            TabRow(
-                selectedTabIndex = selectedIndex,
+            Row(
                 modifier = Modifier
                     .wrapContentWidth()
                     .height(52.dp),
-                indicator = { positions, hasFocus ->
-                    TabRowDefaults.PillIndicator(
-                        currentTabPosition = positions[selectedIndex],
-                        doesTabRowHaveFocus = hasFocus,
-                        activeColor = MaterialTheme.colorScheme.primaryContainer,
-                        inactiveColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
-                    )
-                },
-                separator = { Spacer(modifier = Modifier.size(6.dp)) }
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 tabs.forEachIndexed { index, tab ->
                     key(tab.id, index) {
-                        Tab(
+                        TvTab(
                             selected = index == selectedIndex,
                             onFocus = { onTabFocus(index) },
                             onClick = { onTabClick(index) },
@@ -224,16 +212,10 @@ fun TvCategoryBar(
                                         false
                                     }
                                 },
-                            colors = TabDefaults.pillIndicatorTabColors(
-                                inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                focusedSelectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
                         ) {
                             Text(
                                 text = tab.name,
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MiuixTheme.textStyles.title3,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = TvSpec.SpaceLg)
@@ -244,7 +226,7 @@ fun TvCategoryBar(
                                         .padding(start = 7.dp)
                                         .size(6.dp)
                                         .background(
-                                            MaterialTheme.colorScheme.primary,
+                                            MiuixTheme.colorScheme.primary,
                                             CircleShape
                                         )
                                 )
@@ -259,6 +241,33 @@ fun TvCategoryBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(MaterialTheme.colorScheme.borderVariant.copy(alpha = 0.45f))
+            .background(MiuixTheme.colorScheme.outline.copy(alpha = 0.45f))
+    )
+}
+
+/** TV 分类 tab：基于 Miuix Button，选中态用 primaryContainer，聚焦时回调上层。 */
+@Composable
+private fun TvTab(
+    selected: Boolean,
+    onFocus: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val colors = MiuixTheme.colorScheme
+    Button(
+        onClick = onClick,
+        modifier = modifier.onFocusChanged { if (it.isFocused) onFocus() },
+        cornerRadius = TvSpec.CornerMd,
+        minWidth = 0.dp,
+        minHeight = 0.dp,
+        insideMargin = PaddingValues(horizontal = TvSpec.SpaceLg, vertical = 6.dp),
+        colors = ButtonColors(
+            color = if (selected) colors.primaryContainer else Color.Transparent,
+            disabledColor = Color.Transparent,
+            contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariantSummary,
+            disabledContentColor = colors.disabledOnSurface,
+        ),
+        content = { content() },
     )
 }

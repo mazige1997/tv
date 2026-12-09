@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.github.tvbox.kt.ui.miuix.CircularProgressIndicator
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -142,7 +142,7 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : Compose
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CircularProgressIndicator(color = TvColors.Accent)
+                        InfiniteProgressIndicator(color = TvColors.Accent)
                         Text("正在搜索设备...", color = TvColors.HintText, fontSize = 14.sp)
                     }
                 } else {

@@ -28,8 +28,8 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 import com.github.tvbox.kt.R
 
 /** 收藏/历史共用的列表项数据。 */
@@ -94,7 +94,7 @@ fun GridMediaScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.background)
                 .padding(metrics.contentPadding)
         ) {
             Row(
@@ -103,14 +103,14 @@ fun GridMediaScreen(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    style = MiuixTheme.textStyles.headline1,
+                    color = MiuixTheme.colorScheme.onBackground
                 )
                 if (delMode) {
                     Text(
                         text = "确定键删除当前选中项",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 24.dp)
                     )
                 }

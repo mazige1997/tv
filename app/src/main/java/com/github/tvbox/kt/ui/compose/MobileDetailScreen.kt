@@ -24,15 +24,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.FilterChip
-import com.github.tvbox.kt.ui.miuix.Icon
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.OutlinedButton
-import com.github.tvbox.kt.ui.miuix.Slider
-import com.github.tvbox.kt.ui.miuix.Surface
-import com.github.tvbox.kt.ui.miuix.Text
-import com.github.tvbox.kt.ui.miuix.TextButton
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -148,11 +145,11 @@ private fun MobileDetailScreen(
         MobileEmptyState(
             title = "暂无可播放内容",
             message = "请切换线路或数据源后重试",
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)
         )
         return
     }
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
         val posterHeight = (maxWidth * 9f / 16f).coerceIn(180.dp, 320.dp)
         val columns = when {
             maxWidth < 520.dp -> 3
@@ -201,7 +198,7 @@ private fun MobileDetailScreen(
                             .fillMaxWidth()
                             .height(posterHeight)
                             .clip(RoundedCornerShape(TvSpec.CornerLg))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .background(MiuixTheme.colorScheme.surfaceVariant)
                             .onGloballyPositioned { coordinates ->
                                 val position = coordinates.positionInRoot()
                                 val left = position.x.roundToInt()
@@ -224,8 +221,8 @@ private fun MobileDetailScreen(
                     }
                     Text(
                         text = state.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MiuixTheme.textStyles.headline1,
+                        color = MiuixTheme.colorScheme.onBackground,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -235,31 +232,25 @@ private fun MobileDetailScreen(
                     if (metadata.isNotBlank()) {
                         Text(
                             text = metadata,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(onClick = onPlay, modifier = Modifier.weight(1f)) {
                             Text(state.playText)
                         }
-                        OutlinedButton(onClick = onCollect, modifier = Modifier.weight(1f)) {
+                        AppOutlinedButton(onClick = onCollect, modifier = Modifier.weight(1f)) {
                             Text(state.collectText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item(key = "quick") { TextButton(onClick = onQuickSearch) { Text("聚合搜索") } }
-                        item(key = "desc") { TextButton(onClick = onDesc) { Text("简介") } }
-                        item(key = "source") { TextButton(onClick = onChangeSource) { Text("换源") } }
+                        item(key = "quick") { AppTextButton(text = "聚合搜索", onClick = onQuickSearch) }
+                        item(key = "desc") { AppTextButton(text = "简介", onClick = onDesc) }
+                        item(key = "source") { AppTextButton(text = "换源", onClick = onChangeSource) }
                     }
                     if (state.playUrl.isNotBlank()) {
-                        TextButton(onClick = onPlayUrlClick) {
-                            Text(
-                                text = state.playUrl,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        AppTextButton(onClick = onPlayUrlClick, text = state.playUrl)
                     }
                     val credits = listOf(
                         state.actor.takeIf { it.isNotBlank() }?.let { "演员：$it" },
@@ -268,8 +259,8 @@ private fun MobileDetailScreen(
                     if (credits.isNotBlank()) {
                         Text(
                             text = credits,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                     }
                     if (state.des.isNotBlank()) {
@@ -278,16 +269,17 @@ private fun MobileDetailScreen(
                         Column {
                             Text(
                                 text = state.des,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 maxLines = if (descExpanded) Int.MAX_VALUE else 5,
                                 overflow = TextOverflow.Ellipsis
                             )
                             // 超过一屏简介才提供展开入口,短简介不显示多余按钮。
                             if (state.des.length > 80 || state.des.contains('\n')) {
-                                TextButton(onClick = { descExpanded = !descExpanded }) {
-                                    Text(if (descExpanded) "收起" else "展开全部")
-                                }
+                                AppTextButton(
+                                    onClick = { descExpanded = !descExpanded },
+                                    text = if (descExpanded) "收起" else "展开全部",
+                                )
                             }
                         }
                     }
@@ -299,7 +291,7 @@ private fun MobileDetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.background)
+                            .background(MiuixTheme.colorScheme.background)
                             .padding(vertical = 4.dp)
                             .onGloballyPositioned { coordinates ->
                                 val top = coordinates.positionInRoot().y.roundToInt()
@@ -314,10 +306,10 @@ private fun MobileDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 itemsIndexed(state.flags, key = { index, flag -> "${flag.name}\u0001$index" }) { index, flag ->
-                                    FilterChip(
+                                    AppChip(
+                                        text = flag.name,
                                         selected = flag.selected,
                                         onClick = { onFlagSelected(index) },
-                                        label = { Text(flag.name) }
                                     )
                                 }
                             }
@@ -326,10 +318,10 @@ private fun MobileDetailScreen(
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 // 排序入口已统一移到选集工具栏,这里只保留分组筛选。
                                 itemsIndexed(state.groups, key = { index, group -> "$group\u0001$index" }) { index, group ->
-                                    FilterChip(
+                                    AppChip(
+                                        text = group,
                                         selected = index == state.selectedGroup,
                                         onClick = { onGroupSelected(index) },
-                                        label = { Text(group) }
                                     )
                                 }
                             }
@@ -337,10 +329,10 @@ private fun MobileDetailScreen(
                         if (state.showQualities && state.qualities.isNotEmpty()) {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 itemsIndexed(state.qualities, key = { index, quality -> "$quality\u0001$index" }) { index, quality ->
-                                    FilterChip(
+                                    AppChip(
+                                        text = quality,
                                         selected = index == state.selectedQuality,
                                         onClick = { onQualitySelected(index) },
-                                        label = { Text(quality) }
                                     )
                                 }
                             }
@@ -375,9 +367,9 @@ private fun MobileDetailScreen(
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = if (series.selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
+                                    MiuixTheme.colorScheme.primaryContainer
                                 } else {
-                                    MaterialTheme.colorScheme.surfaceVariant
+                                    MiuixTheme.colorScheme.surfaceVariant
                                 },
                                 modifier = Modifier
                                     .weight(1f)
@@ -388,11 +380,11 @@ private fun MobileDetailScreen(
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = series.name,
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = MiuixTheme.textStyles.button,
                                         color = if (series.selected) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                            MiuixTheme.colorScheme.onPrimaryContainer
                                         } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                            MiuixTheme.colorScheme.onSurfaceVariantSummary
                                         },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -444,36 +436,29 @@ private fun SeriesToolbarBar(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = "选集",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                style = MiuixTheme.textStyles.title2,
+                color = MiuixTheme.colorScheme.onBackground
             )
             if (showSlider) {
                 Text(
                     text = series[previewIdx].name,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (dragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = if (dragging) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = "共${series.size}集",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1
                 )
             }
-            FilterChip(
+            AppChip(
+                text = sortText,
                 selected = isReverse,
                 onClick = onSort,
-                label = { Text(sortText) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = if (isReverse) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
             )
         }
         if (showSlider) {

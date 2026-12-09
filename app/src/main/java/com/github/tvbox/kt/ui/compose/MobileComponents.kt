@@ -16,11 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.CircularProgressIndicator
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Surface
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -142,8 +142,7 @@ fun MobileMediaCard(
     )
     Surface(
         shape = RoundedCornerShape(TvSpec.CornerMd),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        tonalElevation = 2.dp,
+        color = MiuixTheme.colorScheme.surfaceVariant,
         modifier = modifier
             .graphicsLayer {
                 scaleX = cardScale
@@ -181,7 +180,7 @@ fun MobileMediaCard(
             if (badge.isNotBlank()) {
                 Text(
                     text = badge,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MiuixTheme.textStyles.footnote2,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -202,7 +201,7 @@ fun MobileMediaCard(
                 if (displayNote.isNotBlank()) {
                     Text(
                         text = displayNote,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MiuixTheme.textStyles.footnote1,
                         color = TvColors.ValueText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -210,7 +209,7 @@ fun MobileMediaCard(
                 }
                 Text(
                     text = displayName,
-                    style = if (featured) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
+                    style = if (featured) MiuixTheme.textStyles.title1 else MiuixTheme.textStyles.title3,
                     color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -223,7 +222,7 @@ fun MobileMediaCard(
                 ) {
                     Text(
                         text = "删除",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MiuixTheme.textStyles.title1,
                         color = TvColors.Accent
                     )
                 }
@@ -237,14 +236,14 @@ fun MobileSectionHeader(title: String, subtitle: String? = null) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground
+            style = MiuixTheme.textStyles.title1,
+            color = MiuixTheme.colorScheme.onBackground
         )
         if (!subtitle.isNullOrBlank()) {
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
     }
@@ -253,7 +252,7 @@ fun MobileSectionHeader(title: String, subtitle: String? = null) {
 @Composable
 fun MobileLoadingState(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(modifier = Modifier.size(36.dp), color = MaterialTheme.colorScheme.primary)
+        InfiniteProgressIndicator(modifier = Modifier.size(36.dp), color = MiuixTheme.colorScheme.primary)
     }
 }
 
@@ -272,14 +271,14 @@ fun MobileEmptyState(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
+            style = MiuixTheme.textStyles.title1,
+            color = MiuixTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
         Text(
             text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.Center
         )
         if (actionText != null && onAction != null) {

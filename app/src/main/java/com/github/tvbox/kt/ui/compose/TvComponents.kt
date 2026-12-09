@@ -22,8 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
-import com.github.tvbox.kt.ui.miuix.CircularProgressIndicator
-import com.github.tvbox.kt.ui.miuix.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -54,18 +52,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.github.tvbox.kt.ui.miuix.Border
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.ButtonDefaults
-import com.github.tvbox.kt.ui.miuix.Card
-import com.github.tvbox.kt.ui.miuix.CardDefaults
-import com.github.tvbox.kt.ui.miuix.ExperimentalTvMaterial3Api
-import com.github.tvbox.kt.ui.miuix.FilterChip
-import com.github.tvbox.kt.ui.miuix.FilterChipDefaults
-import com.github.tvbox.kt.ui.miuix.Glow
-import com.github.tvbox.kt.ui.miuix.Icon
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonColors
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardColors
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.bean.Movie
 import com.github.tvbox.kt.util.PlatformInput
@@ -113,21 +109,16 @@ fun TvActionButton(
 ) {
     Button(
         onClick = onClick,
+
         enabled = enabled,
+
         modifier = modifier
             .height(TvSpec.ActionHeight)
             .tvPointerClickable(onClick = onClick, enabled = enabled),
-        shape = ButtonDefaults.shape(RoundedCornerShape(50)),
-        colors = ButtonDefaults.colors(
-            containerColor = if (emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = if (emphasized) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-            focusedContainerColor = if (emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
-            focusedContentColor = if (emphasized) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
-        ),
-        scale = ButtonDefaults.scale(focusedScale = 1.03f),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
-    ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+        cornerRadius = 50.dp,
+        colors = ButtonColors(color = if (emphasized) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceVariant, disabledColor = MiuixTheme.colorScheme.disabledOnSurface, contentColor = if (emphasized) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurfaceVariantSummary, disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface)) {
+        Text(text = text, style = MiuixTheme.textStyles.button, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -140,19 +131,13 @@ fun TvIconButton(
 ) {
     Button(
         onClick = onClick,
+
         modifier = modifier
             .size(48.dp)
             .tvPointerClickable(onClick = onClick),
-        shape = ButtonDefaults.shape(CircleShape),
-        colors = ButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ),
-        scale = ButtonDefaults.scale(focusedScale = 1.05f),
-        contentPadding = PaddingValues(0.dp)
-    ) {
+        insideMargin = PaddingValues(0.dp),
+        cornerRadius = TvSpec.CornerMd,
+        colors = ButtonColors(color = MiuixTheme.colorScheme.surfaceVariant, disabledColor = MiuixTheme.colorScheme.disabledOnSurface, contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary, disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface)) {
         Icon(painter = painter, contentDescription = contentDescription)
     }
 }
@@ -172,6 +157,7 @@ fun TvListItem(
     val compactHeight = LocalTvLayoutMetrics.current.compactHeight
     Card(
         onClick = onClick,
+
         modifier = modifier
             .fillMaxWidth()
             .height(if (compactHeight) 56.dp else 68.dp)
@@ -179,21 +165,8 @@ fun TvListItem(
             .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .tvPointerClickable(onClick = onClick),
-        shape = CardDefaults.shape(RoundedCornerShape(TvSpec.CornerMd)),
-        colors = CardDefaults.colors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-            focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ),
-        scale = CardDefaults.scale(focusedScale = 1.02f),
-        border = CardDefaults.border(
-            focusedBorder = Border(
-                border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(TvSpec.CornerMd)
-            )
-        )
-    ) {
+        cornerRadius = TvSpec.CornerMd,
+        colors = CardColors(color = if (selected) MiuixTheme.colorScheme.primaryContainer else MiuixTheme.colorScheme.surfaceVariant, contentColor = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurfaceVariantSummary)) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -202,7 +175,7 @@ fun TvListItem(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MiuixTheme.textStyles.title3,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
@@ -210,8 +183,8 @@ fun TvListItem(
             if (!value.isNullOrBlank()) {
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -237,7 +210,6 @@ fun TvListItem(
     }
 }
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvFilterChip(
     text: String,
@@ -248,27 +220,17 @@ fun TvFilterChip(
     focusRequester: FocusRequester? = null
 ) {
     val compactHeight = LocalTvLayoutMetrics.current.compactHeight
-    FilterChip(
+    AppFilterChip(
         selected = selected,
+
         onClick = onClick,
+
         modifier = modifier
             .height(if (compactHeight) 40.dp else TvSpec.ChipHeight)
             .onFocusChanged { if (it.isFocused) onFocus() }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .tvPointerClickable(onClick = onClick),
-        colors = FilterChipDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            focusedSelectedContainerColor = MaterialTheme.colorScheme.primary,
-            focusedSelectedContentColor = MaterialTheme.colorScheme.onPrimary
-        ),
-        scale = FilterChipDefaults.scale(focusedScale = 1.04f)
-    ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            .tvPointerClickable(onClick = onClick)) {
+        Text(text = text, style = MiuixTheme.textStyles.button, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -289,7 +251,8 @@ fun TvMediaCard(
     val description = listOf(name, note).filter { !it.isNullOrBlank() }.joinToString("，")
     Card(
         onClick = onClick,
-        onLongClick = onLongClick,
+        onLongPress = onLongClick,
+
         modifier = Modifier
             .width(cardWidth)
             .height(cardHeight)
@@ -300,27 +263,8 @@ fun TvMediaCard(
                 role = Role.Button
             }
             .tvPointerClickable(onClick = onClick, onLongClick = onLongClick),
-        shape = CardDefaults.shape(PosterShape),
-        colors = CardDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = Color.White,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedContentColor = Color.White
-        ),
-        scale = CardDefaults.scale(focusedScale = 1.05f),
-        border = CardDefaults.border(
-            focusedBorder = Border(
-                border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                shape = PosterShape
-            )
-        ),
-        glow = CardDefaults.glow(
-            focusedGlow = Glow(
-                elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                elevation = 8.dp
-            )
-        )
-    ) {
+        cornerRadius = TvSpec.CornerCard,
+        colors = CardColors(color = MiuixTheme.colorScheme.surfaceVariant, contentColor = Color.White)) {
         Box(modifier = Modifier.fillMaxSize()) {
             TvPosterImage(
                 name = name,
@@ -352,7 +296,7 @@ fun TvMediaCard(
                 if (!note.isNullOrBlank()) {
                     Text(
                         text = note,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MiuixTheme.textStyles.footnote1,
                         color = TvColors.ValueText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -360,7 +304,7 @@ fun TvMediaCard(
                 }
                 Text(
                     text = name.ifBlank { "未命名" },
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MiuixTheme.textStyles.title3,
                     color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -373,7 +317,7 @@ fun TvMediaCard(
                 ) {
                     Text(
                         text = "删除",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MiuixTheme.textStyles.title1,
                         color = TvColors.Accent
                     )
                 }
@@ -385,13 +329,12 @@ fun TvMediaCard(
 @Composable
 fun TvProgressIndicator(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    color: Color = MiuixTheme.colorScheme.primary,
+    trackColor: Color = MiuixTheme.colorScheme.surfaceVariant,
     strokeWidth: Dp = 3.dp
 ) {
-    CircularProgressIndicator(
+    InfiniteProgressIndicator(
         color = color,
-        trackColor = trackColor,
         strokeWidth = strokeWidth,
         modifier = modifier
     )
@@ -401,8 +344,11 @@ fun TvProgressIndicator(
 fun TvLinearProgressIndicator(progress: Int, modifier: Modifier = Modifier) {
     LinearProgressIndicator(
         progress = { progress.coerceIn(0, 100) / 100f },
-        color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        colors = ProgressIndicatorColors(
+            foregroundColor = MiuixTheme.colorScheme.primary,
+            disabledForegroundColor = MiuixTheme.colorScheme.disabledPrimary,
+            backgroundColor = MiuixTheme.colorScheme.surfaceVariant,
+        ),
         modifier = modifier
     )
 }
@@ -424,7 +370,8 @@ fun TvPosterCard(
     val description = listOf(name, note).filter { it.isNotBlank() }.joinToString("，")
     Card(
         onClick = onClick,
-        onLongClick = onLongClick,
+        onLongPress = onLongClick,
+
         modifier = modifier
             .width(cardWidth)
             .height(cardHeight)
@@ -434,27 +381,8 @@ fun TvPosterCard(
                 role = Role.Button
             }
             .tvPointerClickable(onClick = onClick, onLongClick = onLongClick),
-        shape = CardDefaults.shape(PosterShape),
-        colors = CardDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = Color.White,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedContentColor = Color.White
-        ),
-        scale = CardDefaults.scale(focusedScale = 1.05f),
-        border = CardDefaults.border(
-            focusedBorder = Border(
-                border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                shape = PosterShape
-            )
-        ),
-        glow = CardDefaults.glow(
-            focusedGlow = Glow(
-                elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                elevation = 8.dp
-            )
-        )
-    ) {
+        cornerRadius = TvSpec.CornerCard,
+        colors = CardColors(color = MiuixTheme.colorScheme.surfaceVariant, contentColor = Color.White)) {
         Box(modifier = Modifier.fillMaxSize()) {
             TvPosterImage(
                 name = name,
@@ -491,7 +419,7 @@ fun TvPosterCard(
                 if (note.isNotBlank()) {
                     Text(
                         text = note,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MiuixTheme.textStyles.footnote1,
                         color = TvColors.ValueText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -499,7 +427,7 @@ fun TvPosterCard(
                 }
                 Text(
                     text = name.ifBlank { "未命名" },
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MiuixTheme.textStyles.title3,
                     color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -514,7 +442,7 @@ fun TvPosterCard(
                 ) {
                     Text(
                         text = "删除",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MiuixTheme.textStyles.title1,
                         color = TvColors.Accent
                     )
                 }
@@ -542,7 +470,8 @@ fun TvFeaturedContent(
     ).take(3).joinToString("  ·  ")
     Card(
         onClick = onClick,
-        onLongClick = onLongClick,
+        onLongPress = onLongClick,
+
         modifier = modifier
             .fillMaxWidth()
             .height(height)
@@ -551,27 +480,8 @@ fun TvFeaturedContent(
                 role = Role.Button
             }
             .tvPointerClickable(onClick = onClick, onLongClick = onLongClick),
-        shape = CardDefaults.shape(RoundedCornerShape(TvSpec.CornerLg)),
-        colors = CardDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = Color.White,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedContentColor = Color.White
-        ),
-        scale = CardDefaults.scale(focusedScale = 1.015f),
-        border = CardDefaults.border(
-            focusedBorder = Border(
-                border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(TvSpec.CornerLg)
-            )
-        ),
-        glow = CardDefaults.glow(
-            focusedGlow = Glow(
-                elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                elevation = 10.dp
-            )
-        )
-    ) {
+        cornerRadius = TvSpec.CornerLg,
+        colors = CardColors(color = MiuixTheme.colorScheme.surfaceVariant, contentColor = Color.White)) {
         Box(modifier = Modifier.fillMaxSize()) {
             TvPosterImage(
                 name = name,
@@ -617,9 +527,9 @@ fun TvFeaturedContent(
                 Text(
                     text = name.ifBlank { "今日精选" },
                     style = if (compactHero) {
-                        MaterialTheme.typography.headlineMedium
+                        MiuixTheme.textStyles.headline1
                     } else {
-                        MaterialTheme.typography.displaySmall
+                        MiuixTheme.textStyles.headline1
                     },
                     color = Color.White,
                     maxLines = 1,
@@ -629,9 +539,9 @@ fun TvFeaturedContent(
                     Text(
                         text = metadata,
                         style = if (compactHero) {
-                            MaterialTheme.typography.bodySmall
+                            MiuixTheme.textStyles.footnote1
                         } else {
-                            MaterialTheme.typography.bodyMedium
+                            MiuixTheme.textStyles.body2
                         },
                         color = Color.White.copy(alpha = 0.78f),
                         maxLines = 1,
@@ -641,7 +551,7 @@ fun TvFeaturedContent(
                 Row(
                     modifier = Modifier
                         .background(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
+                            MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
                             RoundedCornerShape(50)
                         )
                         .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -651,17 +561,17 @@ fun TvFeaturedContent(
                     Icon(
                         painter = painterResource(R.drawable.icon_play),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = MiuixTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(if (compactHero) 16.dp else 18.dp)
                     )
                     Text(
                         text = "查看详情",
                         style = if (compactHero) {
-                            MaterialTheme.typography.labelMedium
+                            MiuixTheme.textStyles.footnote1
                         } else {
-                            MaterialTheme.typography.labelLarge
+                            MiuixTheme.textStyles.button
                         },
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MiuixTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
@@ -681,6 +591,7 @@ fun TvQuickAction(
     val compactHeight = LocalTvLayoutMetrics.current.compactHeight
     Card(
         onClick = onClick,
+
         modifier = modifier
             .width(if (showLabel) 76.dp else 52.dp)
             .height(if (compactHeight) 56.dp else 64.dp)
@@ -706,21 +617,8 @@ fun TvQuickAction(
                 }
             }
             .tvPointerClickable(onClick = onClick),
-        shape = CardDefaults.shape(RoundedCornerShape(TvSpec.CornerMd)),
-        colors = CardDefaults.colors(
-            containerColor = TvColors.PanelElevated,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ),
-        scale = CardDefaults.scale(focusedScale = 1.04f),
-        border = CardDefaults.border(
-            focusedBorder = Border(
-                border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(TvSpec.CornerMd)
-            )
-        )
-    ) {
+        cornerRadius = TvSpec.CornerMd,
+        colors = CardColors(color = TvColors.PanelElevated, contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -732,7 +630,7 @@ fun TvQuickAction(
                 modifier = Modifier
                     .size(28.dp)
                     .background(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                        MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -740,7 +638,7 @@ fun TvQuickAction(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = MiuixTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -748,7 +646,7 @@ fun TvQuickAction(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MiuixTheme.textStyles.footnote1,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -766,14 +664,14 @@ fun TvSectionHeader(
     Column(modifier = modifier) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            style = MiuixTheme.textStyles.title1,
+            color = MiuixTheme.colorScheme.onSurface
         )
         if (!subtitle.isNullOrBlank()) {
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
@@ -787,7 +685,7 @@ fun TvBadge(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium,
+        style = MiuixTheme.textStyles.footnote1,
         color = Color.White,
         maxLines = 1,
         modifier = modifier
@@ -806,8 +704,8 @@ fun TvLoadingState(modifier: Modifier = Modifier) {
             TvProgressIndicator(color = TvColors.Accent, strokeWidth = 3.dp)
             Text(
                 text = "正在加载…",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(top = 16.dp)
             )
         }
@@ -836,26 +734,26 @@ fun TvEmptyState(
             Box(
                 modifier = Modifier
                     .size(72.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                    .background(MiuixTheme.colorScheme.surfaceVariant, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.icon_img_placeholder),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.size(32.dp)
                 )
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title1,
+                color = MiuixTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
             Text(
                 text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 420.dp)
             )

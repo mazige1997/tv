@@ -24,10 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.ButtonDefaults
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 import java.io.File
 
 @Composable
@@ -58,7 +58,7 @@ fun TransferScreen(
                     modifier = Modifier
                         .size((metrics.width * 0.20f).coerceIn(180.dp, 260.dp))
                         .background(
-                            MaterialTheme.colorScheme.surfaceVariant,
+                            MiuixTheme.colorScheme.surfaceVariant,
                             RoundedCornerShape(TvSpec.CornerLg)
                         )
                         .padding(12.dp)
@@ -77,8 +77,8 @@ fun TransferScreen(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = address,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -91,8 +91,8 @@ fun TransferScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = status,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     textAlign = TextAlign.Center
                 )
             }
@@ -101,7 +101,7 @@ fun TransferScreen(
                 modifier = Modifier
                     .width(1.dp)
                     .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.borderVariant)
+                    .background(MiuixTheme.colorScheme.outline)
             )
 
             Column(
@@ -111,8 +111,8 @@ fun TransferScreen(
             ) {
                 Text(
                     text = "已上传文件",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MiuixTheme.textStyles.title1,
+                    color = MiuixTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
                 if (files.isEmpty()) {
@@ -126,7 +126,7 @@ fun TransferScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
-                                MaterialTheme.colorScheme.surfaceVariant,
+                                MiuixTheme.colorScheme.surfaceVariant,
                                 RoundedCornerShape(TvSpec.CornerLg)
                             )
                             .padding(8.dp),
@@ -150,18 +150,18 @@ fun TransferScreen(
                                         .width(88.dp)
                                         .height(TvSpec.ActionHeight)
                                         .tvPointerClickable(onClick = { onDeleteFile(file) }),
-                                    shape = ButtonDefaults.shape(RoundedCornerShape(50)),
-                                    colors = ButtonDefaults.colors(
-                                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                        focusedContainerColor = MaterialTheme.colorScheme.error,
-                                        focusedContentColor = MaterialTheme.colorScheme.onError
+                                    cornerRadius = 50.dp,
+                                    colors = ButtonColors(
+                                        color = MiuixTheme.colorScheme.errorContainer,
+                                        disabledColor = MiuixTheme.colorScheme.disabledOnSurface,
+                                        contentColor = MiuixTheme.colorScheme.onErrorContainer,
+                                        disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
                                     ),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                    insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 ) {
                                     Text(
                                         text = "删除",
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = MiuixTheme.textStyles.button,
                                         maxLines = 1
                                     )
                                 }

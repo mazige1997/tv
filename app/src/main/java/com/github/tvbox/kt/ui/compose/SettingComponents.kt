@@ -9,11 +9,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.tvbox.kt.ui.miuix.Button
-import com.github.tvbox.kt.ui.miuix.ButtonDefaults
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Switch
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 fun SettingRow(
@@ -59,19 +59,19 @@ fun SettingGroupHeader(
             .fillMaxWidth()
             .height(48.dp)
             .tvPointerClickable(onClick = onClick),
-        shape = ButtonDefaults.shape(RoundedCornerShape(TvSpec.CornerSm)),
-        colors = ButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedContentColor = MaterialTheme.colorScheme.primary
+        cornerRadius = TvSpec.CornerSm,
+        minWidth = 0.dp,
+        colors = ButtonColors(
+            color = MiuixTheme.colorScheme.background,
+            disabledColor = MiuixTheme.colorScheme.disabledOnSurface,
+            contentColor = MiuixTheme.colorScheme.onBackground,
+            disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
         ),
-        scale = ButtonDefaults.scale(focusedScale = 1.0f),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+        insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
     ) {
         Text(
             text = if (collapsed) "▸  $title" else "▾  $title",
-            style = MaterialTheme.typography.titleMedium,
+            style = MiuixTheme.textStyles.title2,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )

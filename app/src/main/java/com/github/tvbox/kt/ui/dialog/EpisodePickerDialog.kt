@@ -1,4 +1,5 @@
 package com.github.tvbox.kt.ui.dialog
+import com.github.tvbox.kt.ui.compose.AppChip
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -12,10 +13,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.github.tvbox.kt.ui.miuix.FilterChip
-import com.github.tvbox.kt.ui.miuix.FilterChipDefaults
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,12 +49,12 @@ class EpisodePickerDialog(
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(
                     text = "选集",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MiuixTheme.textStyles.headline1,
                     color = TvColors.GroupTitle
                 )
                 Text(
                     text = "  $flagName · 共${names.size}集",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MiuixTheme.textStyles.button,
                     color = TvColors.HintText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -72,32 +71,16 @@ class EpisodePickerDialog(
             ) {
                 itemsIndexed(names, key = { index, name -> "$index\u0001$name" }) { index, name ->
                     val selected = index == currentIndex
-                    FilterChip(
+                    AppChip(
+                        text = name,
                         selected = selected,
                         onClick = {
                             dismiss()
                             onSelect(index)
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = TvColors.PanelElevated,
-                            labelColor = TvColors.RowText,
-                            selectedContainerColor = TvColors.Accent,
-                            selectedLabelColor = androidx.compose.ui.graphics.Color(0xFF003C36)
-                        ),
-                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp)),
-                        label = {
-                            Text(
-                                text = name,
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
                     )
                 }
             }

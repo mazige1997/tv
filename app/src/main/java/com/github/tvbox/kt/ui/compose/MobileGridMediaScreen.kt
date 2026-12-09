@@ -17,21 +17,18 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Delete
-import com.github.tvbox.kt.ui.miuix.ExperimentalMaterial3Api
-import com.github.tvbox.kt.ui.miuix.Icon
-import com.github.tvbox.kt.ui.miuix.IconButton
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Scaffold
-import com.github.tvbox.kt.ui.miuix.Text
-import com.github.tvbox.kt.ui.miuix.TopAppBar
-import com.github.tvbox.kt.ui.miuix.TopAppBarDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.kt.util.PlatformInput
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AdaptiveGridMediaScreen(
     title: String,
@@ -70,7 +67,7 @@ fun AdaptiveGridMediaScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MobileGridMediaScreen(
     title: String,
@@ -83,16 +80,13 @@ private fun MobileGridMediaScreen(
     onItemDelete: (Int) -> Unit
 ) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets(0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                ),
-                title = { Text(title) },
+            AppTopBar(
+                title = title,
+                containerColor = MiuixTheme.colorScheme.background,
+                titleColor = MiuixTheme.colorScheme.onBackground,
                 actions = {
                     IconButton(onClick = onToggleDelMode) {
                         Icon(Icons.Rounded.Delete, contentDescription = "切换删除模式")
@@ -107,7 +101,7 @@ private fun MobileGridMediaScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.background)
                 .padding(padding)
         ) {
             if (mediaItems.isEmpty()) {

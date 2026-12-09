@@ -50,8 +50,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 import com.github.tvbox.kt.bean.Movie
 import com.github.tvbox.kt.util.PlatformInput
 
@@ -110,7 +110,7 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(MiuixTheme.colorScheme.background)
             ) {
                 key("home-status") {
                     if (!ui.topHidden) {
@@ -212,7 +212,7 @@ private fun QuickActionBar(onEntryClick: (String) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+            .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.55f))
             .horizontalScroll(rememberScrollState())
             .padding(metrics.contentPadding)
             .focusRestorer()
@@ -240,7 +240,7 @@ private fun QuickActionPanel(onEntryClick: (String) -> Unit) {
             .width(184.dp)
             .fillMaxHeight()
             .background(
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
+                MiuixTheme.colorScheme.surface.copy(alpha = 0.38f),
                 RoundedCornerShape(16.dp)
             )
             .padding(8.dp),
@@ -386,8 +386,8 @@ private fun UserHomePage(
                 ) {
                     Text(
                         text = "更多精彩内容即将上线",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(vertical = 24.dp)
                     )
                 }
@@ -447,8 +447,8 @@ private fun UserHomePage(
             item(key = "hint", contentType = "section") {
                 Text(
                     text = if (PlatformInput.isTv) "MENU 键快速搜索" else "长按影片可快速搜索",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
@@ -565,8 +565,8 @@ private fun GridHomePage(
                     Spacer(modifier = Modifier.size(10.dp))
                     Text(
                         text = "正在加载更多",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
                 }
             }

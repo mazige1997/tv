@@ -28,11 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.github.tvbox.kt.ui.miuix.AssistChip
-import com.github.tvbox.kt.ui.miuix.AssistChipDefaults
-import com.github.tvbox.kt.ui.miuix.ExperimentalTvMaterial3Api
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
 
 data class FastVideoUi(
     val name: String,
@@ -73,7 +70,7 @@ fun FastSearchScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.background)
                 .padding(metrics.contentPadding)
         ) {
             Row(
@@ -162,7 +159,7 @@ private fun SearchStatus(line1: String, line2: String, compact: Boolean) {
             )
             .border(
                 1.dp,
-                MaterialTheme.colorScheme.borderVariant,
+                MiuixTheme.colorScheme.outline,
                 RoundedCornerShape(TvSpec.CornerMd)
             )
             .padding(horizontal = 14.dp),
@@ -171,22 +168,21 @@ private fun SearchStatus(line1: String, line2: String, compact: Boolean) {
     ) {
         Text(
             text = line1,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.title2,
+            color = MiuixTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             text = line2,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            style = MiuixTheme.textStyles.button,
+            color = MiuixTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun WordRow(
     words: List<String>,
@@ -198,21 +194,14 @@ private fun WordRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(words.size, key = { index -> "${words[index]}\u0001$index" }) { index ->
-            AssistChip(
+            AppChip(
+                text = words[index],
+                selected = false,
                 onClick = { onWordClick(words[index]) },
                 modifier = Modifier
                     .height(TvSpec.ActionHeight)
                     .tvPointerClickable(onClick = { onWordClick(words[index]) }),
-                colors = AssistChipDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                scale = AssistChipDefaults.scale(focusedScale = 1.03f)
-            ) {
-                Text(text = words[index], style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            }
+            )
         }
     }
 }

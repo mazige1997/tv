@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.sp
  * Legacy TV typography / spacing / color scale.
  *
  * The Material3 theming from this file is now provided by Miuix
- * (see [com.github.tvbox.kt.ui.miuix.AppTheme]); only the shared design tokens
+ * (see [AppTheme]); only the shared design tokens
  * remain here so all screens keep compiling unchanged.
  */
 object TvSpec {

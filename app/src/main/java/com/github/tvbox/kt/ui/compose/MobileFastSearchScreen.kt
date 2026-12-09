@@ -18,14 +18,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed as rowItemsIndexed
-import com.github.tvbox.kt.ui.miuix.AssistChip
-import com.github.tvbox.kt.ui.miuix.ExperimentalMaterial3Api
-import com.github.tvbox.kt.ui.miuix.FilterChip
-import com.github.tvbox.kt.ui.miuix.MaterialTheme
-import com.github.tvbox.kt.ui.miuix.Scaffold
-import com.github.tvbox.kt.ui.miuix.Text
-import com.github.tvbox.kt.ui.miuix.TopAppBar
-import com.github.tvbox.kt.ui.miuix.TopAppBarDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.kt.util.PlatformInput
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AdaptiveFastSearchScreen(
     state: FastSearchUiSnapshot,
@@ -60,7 +55,7 @@ fun AdaptiveFastSearchScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MobileFastSearchScreen(
     state: FastSearchUiSnapshot,
@@ -70,34 +65,21 @@ private fun MobileFastSearchScreen(
 ) {
     val results = if (state.showMainGrid) state.mainResults else state.filterResults
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets(0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                ),
-                title = {
-                    Column {
-                        Text("聚合搜索", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            text = "${state.statusLine1} · ${state.statusLine2}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+            AppTopBar(
+                title = "聚合搜索",
+                subtitle = "${state.statusLine1} · ${state.statusLine2}",
+                containerColor = MiuixTheme.colorScheme.background,
+                titleColor = MiuixTheme.colorScheme.onBackground,
             )
         }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.background)
                 .padding(padding)
         ) {
             if (state.words.isNotEmpty()) {
@@ -106,7 +88,7 @@ private fun MobileFastSearchScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     rowItemsIndexed(state.words, key = { index, word -> "$word\u0001$index" }) { _, word ->
-                        AssistChip(onClick = { onWordClick(word) }, label = { Text(word) })
+                        AppChip(text = word, selected = false, onClick = { onWordClick(word) })
                     }
                 }
             }
@@ -116,10 +98,10 @@ private fun MobileFastSearchScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     rowItemsIndexed(state.sites, key = { index, site -> "$site\u0001$index" }) { index, site ->
-                        FilterChip(
+                        AppChip(
+                            text = site,
                             selected = site == state.selectedSite,
                             onClick = { onSiteClick(site) },
-                            label = { Text(site) }
                         )
                     }
                 }
