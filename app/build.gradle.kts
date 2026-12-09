@@ -120,7 +120,7 @@ android {
 
     defaultConfig {
         applicationId = "com.github.tvbox.osc.jun"   // 与原版一致,配置/历史数据可直接沿用
-        minSdk = 23
+        minSdk = 24                                   // Miuix 0.9.5-rc05 AAR 要求 minSdk>=24
         targetSdk = 28                                // 电视盒兼容性:维持原版行为
         versionCode = 2
         versionName = "2.0.0-kt"
