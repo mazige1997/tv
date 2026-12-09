@@ -100,8 +100,8 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
     private fun configureMobileSystemUi() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = false
+        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightNavigationBars = false
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
             val insetTypes = if (PlaybackSystemUi.isFullscreen(this)) {
                 WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()

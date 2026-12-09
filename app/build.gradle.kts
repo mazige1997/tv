@@ -282,6 +282,9 @@ dependencies {
     compileOnly("javax.servlet:javax.servlet-api:3.1.0")
     implementation("com.google.zxing:core:3.3.0")
     implementation("androidx.appcompat:appcompat:1.3.0")
+    // BaseDialog 继承 androidx.activity.ComponentDialog(该类自 activity 1.5.0 起提供)。
+    // 迁移到 Miuix 后失去原先传递引入的 activity 依赖,需显式声明,否则所有 Dialog 连锁报 unresolved。
+    implementation("androidx.activity:activity:1.5.1")
 
     // ---- Compose UI(Miuix)----
     // BOM 2026.11.01 对应 AndroidX Compose 1.13.0,与 Miuix 依赖的 CMP 1.13.0 对齐。
@@ -294,6 +297,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material:material-icons-extended")
+    // TvLayout 仍用 androidx.compose.material3.windowsizeclass 做尺寸分档(与 Miuix 无关的独立工具类)。
+    implementation("androidx.compose.material3:material3-window-size-class")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("androidx.media:media:1.2.1")

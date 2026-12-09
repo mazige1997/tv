@@ -2,6 +2,11 @@ package com.github.tvbox.kt.ui.miuix
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -11,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * Material3 / tv-material3 named composables backed by Miuix.
@@ -247,9 +253,9 @@ fun TopAppBar(
 ) {
     androidx.compose.foundation.layout.Row(
         modifier = modifier
-            .androidx.compose.foundation.layout.fillMaxWidth()
-            .androidx.compose.foundation.layout.height(56.dp)
-            .androidx.compose.foundation.layout.padding(horizontal = 8.dp),
+            .fillMaxWidth()
+            .height(56.dp)
+            .padding(horizontal = 8.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         navigationIcon()
@@ -285,8 +291,8 @@ fun RowScope.NavigationBarItem(
 ) {
     androidx.compose.foundation.layout.Column(
         modifier = modifier
-            .androidx.compose.foundation.layout.weight(1f)
-            .androidx.compose.foundation.clickable(enabled = enabled) { onClick() },
+            .weight(1f)
+            .clickable(enabled = enabled) { onClick() },
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
     ) {
         icon()
@@ -300,6 +306,7 @@ fun FilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
     colors: FilterChipColorsToken = FilterChipDefaults.colors(),
     scale: ChipScaleToken = FilterChipDefaults.scale(),
     leadingIcon: @Composable (() -> Unit)? = null,
@@ -324,11 +331,11 @@ fun FilterChip(
 @Composable
 fun AssistChip(
     onClick: () -> Unit,
-    label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: AssistChipColorsToken = AssistChipDefaults.colors(),
     scale: ChipScaleToken = AssistChipDefaults.scale(),
+    label: @Composable () -> Unit,
 ) {
     MiuixButton(
         onClick = onClick,

@@ -30,6 +30,17 @@ object ButtonDefaults {
         disabledContentColor: Color = MaterialTheme.colorScheme.disabledOnSecondaryVariant,
     ): ButtonColorsToken = ButtonColorsToken(containerColor, contentColor, disabledContainerColor, disabledContentColor)
 
+    // Material3 兼容别名:旧调用点用 ButtonDefaults.buttonColors(...)
+    @Composable
+    fun buttonColors(
+        containerColor: Color = MaterialTheme.colorScheme.secondaryVariant,
+        contentColor: Color = MaterialTheme.colorScheme.onSecondaryVariant,
+        focusedContainerColor: Color = containerColor,
+        focusedContentColor: Color = contentColor,
+        disabledContainerColor: Color = MaterialTheme.colorScheme.disabledSecondaryVariant,
+        disabledContentColor: Color = MaterialTheme.colorScheme.disabledOnSecondaryVariant,
+    ): ButtonColorsToken = colors(containerColor, contentColor, focusedContainerColor, focusedContentColor, disabledContainerColor, disabledContentColor)
+
     fun scale(focusedScale: Float = 1f, pressedScale: Float = 1f): ButtonScaleToken =
         ButtonScaleToken(focusedScale, pressedScale)
 

@@ -40,6 +40,7 @@ import com.github.tvbox.kt.ui.miuix.ButtonDefaults
 import com.github.tvbox.kt.ui.miuix.Icon
 import com.github.tvbox.kt.ui.miuix.MaterialTheme
 import com.github.tvbox.kt.ui.miuix.Tab
+import com.github.tvbox.kt.ui.miuix.TabDefaults
 import com.github.tvbox.kt.ui.miuix.TabRow
 import com.github.tvbox.kt.ui.miuix.TabRowDefaults
 import com.github.tvbox.kt.ui.miuix.Text

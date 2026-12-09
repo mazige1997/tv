@@ -9,8 +9,7 @@ package com.github.tvbox.kt.ui.miuix
 @Target(
     AnnotationTarget.CLASS,
     AnnotationTarget.FUNCTION,
-    AnnotationTarget.PROPERTY,
-    AnnotationTarget.FILE,
+    AnnotationTarget.PROPERTY
 )
 annotation class ExperimentalMaterial3Api
 
@@ -19,7 +18,6 @@ annotation class ExperimentalMaterial3Api
 @Target(
     AnnotationTarget.CLASS,
     AnnotationTarget.FUNCTION,
-    AnnotationTarget.PROPERTY,
-    AnnotationTarget.FILE,
+    AnnotationTarget.PROPERTY
 )
 annotation class ExperimentalTvMaterial3Api
