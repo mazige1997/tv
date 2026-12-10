@@ -88,8 +88,8 @@ class LiveEpgAdapter : BaseQuickAdapter<Epginfo, BaseViewHolder>(R.layout.epglis
                 textview.freezesText = true
                 timeview.freezesText = true
                 shiyi.text = "回看中"
-                shiyi.setTextColor(Color.RED)
-                shiyi.setBackgroundColor(Color.rgb(12, 255, 0))
+                shiyi.setTextColor(Color.WHITE)
+                shiyi.setBackgroundColor(mContext.resources.getColor(R.color.color_CBF46A))
                 if (now >= value.startdateTime!! && now <= value.enddateTime!!) {
                     shiyi.visibility = View.VISIBLE
                     shiyi.setBackgroundColor(Color.YELLOW)
@@ -169,8 +169,8 @@ class MyEpgAdapter(private val data: List<Epginfo>, private val context: android
             timeview.setTextColor(Color.WHITE)
             if (i == defaultSelection) {
                 wqddg_AudioWaveView.visibility = View.VISIBLE
-                textview.setTextColor(Color.rgb(0, 153, 255))
-                timeview.setTextColor(Color.rgb(0, 153, 255))
+                textview.setTextColor(context.resources.getColor(R.color.color_1890FF))
+                timeview.setTextColor(context.resources.getColor(R.color.color_1890FF))
                 textview.freezesText = true
                 timeview.freezesText = true
             } else {
