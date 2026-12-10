@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
-import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Slider
@@ -237,9 +236,12 @@ private fun MobileDetailScreen(
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = onPlay, modifier = Modifier.weight(1f)) {
-                            Text(state.playText)
-                        }
+                        AppButton(
+                            text = state.playText,
+                            onClick = onPlay,
+                            modifier = Modifier.weight(1f),
+                            primary = true,
+                        )
                         AppOutlinedButton(onClick = onCollect, modifier = Modifier.weight(1f)) {
                             Text(state.collectText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }

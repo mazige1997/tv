@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed as listItemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -44,13 +43,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.tvbox.kt.util.PlatformInput
 
 enum class SearchUiStatus { IDLE, LOADING, EMPTY, SUCCESS }
@@ -192,40 +188,18 @@ private fun SearchControls(
                 modifier = Modifier.weight(1f)
             )
         }
-        BasicTextField(
+        top.yukonga.miuix.kmp.basic.TextField(
             value = state.query,
             onValueChange = onQueryChange,
-            singleLine = true,
-            textStyle = TextStyle(color = TvColors.RowText, fontSize = 16.sp),
-            cursorBrush = SolidColor(TvColors.Accent),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester),
-            decorationBox = { inner ->
-                val shape = RoundedCornerShape(8.dp)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .clip(shape)
-                        .background(TvColors.PanelIdle)
-                        .border(1.dp, TvColors.StrokeIdle, shape)
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (state.query.isEmpty()) {
-                        Text(
-                            text = "请输入要搜索的内容",
-                            color = TvColors.HintText,
-                            style = MiuixTheme.textStyles.body1,
-                            maxLines = 1
-                        )
-                    }
-                    inner()
-                }
-            }
+            label = "请输入要搜索的内容",
+            useLabelAsPlaceholder = true,
+            singleLine = true,
+            maxLines = 1,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -262,41 +236,14 @@ private fun SearchTextButton(
     primary: Boolean = false,
     enabled: Boolean = true
 ) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(8.dp)
-    Box(
-        modifier = modifier
-            .height(48.dp)
-            .clip(shape)
-            .background(
-                when {
-                    !enabled -> TvColors.PanelIdle
-                    primary -> TvColors.Accent
-                    else -> TvColors.PanelElevated
-                }
-            )
-            .border(
-                width = if (focused && enabled) 2.dp else 1.dp,
-                color = if (focused && enabled) TvColors.RowText else TvColors.StrokeIdle,
-                shape = shape
-            )
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .focusable(enabled)
-            .onFocusChanged { focused = it.isFocused },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = when {
-                !enabled -> TvColors.HintText
-                primary -> MiuixTheme.colorScheme.onPrimary
-                else -> TvColors.RowText
-            },
-            style = MiuixTheme.textStyles.body2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
+    // Miuix 原生 Button：主操作用 primary，次操作用 surfaceContainer，统一 12dp 圆角。
+    AppButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier.height(48.dp),
+        enabled = enabled,
+        primary = primary,
+    )
 }
 
 @Composable

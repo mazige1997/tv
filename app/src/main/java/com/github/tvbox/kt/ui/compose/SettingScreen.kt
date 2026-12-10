@@ -65,7 +65,6 @@ import java.io.File
 @Composable
 fun SettingScreen(activity: BaseActivity) {
     val context = LocalContext.current
-    val metrics = LocalTvLayoutMetrics.current
 
     // ---- 每项的显示值:初值来自 Hawk,点击后写回并刷新 ----
     val debugOpen = remember { mutableStateOf(if (Hawk.get(HawkConfig.DEBUG_OPEN, false)) "已打开" else "已关闭") }
@@ -169,12 +168,12 @@ fun SettingScreen(activity: BaseActivity) {
                     .widthIn(max = 1200.dp)
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    .padding(horizontal = metrics.horizontalGutter)
+                    .padding(horizontal = 12.dp)
                     .padding(
-                        top = metrics.verticalGutter / 2,
-                        bottom = metrics.verticalGutter * 2
+                        top = 8.dp,
+                        bottom = 32.dp
                     ),
-                verticalArrangement = Arrangement.spacedBy(metrics.contentGap)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
         // ===== 配置与数据源 =====
         SettingGroupHeader("配置与数据源", collapsed["config"] == true) { toggleSection("config") }
@@ -415,27 +414,26 @@ fun SettingScreen(activity: BaseActivity) {
 }
 }
 
-/** 设置页标题栏:左侧"设置"+青色强调,右侧当前站源,与首页 TopBar 风格统一。 */
+/** 设置页标题栏:Miuix 风格,背景与页面一致,左侧标题、右侧当前站源。 */
 @Composable
 private fun SettingPageHeader(siteName: String) {
-    val metrics = LocalTvLayoutMetrics.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
-            .background(TvColors.BadgeBg)
-            .padding(horizontal = metrics.horizontalGutter),
+            .height(56.dp)
+            .background(MiuixTheme.colorScheme.background)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = "设置",
-            style = MiuixTheme.textStyles.headline1,
+            style = MiuixTheme.textStyles.title1,
             color = MiuixTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.weight(1f))
         Text(
             text = siteName,
-            style = MiuixTheme.textStyles.button,
+            style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
