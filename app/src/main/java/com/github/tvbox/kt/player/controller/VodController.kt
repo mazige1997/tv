@@ -1050,7 +1050,18 @@ class VodController(context: Context) : BaseController(context) {
     }
 
     private fun getPlayerShortName(playerType: Int): String {
-        return PlayerHelper.getPlayerName(playerType)
+        // 控制条横向空间有限：用短名代替"EXO播放器"等全称。
+        return when (playerType) {
+            1 -> "IJK"
+            2 -> "EXO"
+            3 -> "MDK"
+            4 -> "MPV"
+            10 -> "MX"
+            11 -> "Reex"
+            12 -> "Kodi"
+            13 -> "TVBox"
+            else -> PlayerHelper.getPlayerName(playerType).removeSuffix("播放器")
+        }
     }
 
     private fun getCodecShortName(codecName: String): String {

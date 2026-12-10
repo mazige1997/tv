@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,8 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonColors
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -149,7 +152,12 @@ private fun MobileDetailScreen(
         return
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
-        val posterHeight = (maxWidth * 9f / 16f).coerceIn(180.dp, 320.dp)
+        // 手机竖屏：海报收敛到 16:9 的约 1/2 高度，避免首屏被大图占满；大屏保持原比例。
+        val posterHeight = if (AppType.isLargeScreen()) {
+            (maxWidth * 9f / 16f).coerceIn(180.dp, 320.dp)
+        } else {
+            (maxWidth * 9f / 16f).coerceIn(140.dp, 210.dp)
+        }
         val columns = when {
             maxWidth < 520.dp -> 3
             maxWidth < 840.dp -> 4
@@ -220,7 +228,7 @@ private fun MobileDetailScreen(
                     }
                     Text(
                         text = state.title,
-                        style = MiuixTheme.textStyles.headline1,
+                        style = AppType.cardTitle(),
                         color = MiuixTheme.colorScheme.onBackground,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -252,7 +260,52 @@ private fun MobileDetailScreen(
                         item(key = "source") { AppTextButton(text = "换源", onClick = onChangeSource) }
                     }
                     if (state.playUrl.isNotBlank()) {
-                        AppTextButton(onClick = onPlayUrlClick, text = state.playUrl)
+                        // 地址整条很长(含签名参数):改成紧凑的单行省略行 + "复制"入口,
+                        // 点击整行复制,不再让长 URL 换行铺满整屏。
+                        Button(
+                            onClick = onPlayUrlClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(40.dp)
+                                .tvPointerClickable(onClick = onPlayUrlClick),
+                            cornerRadius = TvSpec.CornerSm,
+                            minWidth = 0.dp,
+                            colors = ButtonColors(
+                                color = MiuixTheme.colorScheme.surfaceVariant,
+                                disabledColor = MiuixTheme.colorScheme.surfaceVariant,
+                                contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
+                            ),
+                            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "地址",
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
+                                Text(
+                                    text = state.playUrl.removePrefix("播放地址："),
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
+                                Text(
+                                    text = "复制",
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.primary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
                     val credits = listOf(
                         state.actor.takeIf { it.isNotBlank() }?.let { "演员：$it" },

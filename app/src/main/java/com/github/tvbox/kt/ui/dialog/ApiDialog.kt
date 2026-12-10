@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
@@ -107,28 +108,32 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
             })
         )
 
+        // 两列网格：中文四字标签不再被三等分挤压换行，手机/TV 都保持单行。
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             DialogButton("历史", { showHistory() }, primary = false, modifier = Modifier.weight(1f))
             DialogButton("本地点播", { listener?.onLocalConfig(false) }, primary = false, modifier = Modifier.weight(1f))
-            DialogButton("本地直播", { listener?.onLocalConfig(true) }, primary = false, modifier = Modifier.weight(1f))
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            DialogButton("本地直播", { listener?.onLocalConfig(true) }, primary = false, modifier = Modifier.weight(1f))
             if (PlatformInput.isTv) {
                 DialogButton("存储权限", { requestStorage() }, primary = false, modifier = Modifier.weight(1f))
+            } else {
+                // 手机端无存储权限项：用等宽占位保持两列网格对齐。
+                Spacer(modifier = Modifier.weight(1f))
             }
-            DialogButton(
-                text = "确定",
-                onClick = { saveAndDismiss() },
-                focusRequester = confirmFocus,
-                modifier = Modifier.weight(1f)
-            )
         }
+        DialogButton(
+            text = "确定",
+            onClick = { saveAndDismiss() },
+            focusRequester = confirmFocus,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 
     @Composable
