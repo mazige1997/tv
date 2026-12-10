@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,8 +43,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.recyclerview.widget.DiffUtil
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.server.ControlManager
@@ -230,24 +231,41 @@ class RemoteDialog(context: Context) : ComposeDialog(context) {
     @Composable
     override fun Content() {
         val address = ControlManager.get().getAddress(false)
-        val qrPx = with(LocalDensity.current) { 240.dp.roundToPx() }.coerceAtLeast(480)
+        val qrPx = with(LocalDensity.current) { 220.dp.roundToPx() }.coerceAtLeast(480)
         val bitmap = remember(address, qrPx) {
             QRCodeGen.generateBitmap(address, qrPx, qrPx)
         }
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = "遥控二维码",
-                modifier = Modifier.size(200.dp)
-            )
-        } else {
-            DialogText("二维码生成失败", hint = true)
+        // 二维码水平居中,白底圆角托底保证可扫码
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "遥控二维码",
+                    modifier = Modifier
+                        .size(220.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White)
+                )
+            } else {
+                DialogText("二维码生成失败", hint = true)
+            }
         }
+        // 说明与地址拆成两段且居中,避免"地址"二字被挤到单独一行
         Text(
-            text = String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address),
+            text = "手机/电脑扫描上方二维码，或浏览器访问",
             color = TvColors.RowText,
             style = MiuixTheme.textStyles.body2,
-            lineHeight = 22.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = address,
+            color = MiuixTheme.colorScheme.primary,
+            style = MiuixTheme.textStyles.body2,
+            textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
     }
