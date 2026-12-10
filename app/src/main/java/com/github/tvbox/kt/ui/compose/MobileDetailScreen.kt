@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -152,6 +153,12 @@ private fun MobileDetailScreen(
         return
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
+        // Miuix 浅色配色中 background/surfaceContainer/surfaceVariant 均为纯白,卡片会与背景糊成一片。
+        // 统一用 surfaceContainerHigh(浅灰) 作卡片底 + 对应前景,让分区清晰浮现。
+        val cardColors = CardColors(
+            color = MiuixTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+        )
         // 竖版海报宽度：受 Root 作用域 maxWidth 约束,提前算好避免深层 lambda 访问 BoxWithConstraintsScope。
         val posterW = (maxWidth * 0.28f).coerceIn(96.dp, 160.dp)
         val columns = when {
@@ -198,7 +205,7 @@ private fun MobileDetailScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpace.cardGap())) {
                     // Hero 卡片：竖版海报(2:3) + 标题信息并排。海报不再被 CENTER_CROP 成横条,
                     // 竖版素材可完整显示片名/主演,标题字号提升为页面级,信息聚到海报右侧。
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(modifier = Modifier.fillMaxWidth(), colors = cardColors) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -262,6 +269,7 @@ private fun MobileDetailScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         insideMargin = PaddingValues(16.dp),
+                        colors = cardColors,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             AppButton(
@@ -271,10 +279,14 @@ private fun MobileDetailScreen(
                                 primary = true,
                             )
                             Row(modifier = Modifier.fillMaxWidth()) {
-                                AppTextButton(text = "聚合搜索", onClick = onQuickSearch, modifier = Modifier.weight(1f))
+                                AppTextButton(text = "搜索", onClick = onQuickSearch, modifier = Modifier.weight(1f))
                                 AppTextButton(text = "简介", onClick = onDesc, modifier = Modifier.weight(1f))
                                 AppTextButton(text = "换源", onClick = onChangeSource, modifier = Modifier.weight(1f))
-                                AppTextButton(text = state.collectText, onClick = onCollect, modifier = Modifier.weight(1f))
+                                AppTextButton(
+                                    text = if (state.collectText.contains("已")) "已收藏" else "收藏",
+                                    onClick = onCollect,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
@@ -282,6 +294,7 @@ private fun MobileDetailScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         insideMargin = PaddingValues(16.dp),
+                        colors = cardColors,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (state.playUrl.isNotBlank()) {
@@ -316,9 +329,9 @@ private fun MobileDetailScreen(
                                 }
                             }
                             val credits = listOf(
-                                state.actor.takeIf { it.isNotBlank() }?.let { "演员：$it" },
-                                state.director.takeIf { it.isNotBlank() }?.let { "导演：$it" }
-                            ).filterNotNull().joinToString("\n")
+                                state.actor.takeIf { it.isNotBlank() }?.let { "演员 $it" },
+                                state.director.takeIf { it.isNotBlank() }?.let { "导演 $it" }
+                            ).filterNotNull().joinToString("  ·  ")
                             if (credits.isNotBlank()) {
                                 Text(
                                     text = credits,
@@ -327,20 +340,35 @@ private fun MobileDetailScreen(
                                 )
                             }
                             if (state.des.isNotBlank()) {
-                                // 长简介默认收起,可展开/收起,避免被硬截断丢失内容。
+                                // 简介默认全部折叠：折叠态只显示单行摘要,点整行展开全文,再点收起。
                                 var descExpanded by remember { mutableStateOf(false) }
-                                Text(
-                                    text = state.des,
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    maxLines = if (descExpanded) Int.MAX_VALUE else 4,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                // 超过一屏简介才提供展开入口,短简介不显示多余按钮。
-                                if (state.des.length > 80 || state.des.contains('\n')) {
-                                    AppTextButton(
-                                        onClick = { descExpanded = !descExpanded },
-                                        text = if (descExpanded) "收起" else "展开全部",
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .tvPointerClickable(onClick = { descExpanded = !descExpanded }),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "简介",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
+                                    Text(
+                                        text = state.des.removePrefix("内容简介："),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = if (descExpanded) Int.MAX_VALUE else 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.size(width = 8.dp, height = 1.dp))
+                                    Text(
+                                        text = if (descExpanded) "收起" else "展开",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.primary,
+                                        maxLines = 1
                                     )
                                 }
                             }
