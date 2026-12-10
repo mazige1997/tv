@@ -215,84 +215,142 @@
         android:visibility="gone"
         tools:visibility="visible">
 
-        <HorizontalScrollView
+        <!-- 常用控制行：上集/下集/重播/倍速/选集/高级，常驻不滚动，避免横向裁切。 -->
+        <LinearLayout
+            android:id="@+id/play_btn_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/vs_10"
-            android:fillViewport="false"
-            android:focusable="false"
-            android:focusableInTouchMode="false"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/play_btn_group"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+            android:layout_marginBottom="@dimen/vs_6"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
             <TextView
                 android:id="@+id/play_label"
                 android:singleLine="true"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
-                android:paddingRight="@dimen/vs_10"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:text="播放"
                 android:textColor="@color/color_FFFFFF"
                 android:textSize="@dimen/ts_19" />
 
             <TextView
-                android:id="@+id/play_next"
-                android:singleLine="true"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
-                android:background="@drawable/button_dialog_main"
-                android:focusable="true"
-                android:padding="@dimen/vs_6"
-                android:text="下集"
-                android:textColor="@android:color/white"
-                android:textSize="@dimen/ts_19" />
-
-            <TextView
                 android:id="@+id/play_pre"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
                 android:text="上集"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19" />
 
             <TextView
-                android:id="@+id/play_retry"
+                android:id="@+id/play_next"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
+                android:padding="@dimen/vs_6"
+                android:text="下集"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/ts_19" />
+
+            <TextView
+                android:id="@+id/play_retry"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
+                android:background="@drawable/button_dialog_main"
+                android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
                 android:text="重播"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19" />
 
             <TextView
-                android:id="@+id/play_refresh"
+                android:id="@+id/play_speed"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
+                android:padding="@dimen/vs_6"
+                android:text="1.0x"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/ts_19" />
+
+            <TextView
+                android:id="@+id/play_series"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
+                android:background="@drawable/button_dialog_main"
+                android:focusable="true"
+                android:gravity="center"
+                android:padding="@dimen/vs_6"
+                android:text="选集"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/ts_19" />
+
+            <TextView
+                android:id="@+id/play_advanced_toggle"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:background="@drawable/button_dialog_main"
+                android:focusable="true"
+                android:gravity="center"
+                android:padding="@dimen/vs_6"
+                android:text="高级"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/ts_19" />
+        </LinearLayout>
+
+        <!-- 高级控制行：默认收起，点"高级"展开；保留全部高级按钮 id 供控制器绑定。 -->
+        <LinearLayout
+            android:id="@+id/play_advanced_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/vs_6"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/play_refresh"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
+                android:background="@drawable/button_dialog_main"
+                android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
                 android:text="刷新"
                 android:textColor="@android:color/white"
@@ -301,192 +359,192 @@
             <TextView
                 android:id="@+id/play_scale"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
                 android:text="16:9"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19" />
 
             <TextView
-                android:id="@+id/play_speed"
-                android:singleLine="true"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
-                android:background="@drawable/button_dialog_main"
-                android:focusable="true"
-                android:padding="@dimen/vs_6"
-                android:text="1.0x"
-                android:textColor="@android:color/white"
-                android:textSize="@dimen/ts_19" />
-
-            <TextView
                 android:id="@+id/play_player"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
-                android:text="EXO播放器"
+                android:text="EXO"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19" />
 
             <TextView
                 android:id="@+id/play_ijk"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
                 android:text="硬解"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19" />
 
             <TextView
-                android:id="@+id/play_time_start_end_text"
-                android:singleLine="true"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
-                android:padding="@dimen/vs_6"
-                android:text="片头尾"
-                android:textColor="@color/color_FFFFFF"
-                android:textSize="@dimen/ts_19"
-                android:visibility="gone" />
-
-            <TextView
                 android:id="@+id/play_time_start"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
-                android:text="01:00"
+                android:text="片头"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19" />
 
             <TextView
                 android:id="@+id/play_time_end"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
-                android:text="01:00"
+                android:text="片尾"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19" />
 
-            <!--添加片头片尾重置按钮-->
             <TextView
                 android:id="@+id/play_time_reset"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
                 android:text="重置"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19" />
 
             <TextView
-                android:id="@+id/play_series"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
-                android:background="@drawable/button_dialog_main"
-                android:focusable="true"
-                android:padding="@dimen/vs_6"
-                android:visibility="gone"
-                android:text="选集"
-                android:textColor="@android:color/white" />
-
-            <TextView
                 android:id="@+id/play_cast"
-                android:layout_width="wrap_content"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
-                android:visibility="visible"
                 android:text="投屏"
                 android:textColor="@android:color/white"
-                android:textSize="@dimen/ts_19"/>
+                android:textSize="@dimen/ts_19" />
 
             <TextView
                 android:id="@+id/zimu_select"
                 android:singleLine="true"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
                 android:text="字幕"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19" />
 
             <TextView
-                android:id="@+id/audio_track_select"
-                android:layout_width="wrap_content"
+                android:id="@+id/screen_display"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
-                android:visibility="gone"
+                android:text="屏显"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/ts_19" />
+
+            <TextView
+                android:id="@+id/audio_track_select"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
+                android:background="@drawable/button_dialog_main"
+                android:focusable="true"
+                android:gravity="center"
+                android:padding="@dimen/vs_6"
                 android:text="音轨"
                 android:textColor="@android:color/white"
-                android:textSize="@dimen/ts_19"/>
+                android:textSize="@dimen/ts_19"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/video_track_select"
-                android:layout_width="wrap_content"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
-                android:visibility="gone"
                 android:text="视轨"
                 android:textColor="@android:color/white"
-                android:textSize="@dimen/ts_19"/>
+                android:textSize="@dimen/ts_19"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/danmu_setting"
-                android:layout_width="wrap_content"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
                 android:text="弹幕"
                 android:textColor="@android:color/white"
@@ -495,49 +553,48 @@
 
             <TextView
                 android:id="@+id/danmu_search_ui"
-                android:layout_width="wrap_content"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
                 android:text="搜弹幕"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/ts_19"
-                android:visibility="gone"/>
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/landscape_portrait"
-                android:layout_width="wrap_content"
+                android:singleLine="true"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginEnd="@dimen/vs_4"
+                android:layout_marginRight="@dimen/vs_4"
                 android:background="@drawable/button_dialog_main"
                 android:focusable="true"
+                android:gravity="center"
                 android:padding="@dimen/vs_6"
-                android:visibility="gone"
                 android:text="横竖屏"
                 android:textColor="@android:color/white"
-                android:textSize="@dimen/ts_19"/>
+                android:textSize="@dimen/ts_19"
+                android:visibility="gone" />
 
             <TextView
-                android:id="@+id/screen_display"
+                android:id="@+id/play_time_start_end_text"
+                android:singleLine="true"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
-                android:background="@drawable/button_dialog_main"
-                android:focusable="true"
-                android:padding="@dimen/vs_6"
-                android:visibility="visible"
-                android:text="屏显"
-                android:textColor="@android:color/white"
-                android:textSize="@dimen/ts_19"/>
-
-            </LinearLayout>
-
-        </HorizontalScrollView>
+                android:text="片头尾"
+                android:textColor="@color/color_FFFFFF"
+                android:textSize="@dimen/ts_19"
+                android:visibility="gone" />
+        </LinearLayout>
 
 
         <LinearLayout

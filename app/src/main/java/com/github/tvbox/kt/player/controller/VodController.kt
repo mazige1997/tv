@@ -46,7 +46,6 @@ import com.github.tvbox.kt.util.FastClickCheckUtil
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.LOG
 import com.github.tvbox.kt.util.M3u8
-import com.github.tvbox.kt.util.PlatformInput
 import com.github.tvbox.kt.util.PlayerHelper
 import com.github.tvbox.kt.util.PlaybackSystemUi
 import com.github.tvbox.kt.util.ScreenUtils
@@ -99,6 +98,9 @@ class VodController(context: Context) : BaseController(context) {
     var mLockView: ImageView? = null
     lateinit var mBottomRoot: LinearLayout
     lateinit var mPlayBtnGroup: LinearLayout
+    lateinit var mAdvancedGroup: LinearLayout
+    lateinit var mAdvancedToggle: TextView
+    private var advancedExpanded = false
     lateinit var mTopRoot1: LinearLayout
     lateinit var mTopRoot2: LinearLayout
     lateinit var mParseRoot: LinearLayout
@@ -310,6 +312,8 @@ class VodController(context: Context) : BaseController(context) {
         mTopRoot1 = findViewById(R.id.tv_top_l_container)
         mTopRoot2 = findViewById(R.id.tv_top_r_container)
         mPlayBtnGroup = findViewById(R.id.play_btn_group)
+        mAdvancedGroup = findViewById(R.id.play_advanced_group)
+        mAdvancedToggle = findViewById(R.id.play_advanced_toggle)
         tv_screen_display = findViewById(R.id.tv_screen_display)
         net_play_speed = findViewById(R.id.net_play_speed)
         mParseRoot = findViewById(R.id.parse_root)
@@ -343,10 +347,19 @@ class VodController(context: Context) : BaseController(context) {
         mScreenDisplay = findViewById(R.id.screen_display)
         mCastBtn = findViewById(R.id.play_cast)
         mSeriesBtn = findViewById(R.id.play_series)
-        // 选集入口仅触屏端显示:TV 端遥控器通过页面选集网格操作。
-        mSeriesBtn.visibility = if (PlatformInput.touchEnabled) VISIBLE else GONE
+        // 选集入口两端常显：全屏播放时不退出即可选集（tv 端遥控器也可直接聚焦）。
+        mSeriesBtn.visibility = VISIBLE
         mSeriesBtn.setOnClickListener {
             if (listener != null) listener!!.clickSeries()
+        }
+        // "高级"切换：收起时/if 焦点在高级组内则先还给切换按钮，避免焦点丢失到隐藏项。
+        mAdvancedToggle.setOnClickListener {
+            advancedExpanded = !advancedExpanded
+            mAdvancedGroup.visibility = if (advancedExpanded) VISIBLE else GONE
+            mAdvancedToggle.text = if (advancedExpanded) "收起" else "高级"
+            if (!advancedExpanded && mAdvancedGroup.findFocus() != null) {
+                mAdvancedToggle.requestFocus()
+            }
         }
         updateDanmuBtn()
         updateDanmuSearchUiBtn()
@@ -815,8 +828,8 @@ class VodController(context: Context) : BaseController(context) {
         } else {
             mCastBtn.visibility = VISIBLE
         }
-        mScreenDisplay.nextFocusRightId = R.id.play_next
-        mNextBtn.nextFocusLeftId = R.id.screen_display
+        // 控制条已拆为常用行/高级行两行：屏显在高级行、上/下集在常用行，
+        // 不再跨行硬绑 nextFocus（原同排相邻假设已失效），交由系统按布局顺序导航。
     }
 
     private fun showScaleDialog() {
@@ -1105,22 +1118,8 @@ class VodController(context: Context) : BaseController(context) {
     }
 
     private fun updatePlayLabelVisibility() {
-        if (mPlayLabel == null || mPlayBtnGroup == null) return
-        var isDanmuMenuVisible = false
-        var isScreenDisplayNext = false
-        for (i in 0 until mPlayBtnGroup.childCount) {
-            val child: View = mPlayBtnGroup.getChildAt(i)
-            if (child.visibility != VISIBLE) continue
-            if (child === mDanmuSettingBtn) {
-                isDanmuMenuVisible = true
-                continue
-            }
-            if (isDanmuMenuVisible) {
-                isScreenDisplayNext = child === mScreenDisplay
-                break
-            }
-        }
-        mPlayLabel.visibility = if (isDanmuMenuVisible && !isScreenDisplayNext) GONE else VISIBLE
+        // 控制条拆行后弹幕/屏显按钮已移入高级组，不再与"播放"标签同排争用空间，标签常显即可。
+        mPlayLabel?.visibility = VISIBLE
     }
 
     interface VodControlListener {
