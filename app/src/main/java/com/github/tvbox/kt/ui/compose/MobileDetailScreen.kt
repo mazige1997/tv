@@ -249,7 +249,8 @@ private fun MobileDetailScreen(
                                     maxLines = 3,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                val metadata = listOf(state.site, state.year, state.area, state.lang, state.type)
+                                // 来源单独放到详情信息卡片首行，简介紧跟其下；这里只保留其它元信息。
+                                val metadata = listOf(state.year, state.area, state.lang, state.type)
                                     .filter { it.isNotBlank() }
                                     .joinToString("  ·  ")
                                 if (metadata.isNotBlank()) {
@@ -290,13 +291,69 @@ private fun MobileDetailScreen(
                             }
                         }
                     }
-                    // 详情信息卡片：地址(可复制) + 演职员 + 简介,统一收进 Card 分层。
+                    // 详情信息卡片：来源 + 简介(可折叠) + 地址(可复制) + 演职员，统一收进 Card 分层。
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         insideMargin = PaddingValues(16.dp),
                         colors = cardColors,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val sourceText = state.site.removePrefix("来源：").trim()
+                            if (sourceText.isNotBlank()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "来源",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
+                                    Text(
+                                        text = sourceText,
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            if (state.des.isNotBlank()) {
+                                // 简介默认全部折叠：折叠态只显示单行摘要,点整行展开全文,再点收起。
+                                var descExpanded by remember { mutableStateOf(false) }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .tvPointerClickable(onClick = { descExpanded = !descExpanded }),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "简介",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
+                                    Text(
+                                        text = state.des.removePrefix("内容简介："),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = if (descExpanded) Int.MAX_VALUE else 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.size(width = 8.dp, height = 1.dp))
+                                    Text(
+                                        text = if (descExpanded) "收起" else "展开",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.primary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                             if (state.playUrl.isNotBlank()) {
                                 Row(
                                     modifier = Modifier
@@ -338,39 +395,6 @@ private fun MobileDetailScreen(
                                     style = MiuixTheme.textStyles.body2,
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 )
-                            }
-                            if (state.des.isNotBlank()) {
-                                // 简介默认全部折叠：折叠态只显示单行摘要,点整行展开全文,再点收起。
-                                var descExpanded by remember { mutableStateOf(false) }
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .tvPointerClickable(onClick = { descExpanded = !descExpanded }),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = "简介",
-                                        style = MiuixTheme.textStyles.footnote2,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        maxLines = 1
-                                    )
-                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
-                                    Text(
-                                        text = state.des.removePrefix("内容简介："),
-                                        style = MiuixTheme.textStyles.body2,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        maxLines = if (descExpanded) Int.MAX_VALUE else 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Spacer(modifier = Modifier.size(width = 8.dp, height = 1.dp))
-                                    Text(
-                                        text = if (descExpanded) "收起" else "展开",
-                                        style = MiuixTheme.textStyles.footnote2,
-                                        color = MiuixTheme.colorScheme.primary,
-                                        maxLines = 1
-                                    )
-                                }
                             }
                         }
                     }

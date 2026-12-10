@@ -252,6 +252,18 @@ fun DetailScreen(
                         modifier = Modifier.padding(bottom = 6.dp)
                     )
                     InfoLine(state.site, state.year, state.area, state.lang, state.type)
+                    // 简介紧跟来源信息行，不再压在地址按钮之后。
+                    if (state.des.isNotBlank()) {
+                        Text(
+                            text = state.des,
+                            color = TvColors.HintText,
+                            fontSize = TvSpec.Value,
+                            maxLines = if (metrics.compactHeight) 1 else 3,
+                            overflow = TextOverflow.Ellipsis,
+                            lineHeight = if (metrics.compactHeight) 20.sp else 24.sp,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
                     if (!metrics.compactHeight && metrics.height >= 600.dp) {
                         InfoText(state.actor)
                         InfoText(state.director)
@@ -279,14 +291,6 @@ fun DetailScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = state.des,
-                        color = TvColors.HintText,
-                        fontSize = TvSpec.Value,
-                        maxLines = if (metrics.compactHeight) 1 else 3,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = if (metrics.compactHeight) 20.sp else 24.sp
-                    )
                     ActionButtons(
                         playText = state.playText,
                         collectText = state.collectText,
