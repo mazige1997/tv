@@ -2,25 +2,19 @@ package com.github.tvbox.kt.player.controller
 
 import android.content.Context
 import android.view.MotionEvent
-import android.widget.ProgressBar
 import com.github.tvbox.kt.R
 
 /**
  * 直播控制器,Kotlin 移植(与旧版 LiveController 一致)。
+ * 加载/暂停/滑动浮层由基类 BaseController 通过 tag 统一管理,本类无需重复持有。
  */
 class LiveController(context: Context) : BaseController(context) {
 
-    protected var mLoading: ProgressBar? = null
     private val minFlingDistance = 100 // 最小识别距离
     private val minFlingVelocity = 10 // 最小识别速度
 
     override fun getLayoutId(): Int {
         return R.layout.player_live_control_view
-    }
-
-    override fun initView() {
-        super.initView()
-        mLoading = findViewById(R.id.loading)
     }
 
     interface LiveControlListener {
