@@ -1,7 +1,6 @@
 package com.github.tvbox.kt.ui.dialog
 
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import android.app.Activity
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import top.yukonga.miuix.kmp.basic.Icon
@@ -42,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.recyclerview.widget.DiffUtil
@@ -171,52 +168,6 @@ private fun SelectRow(
                 style = MiuixTheme.textStyles.body2,
                 modifier = Modifier.padding(end = 12.dp)
             )
-        }
-    }
-}
-
-/** 直播分组密码对话框：Compose 版。 */
-class LivePasswordDialog(context: Context) : ComposeDialog(context) {
-    private var password by mutableStateOf("")
-    private var listener: OnListener? = null
-
-    interface OnListener {
-        fun onChange(password: String)
-        fun onCancel()
-    }
-
-    init {
-        if (context is Activity) setOwnerActivity(context)
-    }
-
-    override fun onBackPressed() {
-        super.onBackPressed()
-        listener?.onCancel()
-        dismiss()
-    }
-
-    fun setOnListener(listener: OnListener?) {
-        this.listener = listener
-    }
-
-    @Composable
-    override fun Content() {
-        DialogTitle("直播分组密码")
-        DialogTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = "密码",
-            imeAction = ImeAction.Done,
-            keyboardActions = KeyboardActions(onDone = { submit() })
-        )
-        DialogButton("确定", { submit() }, modifier = Modifier.fillMaxWidth())
-    }
-
-    private fun submit() {
-        val value = password.trim()
-        if (value.isNotEmpty()) {
-            listener?.onChange(value)
-            dismiss()
         }
     }
 }

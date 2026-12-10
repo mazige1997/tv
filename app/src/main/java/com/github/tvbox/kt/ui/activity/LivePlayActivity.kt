@@ -1,10 +1,6 @@
 package com.github.tvbox.kt.ui.activity
 
 import android.annotation.SuppressLint
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.IntEvaluator
-import android.animation.ObjectAnimator
 import android.content.pm.ActivityInfo
 import android.content.Context
 import android.graphics.Bitmap
@@ -17,17 +13,14 @@ import android.util.LruCache
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.RelativeLayout
 import android.widget.SeekBar
-import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import androidx.compose.ui.platform.ComposeView
+import com.github.tvbox.kt.ui.compose.AppTheme
+import com.github.tvbox.kt.ui.compose.LivePlayCallbacks
+import com.github.tvbox.kt.ui.compose.LivePlayScreen
+import com.github.tvbox.kt.ui.compose.LivePlayUiState
 import com.github.tvbox.kt.KtApp
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.api.ApiConfig
@@ -42,15 +35,6 @@ import com.github.tvbox.kt.bean.LiveSettingGroup
 import com.github.tvbox.kt.bean.LiveSettingItem
 import com.github.tvbox.kt.core.net.OkHttp
 import com.github.tvbox.kt.player.controller.LiveController
-import com.github.tvbox.kt.ui.adapter.LiveChannelGroupAdapter
-import com.github.tvbox.kt.ui.adapter.LiveChannelItemAdapter
-import com.github.tvbox.kt.ui.adapter.LiveEpgAdapter
-import com.github.tvbox.kt.ui.adapter.LiveEpgDateAdapter
-import com.github.tvbox.kt.ui.adapter.LiveSettingGroupAdapter
-import com.github.tvbox.kt.ui.adapter.LiveSettingItemAdapter
-import com.github.tvbox.kt.ui.adapter.MyEpgAdapter
-import com.github.tvbox.kt.ui.dialog.LivePasswordDialog
-import com.github.tvbox.kt.ui.tv.widget.ViewObj
 import com.github.tvbox.kt.util.DefaultConfig
 import com.github.tvbox.kt.util.EpgUtil
 import com.github.tvbox.kt.util.FastClickCheckUtil
@@ -70,8 +54,6 @@ import com.lzy.okgo.OkGo
 import com.lzy.okgo.callback.AbsCallback
 import com.lzy.okgo.model.Response
 import com.orhanobut.hawk.Hawk
-import com.owen.tvrecyclerview.widget.TvRecyclerView
-import com.owen.tvrecyclerview.widget.V7LinearLayoutManager
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -112,26 +94,33 @@ import xyz.doikki.videoplayer.util.PlayerUtils.safeTimeMs
  * @description:
  */
 class LivePlayActivity : BaseActivity() {
+    // ---- 播放器(真实 VideoView,由 Compose AndroidView 承载) ----
     private var mVideoView: VideoView<AbstractPlayer>? = null
-    private var switchChannelSnapshotOverlay: View? = null
-    private var switchChannelSnapshotImage: ImageView? = null
-    private var tvChannelInfo: TextView? = null
-    private var tvTime: TextView? = null
-    private var tvNetSpeed: TextView? = null
-    private var tvTopStatus: View? = null
-    private var tvResolution: TextView? = null
-    private var tvLeftChannelListLayout: LinearLayout? = null
-    private var mChannelGroupView: TvRecyclerView? = null
-    private var mLiveChannelView: TvRecyclerView? = null
-    private var liveChannelGroupAdapter: LiveChannelGroupAdapter? = null
-    private var liveChannelItemAdapter: LiveChannelItemAdapter? = null
 
-    private var tvRightSettingLayout: LinearLayout? = null
-    private var mSettingGroupView: TvRecyclerView? = null
-    private var mSettingItemView: TvRecyclerView? = null
-    private var liveSettingGroupAdapter: LiveSettingGroupAdapter? = null
-    private var liveSettingItemAdapter: LiveSettingItemAdapter? = null
-    private var liveSettingGroupList: List<LiveSettingGroup> = ArrayList()
+    // ---- Compose UI 状态 ----
+    private val ui = LivePlayUiState()
+
+    // ---- 视图代理(替换原命令式 View,业务写法保持不变) ----
+    private var switchChannelSnapshotOverlay: LiveViewProxy? = null
+    private var switchChannelSnapshotImage: LiveImageProxy? = null
+    private var tvChannelInfo: LiveTextProxy? = null          // 大字频道信息
+    private var tvTime: LiveTextProxy? = null
+    private var tvNetSpeed: LiveTextProxy? = null
+    private var tvTopStatus: LiveViewProxy? = null
+    private var tvResolution: LiveTextProxy? = null
+
+    private var tvLeftChannelListLayout: LiveViewProxy? = null
+    private var mChannelGroupView: LiveListProxy? = null
+    private var mLiveChannelView: LiveListProxy? = null
+    private var liveChannelGroupAdapter: LiveAdapterProxy<com.github.tvbox.kt.bean.LiveChannelGroup>? = null
+    private var liveChannelItemAdapter: LiveAdapterProxy<com.github.tvbox.kt.bean.LiveChannelItem>? = null
+
+    private var tvRightSettingLayout: LiveViewProxy? = null
+    private var mSettingGroupView: LiveListProxy? = null
+    private var mSettingItemView: LiveListProxy? = null
+    private var liveSettingGroupAdapter: LiveAdapterProxy<com.github.tvbox.kt.bean.LiveSettingGroup>? = null
+    private var liveSettingItemAdapter: LiveAdapterProxy<com.github.tvbox.kt.bean.LiveSettingItem>? = null
+    private var liveSettingGroupList: List<com.github.tvbox.kt.bean.LiveSettingGroup> = ArrayList()
 
     private var mHandler: Handler = Handler()
     private var resolutionInfoRetryCount = 0
@@ -146,12 +135,12 @@ class LivePlayActivity : BaseActivity() {
     }
     private var firstLiveEpgLoad = true
 
-    private val liveChannelGroupList = ArrayList<LiveChannelGroup>()
+    private val liveChannelGroupList = ArrayList<com.github.tvbox.kt.bean.LiveChannelGroup>()
     private var currentLiveChannelIndex = -1
     private var currentLiveLookBackIndex = -1
     private var currentLiveChangeSourceTimes = 0
     private var allowLiveSwitchPlayer = true
-    private var currentLiveChannelItem: LiveChannelItem? = null
+    private var currentLiveChannelItem: com.github.tvbox.kt.bean.LiveChannelItem? = null
     private var pendingLiveRefreshChannelName: String? = null
     private var pendingLiveRefreshSourceIndex = -1
     private var refreshingLiveChannelList = false
@@ -161,40 +150,36 @@ class LivePlayActivity : BaseActivity() {
 
     //EPG   by 龍
     private var countDownTimer: CountDownTimer? = null
-    //    private CountDownTimer countDownTimerRightTop;
-    private var ll_right_top_loading: View? = null
-    private var ll_right_top_huikan: View? = null
-    private var divLoadEpg: View? = null
-    private var divLoadEpgDivider: View? = null
-    private var divLoadEpgleft: View? = null
-    private var divEpg: LinearLayout? = null
-    private var ll_epg: RelativeLayout? = null
-    private var tv_channelnum: TextView? = null
-    private var tip_chname: TextView? = null
-    private var tip_epg1: TextView? = null
-    private var tip_epg2: TextView? = null
-    private var tv_srcinfo: TextView? = null
-    private var tv_curepg_left: TextView? = null
-    private var tv_nextepg_left: TextView? = null
-    private var myAdapter: MyEpgAdapter? = null
-    private var tv_right_top_tipnetspeed: TextView? = null
-    private var tv_right_top_channel_name: TextView? = null
-    private var tv_right_top_epg_name: TextView? = null
-    private var tv_right_top_type: TextView? = null
-    private var iv_circle_bg: ImageView? = null
-    private var tv_shownum: TextView? = null
-    private var txtNoEpg: TextView? = null
-    private var iv_back_bg: ImageView? = null
+    private var ll_right_top_loading: LiveViewProxy? = null
+    private var ll_right_top_huikan: LiveViewProxy? = null
+    private var divLoadEpg: LiveViewProxy? = null
+    private var divLoadEpgDivider: LiveViewProxy? = null
+    private var divLoadEpgleft: LiveViewProxy? = null
+    private var divEpg: LiveViewProxy? = null
+    private var ll_epg: LiveViewProxy? = null
+    private var tv_channelnum: LiveTextProxy? = null
+    private var tip_chname: LiveTextProxy? = null
+    private var tip_epg1: LiveTextProxy? = null
+    private var tip_epg2: LiveTextProxy? = null
+    private var tv_srcinfo: LiveTextProxy? = null
+    private var tv_curepg_left: LiveTextProxy? = null
+    private var tv_nextepg_left: LiveTextProxy? = null
+    private var tv_current_program_name: LiveTextProxy? = null
+    private var tv_next_program_name: LiveTextProxy? = null
+    private var tv_right_top_channel_name: LiveTextProxy? = null
+    private var tv_right_top_epg_name: LiveTextProxy? = null
+    private var iv_circle_bg: LiveImageProxy? = null
+    private var tv_shownum: LiveTextProxy? = null
+    private var txtNoEpg: LiveViewProxy? = null
 
-    private var objectAnimator: ObjectAnimator? = null
-    var epgStringAddress = ""
+    private var epgStringAddress = ""
 
-    private var mEpgDateGridView: TvRecyclerView? = null
-    private var mRightEpgList: TvRecyclerView? = null
-    private var liveEpgDateAdapter: LiveEpgDateAdapter? = null
-    private var epgListAdapter: LiveEpgAdapter? = null
+    private var mEpgDateGridView: LiveListProxy? = null
+    private var mRightEpgList: LiveListProxy? = null
+    private var liveEpgDateAdapter: LiveAdapterProxy<com.github.tvbox.kt.bean.LiveEpgDate>? = null
+    private var epgListAdapter: LiveAdapterProxy<com.github.tvbox.kt.bean.Epginfo>? = null
 
-    private val liveDayList = ArrayList<LiveDayListGroup>()
+    private val liveDayList = ArrayList<com.github.tvbox.kt.bean.LiveDayListGroup>()
 
     //laodao 7day replay
     private var isSHIYI = false
@@ -202,29 +187,30 @@ class LivePlayActivity : BaseActivity() {
     var timeFormat = SimpleDateFormat("yyyy-MM-dd")
 
     //kenson
-    private var imgLiveIcon: ImageView? = null
-    private var liveIconNullBg: FrameLayout? = null
-    private var liveIconNullText: TextView? = null
-    private var backcontroller: View? = null
+    private var imgLiveIcon: LiveImageProxy? = null
+    private var liveIconNullBg: LiveViewProxy? = null
+    private var liveIconNullText: LiveTextProxy? = null
+    private var backcontroller: LiveViewProxy? = null
     private var countDownTimer3: CountDownTimer? = null
     private val videoWidth = 1920
     private val videoHeight = 1080
-    private var tv_currentpos: TextView? = null
-    private var tv_duration: TextView? = null
-    private var sBar: SeekBar? = null
-    private var iv_playpause: View? = null
-    private var iv_play: View? = null
+    private var tv_currentpos: LiveTextProxy? = null
+    private var tv_duration: LiveTextProxy? = null
+    private var sBar: LiveSeekBarProxy? = null
+    private var iv_playpause: LiveImageProxy? = null
+    private var iv_play: LiveImageProxy? = null
     private var show = false
 
     // 遥控器数字键输入的要切换的频道号码
     private var selectedChannelNumber = 0
-    private var tvSelectedChannel: TextView? = null
+    private var tvSelectedChannel: LiveTextProxy? = null
+    private var pendingPasswordChannelIndex = -1
 
-    //获取EPG并存储 // 百川epg  DIYP epg   51zmt epg ------- 自建EPG格式输出格式请参考 51zmt
-    private var epgdata: List<Epginfo> = ArrayList()
+    //获取EPG并存储
+    private var epgdata: List<com.github.tvbox.kt.bean.Epginfo> = ArrayList()
 
     private var mLastChannelGroupIndex = -1
-    private var mLastChannelList: List<LiveChannelItem> = ArrayList()
+    private var mLastChannelList: List<com.github.tvbox.kt.bean.LiveChannelItem> = ArrayList()
 
     private val mmHandler = Handler()
     private var mLongPressRunnable: Runnable? = null
@@ -260,44 +246,18 @@ class LivePlayActivity : BaseActivity() {
         }
     }
 
-    private val mFocusCurrentChannelAndShowChannelList: Runnable = object : Runnable {
-        override fun run() {
-            if (mChannelGroupView!!.isScrolling || mLiveChannelView!!.isScrolling || mChannelGroupView!!.isComputingLayout || mLiveChannelView!!.isComputingLayout) {
-                mHandler.postDelayed(this, 100)
-            } else {
-                tvLeftChannelListLayout!!.visibility = View.VISIBLE
-                focusCurrentChannelInMenu()
-                val viewObj = ViewObj(tvLeftChannelListLayout!!, tvLeftChannelListLayout!!.layoutParams as ViewGroup.MarginLayoutParams)
-                val animator = ObjectAnimator.ofObject(viewObj, "marginLeft", IntEvaluator(), -tvLeftChannelListLayout!!.layoutParams.width, 0)
-                animator.duration = 200
-                animator.addListener(object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) {
-                        super.onAnimationEnd(animation)
-                        focusCurrentChannelInMenu()
-                        mHandler.removeCallbacks(mHideChannelListRun)
-                        mHandler.postDelayed(mHideChannelListRun, postTimeout)
-                    }
-                })
-                animator.start()
-            }
-        }
+    private val mFocusCurrentChannelAndShowChannelList: Runnable = Runnable {
+        tvLeftChannelListLayout!!.visibility = View.VISIBLE
+        ui.showChannelPanel = true
+        focusCurrentChannelInMenu()
+        mHandler.removeCallbacks(mHideChannelListRun)
+        mHandler.postDelayed(mHideChannelListRun, postTimeout)
     }
 
-    private val mHideChannelListRun: Runnable = object : Runnable {
-        override fun run() {
-            val params = tvLeftChannelListLayout!!.layoutParams as ViewGroup.MarginLayoutParams
-            if (tvLeftChannelListLayout!!.visibility == View.VISIBLE) {
-                val viewObj = ViewObj(tvLeftChannelListLayout!!, params)
-                val animator = ObjectAnimator.ofObject(viewObj, "marginLeft", IntEvaluator(), 0, -tvLeftChannelListLayout!!.layoutParams.width)
-                animator.duration = 200
-                animator.addListener(object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) {
-                        super.onAnimationEnd(animation)
-                        tvLeftChannelListLayout!!.visibility = View.INVISIBLE
-                    }
-                })
-                animator.start()
-            }
+    private val mHideChannelListRun: Runnable = Runnable {
+        if (tvLeftChannelListLayout!!.visibility == View.VISIBLE) {
+            tvLeftChannelListLayout!!.visibility = View.INVISIBLE
+            ui.showChannelPanel = false
         }
     }
 
@@ -305,51 +265,22 @@ class LivePlayActivity : BaseActivity() {
         tvChannelInfo!!.visibility = View.INVISIBLE
     }
 
-    private val mFocusAndShowSettingGroup: Runnable = object : Runnable {
-        override fun run() {
-            if (mSettingGroupView!!.isScrolling || mSettingItemView!!.isScrolling || mSettingGroupView!!.isComputingLayout || mSettingItemView!!.isComputingLayout) {
-                mHandler.postDelayed(this, 100)
-            } else {
-                val settingGroupIndex = getDefaultSettingGroupIndex()
-                val settingGroupPosition = liveSettingGroupAdapter!!.findPositionByGroupIndex(settingGroupIndex)
-                val holder = mSettingGroupView!!.findViewHolderForAdapterPosition(if (settingGroupPosition < 0) 0 else settingGroupPosition)
-                if (holder != null) holder.itemView.requestFocus()
-                tvRightSettingLayout!!.visibility = View.VISIBLE
-                updateTopStatusVisibility()
-                val params = tvRightSettingLayout!!.layoutParams as ViewGroup.MarginLayoutParams
-                if (tvRightSettingLayout!!.visibility == View.VISIBLE) {
-                    val viewObj = ViewObj(tvRightSettingLayout!!, params)
-                    val animator = ObjectAnimator.ofObject(viewObj, "marginRight", IntEvaluator(), -tvRightSettingLayout!!.layoutParams.width, livePanelEdgeMargin())
-                    animator.duration = 200
-                    animator.addListener(object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: Animator) {
-                            super.onAnimationEnd(animation)
-                            mHandler.postDelayed(mHideSettingLayoutRun, postTimeout)
-                        }
-                    })
-                    animator.start()
-                }
-            }
-        }
+    private val mFocusAndShowSettingGroup: Runnable = Runnable {
+        val settingGroupIndex = getDefaultSettingGroupIndex()
+        selectSettingGroup(settingGroupIndex, false)
+        tvRightSettingLayout!!.visibility = View.VISIBLE
+        ui.showSettingPanel = true
+        updateTopStatusVisibility()
+        mHandler.removeCallbacks(mHideSettingLayoutRun)
+        mHandler.postDelayed(mHideSettingLayoutRun, postTimeout)
     }
 
-    private val mHideSettingLayoutRun: Runnable = object : Runnable {
-        override fun run() {
-            val params = tvRightSettingLayout!!.layoutParams as ViewGroup.MarginLayoutParams
-            if (tvRightSettingLayout!!.visibility == View.VISIBLE) {
-                val viewObj = ViewObj(tvRightSettingLayout!!, params)
-                val animator = ObjectAnimator.ofObject(viewObj, "marginRight", IntEvaluator(), params.rightMargin, -tvRightSettingLayout!!.layoutParams.width)
-                animator.duration = 200
-                animator.addListener(object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) {
-                        super.onAnimationEnd(animation)
-                        tvRightSettingLayout!!.visibility = View.INVISIBLE
-                        updateTopStatusVisibility()
-                        liveSettingGroupAdapter!!.setSelectedGroupIndex(-1)
-                    }
-                })
-                animator.start()
-            }
+    private val mHideSettingLayoutRun: Runnable = Runnable {
+        if (tvRightSettingLayout!!.visibility == View.VISIBLE) {
+            tvRightSettingLayout!!.visibility = View.INVISIBLE
+            ui.showSettingPanel = false
+            updateTopStatusVisibility()
+            liveSettingGroupAdapter!!.setSelectedGroupIndex(-1)
         }
     }
 
@@ -415,7 +346,28 @@ class LivePlayActivity : BaseActivity() {
     }
 
     override val layoutResID: Int
-        get() = R.layout.activity_live_play
+        get() = 0 // 全 Compose 页面
+
+    /** 构造页面交互回调:业务方法保持原样,这里只做转接。 */
+    private fun buildCallbacks() = LivePlayCallbacks(
+        onGroupClick = { selectChannelGroup(it, false, -1) },
+        onChannelClick = { clickLiveChannel(it) },
+        onEpgClick = { clickEpgItem(it) },
+        onSettingGroupClick = { selectVisibleSettingGroupByPosition(it) },
+        onSettingItemClick = { clickSettingItem(it) },
+        onPanelTab = { showEpg ->
+            if (showEpg) divLoadEpgRight(null) else divLoadEpgLeft(null)
+        },
+        onTogglePlayPause = { togglePlayPause() },
+        onSeek = { seekTimeShift(it) },
+        onPrevChannel = { playPrevious() },
+        onNextChannel = { playNext() },
+        onOpenChannelPanel = { showChannelList() },
+        onOpenSettingPanel = { showSettingGroup() },
+        onBack = { onBackPressed() },
+        onPasswordSubmit = { groupIndex, password -> submitPassword(groupIndex, password) },
+        onPasswordCancel = { ui.passwordGroupIndex = -1 },
+    )
 
     override fun init() {
         if (PlatformInput.touchEnabled) {
@@ -425,147 +377,185 @@ class LivePlayActivity : BaseActivity() {
         LivePlayActivity.context = this
         epgStringAddress = getConfiguredEpgAddress()
 
-        setLoadSir(findViewById(R.id.live_root))
-        mVideoView = findViewById(R.id.mVideoView)
-        switchChannelSnapshotOverlay = findViewById(R.id.switchChannelSnapshotOverlay)
-        switchChannelSnapshotImage = findViewById(R.id.switchChannelSnapshotImage)
+        // ---- 创建视图代理:把原 View 状态映射到 Compose ui ----
+        switchChannelSnapshotOverlay = LiveViewProxy({ ui.showSnapshot = it })
+        switchChannelSnapshotImage = LiveImageProxy({ ui.snapshotBitmap = it })
+        tvLeftChannelListLayout = LiveViewProxy({ ui.showChannelPanel = it })
+        tvRightSettingLayout = LiveViewProxy({ ui.showSettingPanel = it })
+        tvChannelInfo = LiveTextProxy({ ui.channelBigInfoText = it }, { ui.showChannelBigInfo = it })
+        tvTime = LiveTextProxy({ ui.timeText = it }, { ui.showTime = it })
+        tvNetSpeed = LiveTextProxy({ ui.netSpeedText = it }, { ui.showNetSpeed = it })
+        tvTopStatus = LiveViewProxy { ui.showTopStatus = it }
+        tvResolution = LiveTextProxy({ ui.resolutionText = it }, { ui.showResolution = it })
 
-        tvLeftChannelListLayout = findViewById(R.id.tvLeftChannnelListLayout)
-        mChannelGroupView = findViewById(R.id.mGroupGridView)
-        mLiveChannelView = findViewById(R.id.mChannelGridView)
-        tvRightSettingLayout = findViewById(R.id.tvRightSettingLayout)
-        mSettingGroupView = findViewById(R.id.mSettingGroupView)
-        mSettingItemView = findViewById(R.id.mSettingItemView)
-        tvChannelInfo = findViewById(R.id.tvChannel)
-        tvTime = findViewById(R.id.tvTime)
-        tvNetSpeed = findViewById(R.id.tvNetSpeed)
-        tvTopStatus = findViewById(R.id.tv_top_status)
-        tvResolution = findViewById(R.id.tvResolution)
+        tip_chname = LiveTextProxy({ ui.channelBarName = it })
+        tv_channelnum = LiveTextProxy({ ui.channelBottomNum = it })
+        tip_epg1 = LiveTextProxy({ ui.currentProgTime = it })
+        tip_epg2 = LiveTextProxy({ ui.nextProgTime = it })
+        tv_srcinfo = LiveTextProxy({ ui.sourceText = it })
+        tv_curepg_left = LiveTextProxy({ ui.currentProgName = it })
+        tv_nextepg_left = LiveTextProxy({ ui.nextProgName = it })
+        tv_current_program_name = LiveTextProxy({ ui.currentProgName = it })
+        tv_next_program_name = LiveTextProxy({ ui.nextProgName = it })
+        ll_epg = LiveViewProxy({ ui.showBottomEpg = it })
+        tv_right_top_channel_name = LiveTextProxy({ ui.rightTopChannelName = it })
+        tv_right_top_epg_name = LiveTextProxy()
+        iv_circle_bg = LiveImageProxy()
+        tv_shownum = LiveTextProxy()
+        txtNoEpg = LiveViewProxy { ui.epgHasData = !it }
+        ll_right_top_loading = LiveViewProxy({ ui.showRightTopLoading = it })
+        ll_right_top_huikan = LiveViewProxy({ ui.showRightTopHuikan = it })
+        // divLoadEpg=频道列容器，divEpg=节目单列容器；仅在各自显示时切换 tab，
+        // 隐藏回调不覆盖，避免 divLoadEpgRight/Left 里连续设置时相互反向覆盖。
+        divLoadEpg = LiveViewProxy { if (it) ui.showEpgInPanel = false }
+        divLoadEpgDivider = LiveViewProxy()
+        divLoadEpgleft = LiveViewProxy()
+        divEpg = LiveViewProxy { if (it) ui.showEpgInPanel = true }
 
-        //EPG  findViewById  by 龍
-        tip_chname = findViewById(R.id.tv_channel_bar_name) //底部名称
-        tv_channelnum = findViewById(R.id.tv_channel_bottom_number) //底部数字
-        tip_epg1 = findViewById(R.id.tv_current_program_time) //底部EPG当前节目信息
-        tip_epg2 = findViewById(R.id.tv_next_program_time) //底部EPG当下个节目信息
-        tv_srcinfo = findViewById(R.id.tv_source) //线路状态
-        tv_curepg_left = findViewById(R.id.tv_current_program) //当前节目
-        tv_nextepg_left = findViewById(R.id.tv_next_program) //下一节目
-        ll_epg = findViewById(R.id.ll_epg)
-        tv_right_top_channel_name = findViewById(R.id.tv_right_top_channel_name)
-        tv_right_top_epg_name = findViewById(R.id.tv_right_top_epg_name)
-        iv_circle_bg = findViewById(R.id.iv_circle_bg)
-        iv_back_bg = findViewById(R.id.iv_back_bg)
-        tv_shownum = findViewById(R.id.tv_shownum)
-        txtNoEpg = findViewById(R.id.txtNoEpg)
-        ll_right_top_loading = findViewById(R.id.ll_right_top_loading)
-        ll_right_top_huikan = findViewById(R.id.ll_right_top_huikan)
-        divLoadEpg = findViewById(R.id.divLoadEpg)
-        divLoadEpgDivider = findViewById(R.id.divLoadEpgDivider)
-        divLoadEpgleft = findViewById(R.id.divLoadEpgleft)
-        divEpg = findViewById(R.id.divEPG)
-        //右上角图片旋转
-        objectAnimator = ObjectAnimator.ofFloat(iv_circle_bg!!, "rotation", 360.0f)
-        objectAnimator!!.duration = postTimeout
-        objectAnimator!!.repeatCount = -1
-        objectAnimator!!.start()
+        mChannelGroupView = LiveListProxy { ui.requestScrollGroup(it) }
+        mLiveChannelView = LiveListProxy { ui.requestScrollChannel(it) }
+        mSettingGroupView = LiveListProxy { ui.requestScrollSettingGroup(it) }
+        mSettingItemView = LiveListProxy { ui.requestScrollSettingItem(it) }
+        mEpgDateGridView = LiveListProxy()
+        mRightEpgList = LiveListProxy { ui.requestScrollEpg(it) }
+        imgLiveIcon = LiveImageProxy({ _ -> /* 台标由 bindLogo 单独绑定 */ Unit }, { if (it) ui.showLogo = true else ui.showLogo = false })
+        liveIconNullBg = LiveViewProxy { ui.showLogoFallback = it }
+        liveIconNullText = LiveTextProxy({ ui.logoFallbackText = it })
 
-        //laodao 7day replay
-        mEpgDateGridView = findViewById(R.id.mEpgDateGridView)
-        Hawk.put(HawkConfig.NOW_DATE, formatDate.format(Date()))
-        day = formatDate.format(Date())
-        nowday = Date()
+        backcontroller = LiveViewProxy({ ui.showProgressControls = it })
+        tv_currentpos = LiveTextProxy({ ui.currentPosText = it })
+        tv_duration = LiveTextProxy({ ui.durationText = it })
+        sBar = LiveSeekBarProxy({ ui.progressValue = it }, { ui.progressMax = it })
+        iv_playpause = LiveImageProxy()
+        iv_play = LiveImageProxy()
+        tvSelectedChannel = LiveTextProxy({ ui.selectedNumberText = it }, { ui.showSelectedNumber = it })
 
-        mRightEpgList = findViewById(R.id.lv_epg)
-        //EPG频道名称
-        imgLiveIcon = findViewById(R.id.img_live_icon)
-        liveIconNullBg = findViewById(R.id.live_icon_null_bg)
-        liveIconNullText = findViewById(R.id.live_icon_null_text)
+        // ---- 适配器代理 ----
+        liveChannelGroupAdapter = LiveAdapterProxy(
+            onData = { list -> ui.groups.clear(); ui.groups.addAll(list.map { g ->
+                com.github.tvbox.kt.ui.compose.LiveGroupUi(
+                    g.groupIndex, g.groupName ?: "", !g.groupPassword.isNullOrEmpty()
+                )
+            }) },
+            onSelected = { ui.selectedGroup = it },
+            onFocused = { ui.focusedGroup = it },
+        )
+        liveChannelItemAdapter = LiveAdapterProxy(
+            onData = { list -> ui.channels.clear(); ui.channels.addAll(list.map { ch ->
+                com.github.tvbox.kt.ui.compose.LiveChannelUi(
+                    ch.channelIndex, ch.channelNum.toString(), ch.getChannelName(), ch.getSourceNameSafe()
+                )
+            }) },
+            onSelected = { ui.selectedChannel = it },
+            onFocused = { ui.focusedChannel = it },
+        )
+        liveEpgDateAdapter = LiveAdapterProxy()
+        epgListAdapter = LiveAdapterProxy(
+            onData = { list -> ui.epgs.clear(); ui.epgs.addAll(list.map { e ->
+                com.github.tvbox.kt.ui.compose.LiveEpgUi(
+                    e.index, (e.start ?: "") + "-" + (e.end ?: ""), e.title ?: "",
+                    isPlaying = e.index == ui.selectedEpg, canBack = ui.epgCanBack
+                )
+            }) },
+            onSelected = { ui.selectedEpg = it; refreshEpgSnapshot() },
+            onCanBack = { ui.epgCanBack = it },
+        )
+        liveSettingGroupAdapter = LiveAdapterProxy(
+            onData = { list -> ui.settingGroups.clear(); ui.settingGroups.addAll(list.map { g ->
+                com.github.tvbox.kt.ui.compose.LiveSettingGroupUi(g.groupIndex, g.groupName ?: "")
+            }) },
+            onSelected = { ui.selectedSettingGroup = it },
+        )
+        liveSettingItemAdapter = LiveAdapterProxy(
+            onData = { list -> ui.settingItems.clear(); ui.settingItems.addAll(list.mapIndexed { idx, item ->
+                com.github.tvbox.kt.ui.compose.LiveSettingItemUi(idx, item.itemName ?: "", item.isItemSelected())
+            }) },
+            onSelected = { ui.selectedSettingItem = it },
+        )
+
+        // ---- 播放器(真实 View) ----
+        mVideoView = VideoView(this)
+
+        // ---- Compose 内容 ----
+        val composeView = findViewById<ComposeView>(R.id.composeView)
+        composeView.setContent {
+            AppTheme {
+                LivePlayScreen(
+                    state = ui,
+                    videoView = mVideoView,
+                    cb = buildCallbacks(),
+                    bindLogo = { iv, url, name -> bindChannelLogo(iv, url, name) },
+                )
+            }
+        }
+        setLoadSir(composeView)
+
         imgLiveIcon!!.visibility = View.INVISIBLE
         liveIconNullText!!.visibility = View.INVISIBLE
         liveIconNullBg!!.visibility = View.INVISIBLE
 
-        sBar = findViewById(R.id.pb_progressbar)
-        tv_currentpos = findViewById(R.id.tv_currentpos)
-        backcontroller = findViewById(R.id.backcontroller)
-        tv_duration = findViewById(R.id.tv_duration)
-        iv_playpause = findViewById(R.id.iv_playpause)
-        iv_play = findViewById(R.id.iv_play)
+        backcontroller!!.visibility = if (show) View.VISIBLE else View.GONE
+        ll_epg!!.visibility = if (show) View.GONE else View.VISIBLE
 
-        tvSelectedChannel = findViewById(R.id.tv_selected_channel)
-
-        if (show) {
-            backcontroller!!.visibility = View.VISIBLE
-            ll_epg!!.visibility = View.GONE
-        } else {
-            backcontroller!!.visibility = View.GONE
-            ll_epg!!.visibility = View.VISIBLE
+        if (PlatformInput.touchEnabled) {
+            // 触摸端:控制按钮直接绑定,进度由 Slider 回调
+            setTouchControlListeners()
         }
 
-        iv_play!!.setOnClickListener {
-            mVideoView!!.start()
-            iv_play!!.visibility = View.INVISIBLE
-            countDownTimer!!.start()
-            iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.vod_pause) }
-        }
+        // ---- 业务初始化(逻辑不变) ----
+        Hawk.put(HawkConfig.NOW_DATE, formatDate.format(Date()))
+        day = formatDate.format(Date())
+        nowday = Date()
 
-        iv_playpause!!.setOnClickListener {
-            if (mVideoView!!.isPlaying) {
-                mVideoView!!.pause()
-                countDownTimer!!.cancel()
-                iv_play!!.visibility = View.VISIBLE
-                iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.icon_play) }
-            } else {
-                mVideoView!!.start()
-                iv_play!!.visibility = View.INVISIBLE
-                countDownTimer!!.start()
-                iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.vod_pause) }
-            }
-        }
-        sBar!!.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onStopTrackingTouch(arg0: SeekBar?) {}
-
-            override fun onStartTrackingTouch(arg0: SeekBar?) {}
-
-            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromuser: Boolean) {
-                if (!fromuser) {
-                    return
-                }
-                if (countDownTimer != null) {
-                    mVideoView!!.seekTo(progress.toLong())
-                    countDownTimer!!.cancel()
-                    countDownTimer!!.start()
-                }
-            }
-        })
-        sBar!!.setOnKeyListener { _, keycode, event ->
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                if (keycode == KeyEvent.KEYCODE_DPAD_CENTER || keycode == KeyEvent.KEYCODE_ENTER) {
-                    if (mVideoView!!.isPlaying) {
-                        mVideoView!!.pause()
-                        countDownTimer!!.cancel()
-                        iv_play!!.visibility = View.VISIBLE
-                        iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.icon_play) }
-                    } else {
-                        mVideoView!!.start()
-                        iv_play!!.visibility = View.INVISIBLE
-                        countDownTimer!!.start()
-                        iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.vod_pause) }
-                    }
-                }
-            }
-            false
-        }
         initEpgDateView()
-        initEpgListView()
         initDayList()
         initVideoView()
-        initChannelGroupView()
-        initLiveChannelView()
-        initSettingGroupView()
-        initSettingItemView()
         initLiveChannelList()
         initLiveSettingGroupList()
         Hawk.put(HawkConfig.PLAYER_IS_LIVE, true)
+    }
+
+    /** EPG 选中变化后重建快照(标注正在直播/可回看)。 */
+    private fun refreshEpgSnapshot() {
+        val canBack = ui.epgCanBack
+        val sel = ui.selectedEpg
+        val list = epgListAdapter?.data ?: return
+        ui.epgs.clear()
+        ui.epgs.addAll(list.map { e ->
+            com.github.tvbox.kt.ui.compose.LiveEpgUi(
+                e.index, (e.start ?: "") + "-" + (e.end ?: ""), e.title ?: "",
+                isPlaying = e.index == sel, canBack = canBack
+            )
+        })
+    }
+
+    private fun setTouchControlListeners() {
+        mVideoView?.post {
+            // 播放器就绪后由 LiveController 手势驱动;此处仅同步播放态
+            ui.isPlaying = mVideoView?.isPlaying ?: false
+        }
+    }
+
+    /** 触摸端播放/暂停。 */
+    private fun togglePlayPause() {
+        if (mVideoView == null) return
+        if (mVideoView!!.isPlaying) {
+            mVideoView!!.pause()
+            ui.isPlaying = false
+            ui.showPlayOverlay = true
+        } else {
+            mVideoView!!.start()
+            ui.isPlaying = true
+            ui.showPlayOverlay = false
+        }
+    }
+
+    /** 触摸端时移拖动。 */
+    private fun seekTimeShift(progress: Int) {
+        if (mVideoView == null || !isBack) return
+        mVideoView!!.seekTo(progress.toLong())
+        ui.progressValue = progress
+        ui.currentPosText = durationToString(safeTimeMs(mVideoView!!.currentPosition.toLong()))
     }
 
     private fun showEpg(date: Date, arrayList: ArrayList<Epginfo>?) {
@@ -610,7 +600,7 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun updateCurrentEpgSelectedIndex() {
-        if (epgListAdapter == null || epgListAdapter!!.data == null || epgListAdapter!!.data.isEmpty()) return
+        if (epgListAdapter == null || epgListAdapter!!.data.isEmpty()) return
         val epgIndex = findCurrentEpgIndex(epgListAdapter!!.data)
         if (epgIndex >= 0) {
             epgListAdapter!!.setSelectedEpgIndex(epgIndex)
@@ -618,7 +608,7 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun syncCurrentEpgSelection(focus: Boolean) {
-        if (mRightEpgList == null || epgListAdapter == null || epgListAdapter!!.data == null || epgListAdapter!!.data.isEmpty()) return
+        if (mRightEpgList == null || epgListAdapter == null || epgListAdapter!!.data.isEmpty()) return
         val epgIndex = getCurrentEpgIndexOrSelected()
         mRightEpgList!!.setSelectedPosition(epgIndex)
         mRightEpgList!!.setSelection(epgIndex)
@@ -1128,9 +1118,7 @@ class LivePlayActivity : BaseActivity() {
         if (channel_Name!!.getChannelName() != null) {
             tip_chname!!.text = channel_Name!!.getChannelName()
             tv_channelnum!!.text = "" + channel_Name!!.channelNum
-            val tv_current_program_name = findViewById<TextView>(R.id.tv_current_program_name)
-            val tv_next_program_name = findViewById<TextView>(R.id.tv_next_program_name)
-            setDefaultBottomEpg(tv_current_program_name, tv_next_program_name)
+            setDefaultBottomEpg(tv_current_program_name!!, tv_next_program_name!!)
             val savedEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.selectedIndex)!!).datePresented
             val arrayList = hsEpg.get(savedEpgKey)
             if (arrayList != null) {
@@ -1188,16 +1176,16 @@ class LivePlayActivity : BaseActivity() {
                 updateTopStatusVisibility()
             }
             if (channel_Name == null || channel_Name!!.getSourceNum() <= 0) {
-                findViewById<TextView>(R.id.tv_source).text = "1/1"
+                tv_srcinfo!!.text = "1/1"
             } else {
-                findViewById<TextView>(R.id.tv_source).text = "线路" + (channel_Name!!.getSourceIndex() + 1) + "/" + channel_Name!!.getSourceNum()
+                tv_srcinfo!!.text = "线路" + (channel_Name!!.getSourceIndex() + 1) + "/" + channel_Name!!.getSourceNum()
             }
             tv_right_top_channel_name!!.text = channel_Name!!.getChannelName()
             tv_right_top_epg_name!!.text = channel_Name!!.getChannelName()
         }
     }
 
-    private fun setDefaultBottomEpg(currentProgramName: TextView, nextProgramName: TextView) {
+    private fun setDefaultBottomEpg(currentProgramName: LiveTextProxy, nextProgramName: LiveTextProxy) {
         val timeZone = TimeZone.getTimeZone("GMT+8:00")
         val currentStart = Calendar.getInstance(timeZone)
         currentStart.set(Calendar.MINUTE, 0)
@@ -1249,22 +1237,28 @@ class LivePlayActivity : BaseActivity() {
         }
         if (StringUtils.isEmpty(logoUrl)) {
             imgLiveIcon!!.setImageDrawable(null)
+            ui.logoUrl = null
             liveIconNullBg!!.visibility = View.VISIBLE
             liveIconNullText!!.visibility = View.VISIBLE
             imgLiveIcon!!.visibility = View.INVISIBLE
             liveIconNullText!!.text = "" + channel_Name!!.channelNum
         } else {
             imgLiveIcon!!.visibility = View.VISIBLE
-            ImgUtil.load(DefaultConfig.checkReplaceProxy(logoUrl!!), imgLiveIcon!!, 1, 0, 0, channel_Name!!.getChannelName(), ImageView.ScaleType.CENTER_INSIDE)
+            ui.logoUrl = DefaultConfig.checkReplaceProxy(logoUrl!!)
             liveIconNullBg!!.visibility = View.INVISIBLE
             liveIconNullText!!.visibility = View.INVISIBLE
         }
     }
 
+    /** Compose 台标绑定:复用 ImgUtil 加载到 AndroidView 的 ImageView。 */
+    private fun bindChannelLogo(iv: ImageView, url: String, channelName: String) {
+        ImgUtil.load(url, iv, 1, 0, 0, channelName, ImageView.ScaleType.CENTER_INSIDE)
+    }
+
     //频道列表
     @SuppressLint("NotifyDataSetChanged")
     fun divLoadEpgRight(view: View?) {
-        if (epgListAdapter!!.data == null || epgListAdapter!!.data.isEmpty()) {
+        if (epgListAdapter!!.data.isEmpty()) {
             updateEpgPanelState(false)
             return
         }
@@ -1329,20 +1323,13 @@ class LivePlayActivity : BaseActivity() {
         val keyCode = event.keyCode
         if (event.action == KeyEvent.ACTION_DOWN) {
             if (tvLeftChannelListLayout!!.visibility == View.VISIBLE) {
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && isFocusInView(mChannelGroupView)) {
-                    focusChannelFromSelectedGroup()
-                    return true
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && isFocusInView(mLiveChannelView)) {
+                // Compose 面板内:右键进入节目单 / 左键返回频道列表
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && !ui.showEpgInPanel) {
                     divLoadEpgRight(null)
                     return true
                 }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && isFocusInView(mRightEpgList)) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && ui.showEpgInPanel) {
                     divLoadEpgLeft(null)
-                    return true
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && !isFocusInView(mLiveChannelView) && !isFocusInView(mRightEpgList)) {
-                    focusCurrentGroupInMenu()
                     return true
                 }
             }
@@ -1496,27 +1483,10 @@ class LivePlayActivity : BaseActivity() {
         return true
     }
 
-    private fun isFocusInView(view: View?): Boolean {
-        val focused = currentFocus
-        return focused != null && view != null && (focused === view || isChildOf(view, focused))
-    }
-
-    private fun isChildOf(parent: View, child: View): Boolean {
-        var current: View? = child
-        while (current != null) {
-            if (current === parent) return true
-            val parentView = current.parent
-            if (parentView !is View) return false
-            current = parentView
-        }
-        return false
-    }
-
-    private fun focusRecyclerPosition(recyclerView: TvRecyclerView?, position: Int) {
+    private fun focusRecyclerPosition(recyclerView: LiveListProxy?, position: Int) {
         if (recyclerView == null || position < 0) return
         recyclerView.scrollToPosition(position)
         recyclerView.setSelection(position)
-        requestRecyclerItemFocus(recyclerView, position, 0)
     }
 
     private fun focusCurrentGroupInMenu() {
@@ -1524,39 +1494,19 @@ class LivePlayActivity : BaseActivity() {
         mChannelGroupView!!.visibility = View.VISIBLE
         divEpg!!.visibility = View.GONE
         divLoadEpgleft!!.visibility = View.GONE
-        divLoadEpg!!.visibility = if (epgListAdapter != null && epgListAdapter!!.data != null && !epgListAdapter!!.data.isEmpty()) View.VISIBLE else View.GONE
+        divLoadEpg!!.visibility = if (epgListAdapter != null && epgListAdapter!!.data.isNotEmpty()) View.VISIBLE else View.GONE
         liveChannelGroupAdapter!!.setSelectedGroupIndex(currentChannelGroupIndex)
         liveChannelItemAdapter!!.setSelectedChannelIndex(currentLiveChannelIndex)
         liveChannelGroupAdapter!!.setFocusedGroupIndex(currentChannelGroupIndex)
         liveChannelItemAdapter!!.setFocusedChannelIndex(-1)
         epgListAdapter!!.setFocusedEpgIndex(-1)
-        mLiveChannelView!!.clearFocus()
-        mRightEpgList!!.clearFocus()
         focusRecyclerPosition(mChannelGroupView, currentChannelGroupIndex)
     }
 
     private fun focusEpgPosition(position: Int) {
         if (mRightEpgList == null || position < 0) return
-        val layoutManager = mRightEpgList!!.layoutManager
-        if (layoutManager is LinearLayoutManager) {
-            val offset = Math.max(0, (mRightEpgList!!.height - resources.getDimensionPixelSize(R.dimen.ts_100)) / 2)
-            layoutManager.scrollToPositionWithOffset(position, offset)
-        } else {
-            mRightEpgList!!.scrollToPosition(position)
-        }
+        ui.requestScrollEpg(position)
         mRightEpgList!!.setSelection(position)
-        requestRecyclerItemFocus(mRightEpgList!!, position, 0)
-    }
-
-    private fun requestRecyclerItemFocus(recyclerView: TvRecyclerView, position: Int, retryCount: Int) {
-        recyclerView.post {
-            val holder = recyclerView.findViewHolderForAdapterPosition(position)
-            if (holder != null) {
-                holder.itemView.requestFocus()
-            } else if (retryCount < 3) {
-                requestRecyclerItemFocus(recyclerView, position, retryCount + 1)
-            }
-        }
     }
 
     private fun focusCurrentChannelInMenu() {
@@ -1592,7 +1542,7 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun focusCurrentEpgInMenu() {
-        if (mRightEpgList == null || epgListAdapter == null || epgListAdapter!!.data == null || epgListAdapter!!.data.isEmpty()) return
+        if (mRightEpgList == null || epgListAdapter == null || epgListAdapter!!.data.isEmpty()) return
         syncCurrentEpgSelection(true)
     }
 
@@ -1602,18 +1552,6 @@ class LivePlayActivity : BaseActivity() {
             currentLiveChannelItem!!.getChannelName(), currentLiveChannelItem!!.getSourceName(),
             currentLiveChannelItem!!.getSourceIndex() + 1, currentLiveChannelItem!!.getSourceNum()
         )
-
-        val lParams = FrameLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        if (tvRightSettingLayout!!.visibility == View.VISIBLE) {
-            lParams.gravity = Gravity.LEFT
-            lParams.leftMargin = 60
-            lParams.topMargin = 30
-        } else {
-            lParams.gravity = Gravity.RIGHT
-            lParams.rightMargin = 60
-            lParams.topMargin = 30
-        }
-        tvChannelInfo!!.layoutParams = lParams
 
         tvChannelInfo!!.visibility = View.VISIBLE
         mHandler.removeCallbacks(mHideChannelInfoRun)
@@ -1961,150 +1899,56 @@ class LivePlayActivity : BaseActivity() {
     }
 
     //laodao 7天Epg数据绑定和展示
+    //laodao 7天Epg数据绑定和展示(Compose 版:数据经代理写入 ui,点击业务在 clickEpgItem)
     private fun initEpgListView() {
-        mRightEpgList!!.setHasFixedSize(true)
-        mRightEpgList!!.layoutManager = V7LinearLayoutManager(this.mContext, 1, false)
-        epgListAdapter = LiveEpgAdapter()
-        mRightEpgList!!.setAdapter(epgListAdapter)
+        // 代理 adapter 已在 init() 创建;列表点击由 LivePlayScreen 回调 clickEpgItem 处理
+    }
 
-        mRightEpgList!!.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                super.onScrollStateChanged(recyclerView, newState)
-                mHandler.removeCallbacks(mHideChannelListRun)
-                mHandler.postDelayed(mHideChannelListRun, postTimeout)
-            }
-        })
-        //电视
-        mRightEpgList!!.setOnItemListener(object : TvRecyclerView.OnItemListener {
-            override fun onItemPreSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                epgListAdapter!!.setFocusedEpgIndex(-1)
-            }
-
-            override fun onItemSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                mHandler.removeCallbacks(mHideChannelListRun)
-                mHandler.postDelayed(mHideChannelListRun, postTimeout)
-                epgListAdapter!!.setFocusedEpgIndex(position)
-            }
-
-            override fun onItemClick(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                if (position == currentLiveLookBackIndex) return
-                val date = if (liveEpgDateAdapter!!.selectedIndex < 0) Date() else liveEpgDateAdapter!!.data[liveEpgDateAdapter!!.selectedIndex].dateParamVal
-                val selectedData: Epginfo? = epgListAdapter!!.getItem(position)
-                if (selectedData == null || selectedData.startdateTime == null || selectedData.enddateTime == null) return
-                val now = Date()
-                if (Date().compareTo(selectedData.startdateTime) < 0) {
-                    return
-                }
-                if (now.after(selectedData.enddateTime) && !canCurrentChannelCatchup()) return
-                currentLiveLookBackIndex = position
-                epgListAdapter!!.setSelectedEpgIndex(position)
-                if (now.compareTo(selectedData.startdateTime) >= 0 && now.compareTo(selectedData.enddateTime) <= 0) {
-                    mVideoView!!.release()
-                    isSHIYI = false
-                    mVideoView!!.setUrl(currentLiveChannelItem!!.getUrl(), liveChannelHeader())
-                    mVideoView!!.start()
-                    epgListAdapter!!.setShiyiSelection(-1, false, timeFormat.format(date))
-                    epgListAdapter!!.notifyDataSetChanged()
-                    showProgressBars(false)
-                    return
-                }
-                var shiyiUrl = currentLiveChannelItem!!.getUrl()
-                if (now.compareTo(selectedData.startdateTime) < 0) {
-
-                } else if (canCurrentChannelCatchup()) {
-                    mHandler.removeCallbacks(mHideChannelListRun)
-                    mHandler.postDelayed(mHideChannelListRun, 100)
-                    mVideoView!!.release()
-                    isSHIYI = true
-                    //mCanSeek=true;
-                    shiyiUrl = buildCatchupUrl(shiyiUrl, selectedData)
-                    if (TextUtils.isEmpty(shiyiUrl)) return
-                    LOG.i("echo-回看地址playUrl :" + shiyiUrl)
-                    playUrl = shiyiUrl
-
-                    mVideoView!!.setUrl(playUrl, liveChannelHeader())
-                    mVideoView!!.start()
-                    epgListAdapter!!.setShiyiSelection(position, true, timeFormat.format(date))
-                    epgListAdapter!!.notifyDataSetChanged()
-                    mRightEpgList!!.setSelectedPosition(position)
-                    mRightEpgList!!.post {
-                        mRightEpgList!!.smoothScrollToPosition(position)
-                    }
-                    shiyi_time_c = getCatchupDurationSeconds(selectedData)
-                    val lp = iv_play!!.layoutParams
-                    lp.width = videoHeight / 7
-                    lp.height = videoHeight / 7
-                    sBar = findViewById(R.id.pb_progressbar)
-                    sBar!!.max = safeTimeMs(shiyi_time_c * 1000L)
-                    sBar!!.progress = safeTimeMs(mVideoView!!.currentPosition.toLong())
-                    tv_currentpos!!.text = durationToString(safeTimeMs(mVideoView!!.currentPosition.toLong()))
-                    tv_duration!!.text = durationToString(safeTimeMs(shiyi_time_c * 1000L))
-                    showProgressBars(true)
-                    isBack = true
-                }
-            }
-        })
-
-        //手机/模拟器
-        epgListAdapter!!.setOnItemClickListener { _, _, position ->
-            if (position == currentLiveLookBackIndex) return@setOnItemClickListener
-            val date = if (liveEpgDateAdapter!!.selectedIndex < 0) Date() else liveEpgDateAdapter!!.data[liveEpgDateAdapter!!.selectedIndex].dateParamVal
-            val selectedData: Epginfo? = epgListAdapter!!.getItem(position)
-            if (selectedData == null || selectedData.startdateTime == null || selectedData.enddateTime == null) return@setOnItemClickListener
-            val now = Date()
-            if (Date().compareTo(selectedData.startdateTime) < 0) {
-                return@setOnItemClickListener
-            }
-            if (now.after(selectedData.enddateTime) && !canCurrentChannelCatchup()) return@setOnItemClickListener
-            currentLiveLookBackIndex = position
-            epgListAdapter!!.setSelectedEpgIndex(position)
-            if (now.compareTo(selectedData.startdateTime) >= 0 && now.compareTo(selectedData.enddateTime) <= 0) {
-                mVideoView!!.release()
-                isSHIYI = false
-                mVideoView!!.setUrl(currentLiveChannelItem!!.getUrl(), liveChannelHeader())
-                mVideoView!!.start()
-                epgListAdapter!!.setShiyiSelection(-1, false, timeFormat.format(date))
-                epgListAdapter!!.notifyDataSetChanged()
-                showProgressBars(false)
-                return@setOnItemClickListener
-            }
-            var shiyiUrl = currentLiveChannelItem!!.getUrl()
-            if (now.compareTo(selectedData.startdateTime) < 0) {
-
-            } else if (canCurrentChannelCatchup()) {
-                mHandler.removeCallbacks(mHideChannelListRun)
-                mHandler.postDelayed(mHideChannelListRun, 100)
-                mVideoView!!.release()
-                isSHIYI = true
-                //mCanSeek=true;
-                shiyiUrl = buildCatchupUrl(shiyiUrl, selectedData)
-                if (TextUtils.isEmpty(shiyiUrl)) return@setOnItemClickListener
-                LOG.i("echo-回看地址playUrl :" + shiyiUrl)
-                playUrl = shiyiUrl
-                if (liveChannelHeader() != null) LOG.i("echo-liveWebHeader :" + liveChannelHeader().toString())
-                mVideoView!!.setUrl(playUrl, liveChannelHeader())
-                mVideoView!!.start()
-                epgListAdapter!!.setShiyiSelection(position, true, timeFormat.format(date))
-                epgListAdapter!!.notifyDataSetChanged()
-                mRightEpgList!!.setSelectedPosition(position)
-                mRightEpgList!!.post {
-                    mRightEpgList!!.smoothScrollToPosition(position)
-                }
-                shiyi_time_c = getCatchupDurationSeconds(selectedData)
-                val lp = iv_play!!.layoutParams
-                lp.width = videoHeight / 7
-                lp.height = videoHeight / 7
-                sBar = findViewById(R.id.pb_progressbar)
-                sBar!!.max = safeTimeMs(shiyi_time_c * 1000L)
-                sBar!!.progress = safeTimeMs(mVideoView!!.currentPosition.toLong())
-                // long dd = mVideoView.getDuration();
-                tv_currentpos!!.text = durationToString(safeTimeMs(mVideoView!!.currentPosition.toLong()))
-                tv_duration!!.text = durationToString(safeTimeMs(shiyi_time_c * 1000L))
-                showProgressBars(true)
-                isBack = true
-            }
+    /** EPG 节目点击:正在直播则回到直播流,已播节目构造回看地址(逻辑与原 XML 版一致)。 */
+    private fun clickEpgItem(position: Int) {
+        if (position == currentLiveLookBackIndex) return
+        val date = if (liveEpgDateAdapter!!.selectedIndex < 0) Date() else liveEpgDateAdapter!!.data[liveEpgDateAdapter!!.selectedIndex].dateParamVal
+        val selectedData: Epginfo? = epgListAdapter!!.getItem(position)
+        if (selectedData == null || selectedData.startdateTime == null || selectedData.enddateTime == null) return
+        val now = Date()
+        if (now.compareTo(selectedData.startdateTime) < 0) return
+        if (now.after(selectedData.enddateTime) && !canCurrentChannelCatchup()) return
+        if (mVideoView == null || currentLiveChannelItem == null) return
+        currentLiveLookBackIndex = position
+        epgListAdapter!!.setSelectedEpgIndex(position)
+        ui.requestScrollEpg(position)
+        if (now.compareTo(selectedData.startdateTime) >= 0 && now.compareTo(selectedData.enddateTime) <= 0) {
+            mVideoView!!.release()
+            isSHIYI = false
+            mVideoView!!.setUrl(currentLiveChannelItem!!.getUrl(), liveChannelHeader())
+            mVideoView!!.start()
+            epgListAdapter!!.setShiyiSelection(-1, false, timeFormat.format(date))
+            epgListAdapter!!.notifyDataSetChanged()
+            showProgressBars(false)
+            return
+        }
+        if (canCurrentChannelCatchup()) {
+            mVideoView!!.release()
+            isSHIYI = true
+            val shiyiUrl = buildCatchupUrl(currentLiveChannelItem!!.getUrl(), selectedData)
+            if (TextUtils.isEmpty(shiyiUrl)) return
+            LOG.i("echo-回看地址playUrl :" + shiyiUrl)
+            playUrl = shiyiUrl
+            mVideoView!!.setUrl(playUrl, liveChannelHeader())
+            mVideoView!!.start()
+            epgListAdapter!!.setShiyiSelection(position, true, timeFormat.format(date))
+            epgListAdapter!!.notifyDataSetChanged()
+            mRightEpgList!!.setSelectedPosition(position)
+            shiyi_time_c = getCatchupDurationSeconds(selectedData)
+            sBar!!.max = safeTimeMs(shiyi_time_c * 1000L)
+            sBar!!.progress = safeTimeMs(mVideoView!!.currentPosition.toLong())
+            tv_currentpos!!.text = durationToString(safeTimeMs(mVideoView!!.currentPosition.toLong()))
+            tv_duration!!.text = durationToString(safeTimeMs(shiyi_time_c * 1000L))
+            showProgressBars(true)
+            isBack = true
         }
     }
+
 
     //laoda 生成7天回放日期列表数据
     private fun initDayList() {
@@ -2130,70 +1974,12 @@ class LivePlayActivity : BaseActivity() {
     }
 
     //kens 7天回放数据绑定和展示
+    //kens 7天回放数据绑定和展示(Compose 版:仅保留单一日期选择状态)
     private fun initEpgDateView() {
-        //        return;
-        mEpgDateGridView!!.setHasFixedSize(true)
-        mEpgDateGridView!!.layoutManager = V7LinearLayoutManager(this.mContext, 1, false)
-        liveEpgDateAdapter = LiveEpgDateAdapter()
-        val calendar = Calendar.getInstance()
-        calendar.time = Date()
-        @SuppressLint("SimpleDateFormat") val datePresentFormat = SimpleDateFormat("MM-dd")
-        calendar.add(Calendar.DAY_OF_MONTH, 0)
-        for (i in 0 until 1) {
-            val dateIns = calendar.time
-            val epgDate = LiveEpgDate()
-            epgDate.index = i
-            epgDate.datePresented = datePresentFormat.format(dateIns)
-            epgDate.dateParamVal = dateIns
-            liveEpgDateAdapter!!.addData(epgDate)
-            //            calendar.add(Calendar.DAY_OF_MONTH, -1);
-        }
-        mEpgDateGridView!!.setAdapter(liveEpgDateAdapter)
-        mEpgDateGridView!!.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                super.onScrollStateChanged(recyclerView, newState)
-                mHandler.removeCallbacks(mHideChannelListRun)
-                mHandler.postDelayed(mHideChannelListRun, postTimeout)
-            }
-        })
-
-        //        //电视
-        //        mEpgDateGridView.setOnItemListener(new TvRecyclerView.OnItemListener() {
-        //            @Override
-        //            public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
-        //                liveEpgDateAdapter.setFocusedIndex(-1);
-        //            }
-        //
-        //            @Override
-        //            public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
-        //                mHandler.removeCallbacks(mHideChannelListRun);
-        //                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-        //                liveEpgDateAdapter.setFocusedIndex(position);
-        //            }
-        //
-        //            @Override
-        //            public void onItemClick(TvRecyclerView parent, View itemView, int position) {
-        //                mHandler.removeCallbacks(mHideChannelListRun);
-        //                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-        //                liveEpgDateAdapter.setSelectedIndex(position);
-        //                getEpg(liveEpgDateAdapter.getData().get(position).getDateParamVal());
-        //            }
-        //        });
-        //
-        //        //手机/模拟器
-        //        liveEpgDateAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
-        //            @Override
-        //            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
-        //                FastClickCheckUtil.check(view);
-        //                mHandler.removeCallbacks(mHideChannelListRun);
-        //                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-        //                liveEpgDateAdapter.setSelectedIndex(position);
-        //                getEpg(liveEpgDateAdapter.getData().get(position).getDateParamVal());
-        //            }
-        //        });
         liveEpgDateAdapter!!.setSelectedIndex(0)
         mEpgDateGridView!!.visibility = View.GONE
     }
+
 
     private fun initVideoView() {
         val controller = LiveController(this)
@@ -2219,12 +2005,14 @@ class LivePlayActivity : BaseActivity() {
                     }
                     VideoView.STATE_PAUSED -> {
                         // 暂停状态：播放被暂停，通常是用户操作，不触发自动换源
+                        ui.isPlaying = false
                     }
                     VideoView.STATE_PREPARED -> {
                         // 准备就绪：播放器已经加载好媒体数据，但尚未开始播放。
                     }
                     VideoView.STATE_BUFFERED, VideoView.STATE_PLAYING -> {
                         // 播放状态：当播放器缓冲完成或正在正常播放时，表明当前源是可用的，
+                        ui.isPlaying = true
                         hideSwitchChannelSnapshot()
                         if (resolutionInfoPending) {
                             resolutionInfoRetryCount = 0
@@ -2237,6 +2025,7 @@ class LivePlayActivity : BaseActivity() {
                     VideoView.STATE_ERROR, VideoView.STATE_PLAYBACK_COMPLETED -> {
                         // 错误或播放结束状态：播放器遇到错误或播放完毕时，
                         // 启动自动换源任务，等待3秒后尝试切换至备选源
+                        ui.isPlaying = false
                         hideSwitchChannelSnapshot()
                         mHandler.postDelayed(mConnectTimeoutChangeSourceRun, 3500)
                     }
@@ -2289,40 +2078,9 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun initChannelGroupView() {
-        mChannelGroupView!!.setHasFixedSize(true)
-        mChannelGroupView!!.layoutManager = V7LinearLayoutManager(this.mContext, 1, false)
-
-        liveChannelGroupAdapter = LiveChannelGroupAdapter()
-        mChannelGroupView!!.setAdapter(liveChannelGroupAdapter)
-        mChannelGroupView!!.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                super.onScrollStateChanged(recyclerView, newState)
-                mHandler.removeCallbacks(mHideChannelListRun)
-                mHandler.postDelayed(mHideChannelListRun, postTimeout)
-            }
-        })
-
-        //电视
-        mChannelGroupView!!.setOnItemListener(object : TvRecyclerView.OnItemListener {
-            override fun onItemPreSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {}
-
-            override fun onItemSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                selectChannelGroup(position, true, -1)
-            }
-
-            override fun onItemClick(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                if (isNeedInputPassword(position)) {
-                    showPasswordDialog(position, -1)
-                }
-            }
-        })
-
-        //手机/模拟器
-        liveChannelGroupAdapter!!.setOnItemClickListener { _, view, position ->
-            FastClickCheckUtil.check(view)
-            selectChannelGroup(position, false, -1)
-        }
+        // 代理 adapter 已在 init() 创建;点击由 LivePlayScreen 回调 selectChannelGroup 处理
     }
+
 
     private fun selectChannelGroup(groupIndex: Int, focus: Boolean, liveChannelIndex: Int) {
         if (focus && tvLeftChannelListLayout!!.visibility != View.VISIBLE) return
@@ -2361,43 +2119,9 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun initLiveChannelView() {
-        mLiveChannelView!!.setHasFixedSize(true)
-        mLiveChannelView!!.layoutManager = V7LinearLayoutManager(this.mContext, 1, false)
-
-        liveChannelItemAdapter = LiveChannelItemAdapter()
-        mLiveChannelView!!.setAdapter(liveChannelItemAdapter)
-        mLiveChannelView!!.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                super.onScrollStateChanged(recyclerView, newState)
-                mHandler.removeCallbacks(mHideChannelListRun)
-                mHandler.postDelayed(mHideChannelListRun, postTimeout)
-            }
-        })
-
-        //电视
-        mLiveChannelView!!.setOnItemListener(object : TvRecyclerView.OnItemListener {
-            override fun onItemPreSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {}
-
-            override fun onItemSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                if (position < 0) return
-                mHandler.removeCallbacks(mHideChannelListRun)
-                mHandler.postDelayed(mHideChannelListRun, postTimeout)
-                liveChannelGroupAdapter!!.setFocusedGroupIndex(-1)
-                liveChannelItemAdapter!!.setFocusedChannelIndex(position)
-            }
-
-            override fun onItemClick(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                clickLiveChannel(position)
-            }
-        })
-
-        //手机/模拟器
-        liveChannelItemAdapter!!.setOnItemClickListener { _, view, position ->
-            FastClickCheckUtil.check(view)
-            liveChannelItemAdapter!!.setSelectedChannelIndex(position)
-            clickLiveChannel(position)
-        }
+        // 代理 adapter 已在 init() 创建;点击由 LivePlayScreen 回调 clickLiveChannel 处理
     }
+
 
     private fun clickLiveChannel(position: Int) {
         if (tvLeftChannelListLayout!!.visibility == View.VISIBLE) {
@@ -2408,38 +2132,15 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun initSettingGroupView() {
-        mSettingGroupView!!.setHasFixedSize(true)
-        mSettingGroupView!!.layoutManager = V7LinearLayoutManager(this.mContext, 1, false)
-
-        liveSettingGroupAdapter = LiveSettingGroupAdapter()
-        mSettingGroupView!!.setAdapter(liveSettingGroupAdapter)
-        mSettingGroupView!!.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                super.onScrollStateChanged(recyclerView, newState)
-                mHandler.removeCallbacks(mHideSettingLayoutRun)
-                mHandler.postDelayed(mHideSettingLayoutRun, postTimeout)
-            }
-        })
-
-        //电视
-        mSettingGroupView!!.setOnItemListener(object : TvRecyclerView.OnItemListener {
-            override fun onItemPreSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {}
-
-            override fun onItemSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                mHandler.removeCallbacks(mHideSettingLayoutRun)
-                mHandler.postDelayed(mHideSettingLayoutRun, postTimeout)
-                selectVisibleSettingGroup(position, true)
-            }
-
-            override fun onItemClick(parent: TvRecyclerView?, itemView: View?, position: Int) {}
-        })
-
-        //手机/模拟器
-        liveSettingGroupAdapter!!.setOnItemClickListener { _, view, position ->
-            FastClickCheckUtil.check(view)
-            selectVisibleSettingGroup(position, false)
-        }
+        // 代理 adapter 已在 init() 创建;点击由 LivePlayScreen 回调处理
     }
+
+    /** 设置分组点击(position 为可见列表下标)。 */
+    private fun selectVisibleSettingGroupByPosition(position: Int) {
+        if (position < 0 || position >= ui.settingGroups.size) return
+        selectSettingGroup(ui.settingGroups[position].index, false)
+    }
+
 
     private fun selectVisibleSettingGroup(position: Int, focus: Boolean) {
         if (position < 0 || position >= liveSettingGroupAdapter!!.data.size) return
@@ -2475,42 +2176,9 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun initSettingItemView() {
-        mSettingItemView!!.setHasFixedSize(true)
-        mSettingItemView!!.layoutManager = V7LinearLayoutManager(this.mContext, 1, false)
-
-        liveSettingItemAdapter = LiveSettingItemAdapter()
-        mSettingItemView!!.setAdapter(liveSettingItemAdapter)
-        mSettingItemView!!.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                super.onScrollStateChanged(recyclerView, newState)
-                mHandler.removeCallbacks(mHideSettingLayoutRun)
-                mHandler.postDelayed(mHideSettingLayoutRun, postTimeout)
-            }
-        })
-
-        //电视
-        mSettingItemView!!.setOnItemListener(object : TvRecyclerView.OnItemListener {
-            override fun onItemPreSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {}
-
-            override fun onItemSelected(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                if (position < 0) return
-                liveSettingGroupAdapter!!.setFocusedGroupIndex(-1)
-                liveSettingItemAdapter!!.setFocusedItemIndex(position)
-                mHandler.removeCallbacks(mHideSettingLayoutRun)
-                mHandler.postDelayed(mHideSettingLayoutRun, postTimeout)
-            }
-
-            override fun onItemClick(parent: TvRecyclerView?, itemView: View?, position: Int) {
-                clickSettingItem(position)
-            }
-        })
-
-        //手机/模拟器
-        liveSettingItemAdapter!!.setOnItemClickListener { _, view, position ->
-            FastClickCheckUtil.check(view)
-            clickSettingItem(position)
-        }
+        // 代理 adapter 已在 init() 创建;点击由 LivePlayScreen 回调 clickSettingItem 处理
     }
+
 
     private fun clickSettingItem(position: Int) {
         val settingGroupIndex = liveSettingGroupAdapter!!.selectedGroupIndex
@@ -3040,28 +2708,24 @@ class LivePlayActivity : BaseActivity() {
 
     private fun showPasswordDialog(groupIndex: Int, liveChannelIndex: Int) {
         if (tvLeftChannelListLayout!!.visibility == View.VISIBLE) mHandler.removeCallbacks(mHideChannelListRun)
+        pendingPasswordChannelIndex = liveChannelIndex
+        ui.passwordGroupIndex = groupIndex // 触发 Compose 密码弹窗
+    }
 
-        val dialog = LivePasswordDialog(this)
-        dialog.setOnListener(object : LivePasswordDialog.OnListener {
-            override fun onChange(password: String) {
-                if (password == liveChannelGroupList[groupIndex].groupPassword) {
-                    channelGroupPasswordConfirmed.add(groupIndex)
-                    loadChannelGroupDataAndPlay(groupIndex, liveChannelIndex)
-                } else {
-                    Toast.makeText(KtApp.instance(), "密码错误", Toast.LENGTH_SHORT).show()
-                }
-
-                if (tvLeftChannelListLayout!!.visibility == View.VISIBLE) mHandler.postDelayed(mHideChannelListRun, postTimeout)
-            }
-
-            override fun onCancel() {
-                if (tvLeftChannelListLayout!!.visibility == View.VISIBLE) {
-                    val groupIndex = liveChannelGroupAdapter!!.getSelectedGroupIndex()
-                    liveChannelItemAdapter!!.setNewData(getLiveChannels(groupIndex))
-                }
-            }
-        })
-        dialog.show()
+    /** Compose 密码弹窗提交:验证密码并加载目标分组。 */
+    private fun submitPassword(groupIndex: Int, password: String) {
+        ui.passwordGroupIndex = -1
+        if (groupIndex < 0 || groupIndex >= liveChannelGroupList.size) return
+        if (password == liveChannelGroupList[groupIndex].groupPassword) {
+            channelGroupPasswordConfirmed.add(groupIndex)
+            loadChannelGroupDataAndPlay(groupIndex, pendingPasswordChannelIndex)
+        } else {
+            Toast.makeText(KtApp.instance(), "密码错误", Toast.LENGTH_SHORT).show()
+        }
+        pendingPasswordChannelIndex = -1
+        if (tvLeftChannelListLayout!!.visibility == View.VISIBLE) {
+            mHandler.postDelayed(mHideChannelListRun, postTimeout)
+        }
     }
 
     private fun loadChannelGroupDataAndPlay(groupIndex: Int, liveChannelIndex: Int) {
@@ -3247,7 +2911,7 @@ class LivePlayActivity : BaseActivity() {
             mVideoView!!.start()
             iv_play!!.visibility = View.INVISIBLE
             countDownTimer!!.start()
-            iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.vod_pause) }
+            iv_playpause!!.background = null
         }
 
         iv_playpause!!.setOnClickListener {
@@ -3255,12 +2919,12 @@ class LivePlayActivity : BaseActivity() {
                 mVideoView!!.pause()
                 countDownTimer!!.cancel()
                 iv_play!!.visibility = View.VISIBLE
-                iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.icon_play) }
+                iv_playpause!!.background = null
             } else {
                 mVideoView!!.start()
                 iv_play!!.visibility = View.INVISIBLE
                 countDownTimer!!.start()
-                iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.vod_pause) }
+                iv_playpause!!.background = null
             }
         }
         sBar!!.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -3285,12 +2949,12 @@ class LivePlayActivity : BaseActivity() {
                         mVideoView!!.pause()
                         countDownTimer!!.cancel()
                         iv_play!!.visibility = View.VISIBLE
-                        iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.icon_play) }
+                        iv_playpause!!.background = null
                     } else {
                         mVideoView!!.start()
                         iv_play!!.visibility = View.INVISIBLE
                         countDownTimer!!.start()
-                        iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.vod_pause) }
+                        iv_playpause!!.background = null
                     }
                 }
             }
@@ -3298,10 +2962,10 @@ class LivePlayActivity : BaseActivity() {
         }
         if (mVideoView!!.isPlaying) {
             iv_play!!.visibility = View.INVISIBLE
-            iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.vod_pause) }
+            iv_playpause!!.background = null
         } else {
             iv_play!!.visibility = View.VISIBLE
-            iv_playpause!!.background = LivePlayActivity.context?.let { ContextCompat.getDrawable(it, R.drawable.icon_play) }
+            iv_playpause!!.background = null
         }
         if (countDownTimer3 == null) {
             countDownTimer3 = object : CountDownTimer(postTimeout, 1000) {
@@ -3364,6 +3028,15 @@ class LivePlayActivity : BaseActivity() {
         // P3-6:恢复被注释的失败提示(原版此处 Toast 处于注释状态),mHandler.post 保证主线程弹出
         mHandler.post {
             Toast.makeText(KtApp.instance(), "源异常,请切换到其他源", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** 安全取线路名(代理列表快照用,避免空数组越界)。 */
+    private fun com.github.tvbox.kt.bean.LiveChannelItem.getSourceNameSafe(): String {
+        return try {
+            if (getSourceNum() > 0 && sourceIndex in 0 until getSourceNum()) getSourceName() else ""
+        } catch (_: Throwable) {
+            ""
         }
     }
 
