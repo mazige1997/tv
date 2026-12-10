@@ -80,8 +80,8 @@ fun SettingRowGroup(content: @Composable ColumnScope.() -> Unit) {
 fun SettingGroupHeader(
     title: String,
     collapsed: Boolean,
-    onClick: () -> Unit,
     visible: Boolean = true,
+    onClick: () -> Unit,
 ) {
     if (!visible) return
     Row(
