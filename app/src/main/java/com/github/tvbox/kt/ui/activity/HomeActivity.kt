@@ -112,8 +112,6 @@ class HomeActivity : BaseActivity() {
     override val layoutResID: Int
         get() = R.layout.activity_home_compose
 
-    override fun shouldRefreshAutoSize(): Boolean = true
-
     override fun init() {
         EventBus.getDefault().register(this)
         eventBusRegistered = true

@@ -143,8 +143,8 @@ class DetailActivity : BaseActivity() {
     private var selectedSeriesGroupPosition = 0
     private var GroupCount = 0
     private var qualityPosition = 0
-    // 预览浮层是 TV 遥控器焦点交互(原生 View + mm dimen 定位),触摸设备(mobile)上
-    // 关闭:既无交互意义,也会因 AutoSize 关断后 mm 按物理毫米解析而撑成巨大黑块遮挡选集。
+    // 预览浮层是 TV 遥控器焦点交互(原生 View 定位),触摸设备(mobile)上关闭:
+    // 既无交互意义,也会遮挡选集。
     private var showPreview = !PlatformInput.touchEnabled && Hawk.get(HawkConfig.SHOW_PREVIEW, true) // true 开启 false 关闭
 
     private var pauseRunnable: MutableList<Runnable>? = null
@@ -295,8 +295,8 @@ class DetailActivity : BaseActivity() {
         if (url.isNotEmpty()) {
             ImgUtil.loadCenterCrop(
                 DefaultConfig.checkReplaceProxy(url), iv,
-                DimensionUtils.mm2px(mContext, 10f), DimensionUtils.mm2px(mContext, 300f),
-                DimensionUtils.mm2px(mContext, 400f), name
+                DimensionUtils.dp2px(mContext, 10f), DimensionUtils.dp2px(mContext, 300f),
+                DimensionUtils.dp2px(mContext, 400f), name
             )
         } else {
             iv.setImageDrawable(ImgUtil.createTextDrawable(name))

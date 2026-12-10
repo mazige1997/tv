@@ -2,10 +2,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginLeft="6mm"
-    android:layout_marginTop="4mm"
-    android:layout_marginRight="6mm"
-    android:layout_marginBottom="4mm"
+    android:layout_marginLeft="6dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginRight="6dp"
+    android:layout_marginBottom="4dp"
     android:background="@drawable/shape_live_focus"
     android:focusable="true"
     android:focusableInTouchMode="false"
@@ -13,25 +13,25 @@
 
     <TextView
         android:id="@+id/tvChannelNum"
-        android:layout_width="54mm"
-        android:layout_height="52mm"
+        android:layout_width="54dp"
+        android:layout_height="52dp"
         android:ellipsize="marquee"
         android:gravity="center"
         android:marqueeRepeatLimit="marquee_forever"
         android:singleLine="true"
         android:textColor="@android:color/white"
-        android:textSize="19mm" />
+        android:textSize="19dp" />
 
     <TextView
         android:id="@+id/tvChannelName"
-        android:layout_width="0mm"
-        android:layout_height="52mm"
+        android:layout_width="0dp"
+        android:layout_height="52dp"
         android:layout_weight="1"
         android:ellipsize="marquee"
         android:gravity="center_vertical"
-        android:paddingRight="8mm"
+        android:paddingRight="8dp"
         android:marqueeRepeatLimit="marquee_forever"
         android:singleLine="true"
         android:textColor="@android:color/white"
-        android:textSize="20mm" />
+        android:textSize="20dp" />
 </LinearLayout>

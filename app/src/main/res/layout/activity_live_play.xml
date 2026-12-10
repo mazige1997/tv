@@ -236,15 +236,15 @@
 					android:id="@+id/mEpgDateGridView"
 					android:layout_width="@dimen/vs_100"
 					android:layout_height="wrap_content"
-					android:paddingLeft="5mm"
-					android:paddingTop="10mm"
-					android:paddingRight="5mm"
-					android:paddingBottom="10mm"
+					android:paddingLeft="5dp"
+					android:paddingTop="10dp"
+					android:paddingRight="5dp"
+					android:paddingBottom="10dp"
 					android:visibility="visible"
 					android:listSelector="@drawable/item_bg_selector_right"
 					android:layout_gravity="center_vertical"
 					app:tv_selectedItemIsCentered="true"
-					app:tv_verticalSpacingWithMargins="10mm" />
+					app:tv_verticalSpacingWithMargins="10dp" />
 				<com.owen.tvrecyclerview.widget.TvRecyclerView
 					android:id="@+id/lv_epg"
 					android:layout_width="match_parent"
@@ -255,7 +255,7 @@
 					app:tv_selectedItemIsCentered="true"
 					android:visibility="visible"
 					android:scrollbars = "vertical"
-					app:tv_verticalSpacingWithMargins="10mm" />
+					app:tv_verticalSpacingWithMargins="10dp" />
 
 				<TextView
 					android:id="@+id/txtNoEpg"
@@ -298,7 +298,7 @@
             android:scrollbars="none"
             android:visibility="visible"
             app:tv_selectedItemIsCentered="true"
-            app:tv_verticalSpacingWithMargins="4mm" />
+            app:tv_verticalSpacingWithMargins="4dp" />
 
         <View
             android:layout_width="1dp"
@@ -319,7 +319,7 @@
             android:scrollbars="none"
             android:visibility="visible"
             app:tv_selectedItemIsCentered="true"
-            app:tv_verticalSpacingWithMargins="4mm" />
+            app:tv_verticalSpacingWithMargins="4dp" />
     </LinearLayout>
 
     <TextView
@@ -327,14 +327,14 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="right"
-        android:layout_marginTop="30mm"
-        android:layout_marginRight="60mm"
+        android:layout_marginTop="30dp"
+        android:layout_marginRight="60dp"
         android:background="@drawable/shape_live_channel_num"
         android:gravity="center"
-        android:paddingTop="5mm"
-        android:paddingBottom="5mm"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:textColor="@android:color/white"
-        android:textSize="36mm"
+        android:textSize="36dp"
         android:textStyle="bold"
         android:visibility="gone" />
 
@@ -343,8 +343,8 @@
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="right|top"
-		android:layout_marginTop="5mm"
-		android:layout_marginRight="20mm"
+		android:layout_marginTop="5dp"
+		android:layout_marginRight="20dp"
 		android:gravity="center_vertical"
 		android:background="@drawable/shape_live_resolution_badge"
 		android:paddingLeft="@dimen/vs_10"
@@ -362,7 +362,7 @@
 			android:gravity="center"
 			android:includeFontPadding="false"
 			android:textColor="@android:color/white"
-			android:textSize="22mm"
+			android:textSize="22dp"
 			android:visibility="gone"
 			tools:text="968bps"
 			tools:ignore="RtlCompat" />
@@ -375,7 +375,7 @@
 			android:gravity="center"
 			android:includeFontPadding="false"
 			android:textColor="@android:color/white"
-			android:textSize="22mm"
+			android:textSize="22dp"
 			android:visibility="gone" />
 	</LinearLayout>
 
@@ -413,8 +413,8 @@
 			android:layout_alignParentLeft="true"
 			android:layout_alignParentTop="true"
 			android:layout_gravity="center"
-			android:layout_marginLeft="20mm"
-			android:layout_marginTop="5mm"
+			android:layout_marginLeft="20dp"
+			android:layout_marginTop="5dp"
 			android:layout_marginBottom="-14dp"
 			android:ellipsize="marquee"
 			android:gravity="center"
@@ -739,8 +739,8 @@
 		android:background="@drawable/shape_user_search"
 		android:layout_width="@dimen/vs_240"
 		android:layout_height="@dimen/vs_70"
-		android:layout_marginTop="25mm"
-		android:layout_marginRight="25mm"
+		android:layout_marginTop="25dp"
+		android:layout_marginRight="25dp"
 		android:minWidth="270px">
 		<ImageView
 			android:id="@+id/iv_circle_bg"
@@ -771,7 +771,7 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_alignParentBottom="true"
-		android:layout_marginBottom="10mm"
+		android:layout_marginBottom="10dp"
 		android:visibility="visible"
 		android:elevation="10dp"
 		android:background="@android:color/transparent">

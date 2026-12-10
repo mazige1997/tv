@@ -155,7 +155,7 @@ object ImgUtil {
     }
 
     fun createTextDrawable(text: String): Drawable {
-        return createTextDrawable(text, 0, 0, DimensionUtils.mm2px(KtApp.instance(), 10f).toFloat())
+        return createTextDrawable(text, 0, 0, DimensionUtils.dp2px(KtApp.instance(), 10f).toFloat())
     }
 
     private fun createTextDrawable(text0: String?, width0: Int, height0: Int, cornerRadius0: Float): Drawable {

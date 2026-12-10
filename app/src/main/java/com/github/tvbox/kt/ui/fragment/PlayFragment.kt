@@ -89,7 +89,6 @@ import com.lzy.okgo.model.HttpHeaders
 import com.lzy.okgo.model.Response
 import com.obsez.android.lib.filechooser.ChooserDialog
 import com.orhanobut.hawk.Hawk
-import me.jessyan.autosize.AutoSize
 import master.flame.danmaku.ui.widget.DanmakuView
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -2665,24 +2664,12 @@ class PlayFragment : BaseLazyFragment() {
     }
 
     inner class MyWebView(context: Context) : WebView(context) {
-        override fun setOverScrollMode(mode: Int) {
-            super.setOverScrollMode(mode)
-            if (mContext is Activity)
-                AutoSize.autoConvertDensityOfCustomAdapt(mContext as Activity, this@PlayFragment)
-        }
-
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
             return false
         }
     }
 
     inner class MyXWalkView(context: Context) : XWalkView(context) {
-        override fun setOverScrollMode(mode: Int) {
-            super.setOverScrollMode(mode)
-            if (mContext is Activity)
-                AutoSize.autoConvertDensityOfCustomAdapt(mContext as Activity, this@PlayFragment)
-        }
-
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
             return false
         }

@@ -328,7 +328,6 @@ dependencies {
     implementation("com.squareup.picasso:picasso:2.71828")
     implementation("com.github.bumptech.glide:glide:4.16.0")
     kapt("com.github.bumptech.glide:compiler:4.16.0")
-    implementation("me.jessyan:autosize:1.2.1")
     implementation("com.thoughtworks.xstream:xstream:1.4.15") {
         // Android 框架自带 XmlPullParser;排除 xmlpull/xpp3 避免 R8 "library class implements program class" 冲突
         exclude(group = "xmlpull", module = "xmlpull")

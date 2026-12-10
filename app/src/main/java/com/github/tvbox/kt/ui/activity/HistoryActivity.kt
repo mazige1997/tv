@@ -29,8 +29,6 @@ class HistoryActivity : BaseActivity() {
     override val layoutResID: Int
         get() = R.layout.activity_grid_compose
 
-    override fun shouldRefreshAutoSize(): Boolean = true
-
     override fun init() {
         EventBus.getDefault().register(this)
         delMode.value = HawkConfig.hotVodDelete

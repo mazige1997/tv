@@ -93,7 +93,7 @@ fun HomeScreen(
 ) {
     val view = LocalView.current
     val currentDensity = LocalDensity.current
-    // AutoSize 会改写 Activity 密度，首页改用显示器密度计算真实 dp 尺寸。
+    // 用显示器真实密度计算 dp 尺寸，避免部分设备 density 与 Compose 不一致导致卡片尺寸偏差。
     val displayDensity = remember(view, currentDensity.density) {
         val metrics = DisplayMetrics()
         view.display?.getRealMetrics(metrics)

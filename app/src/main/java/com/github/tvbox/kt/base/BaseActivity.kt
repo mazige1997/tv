@@ -3,12 +3,10 @@ package com.github.tvbox.kt.base
 import android.content.Context
 import android.content.Intent
 import android.content.res.AssetManager
-import android.content.res.Resources
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import android.os.Bundle
-import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
@@ -25,9 +23,6 @@ import com.github.tvbox.kt.util.PlaybackSystemUi
 import com.kingja.loadsir.callback.Callback
 import com.kingja.loadsir.core.LoadService
 import com.kingja.loadsir.core.LoadSir
-import me.jessyan.autosize.AutoSizeCompat
-import me.jessyan.autosize.AutoSizeConfig
-import me.jessyan.autosize.internal.CustomAdapt
 import xyz.doikki.videoplayer.util.CutoutUtil
 import java.io.BufferedReader
 import java.io.File
@@ -35,34 +30,19 @@ import java.io.IOException
 import java.io.InputStreamReader
 
 /**
- * Activity 基类(沉浸式全屏 + AutoSize 适配 + 壁纸),Kotlin 移植(与旧版 BaseActivity 一致)。
+ * Activity 基类(沉浸式全屏 + 壁纸),Kotlin 移植(与旧版 BaseActivity 一致)。
  */
-abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
+abstract class BaseActivity : AppCompatActivity() {
 
     protected lateinit var mContext: Context
     private var mLoadService: LoadService<*>? = null
 
-    private var screenRatio = -100.0f
     private val isTv = BuildConfig.DEVICE_FORM == "tv"
-    private val refreshAutoSizeRunnable = Runnable {
-        if (shouldRefreshAutoSize()) {
-            refreshAutoSize()
-        }
-    }
     private val hideSysBarRunnable = Runnable {
         hideSysBar()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        try {
-            if (isTv && screenRatio < 0) {
-                val dm = DisplayMetrics()
-                windowManager.defaultDisplay.getMetrics(dm)
-                updateScreenRatio(dm)
-            }
-        } catch (th: Throwable) {
-            th.printStackTrace()
-        }
         super.onCreate(savedInstanceState)
         if (!isTv) configureMobileSystemUi()
         setContentView(layoutResID)
@@ -77,10 +57,6 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
         super.onResume()
         if (isTv) hideSysBar()
         changeWallpaper(false)
-        if (isTv && shouldRefreshAutoSize()) {
-            refreshAutoSize()
-            scheduleRefreshAutoSize()
-        }
     }
 
     open fun hideSysBar() {
@@ -133,62 +109,12 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
 
     override fun onPause() {
         super.onPause()
-        window.decorView.removeCallbacks(refreshAutoSizeRunnable)
         window.decorView.removeCallbacks(hideSysBarRunnable)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            if (isTv) hideSysBar()
-            if (isTv && shouldRefreshAutoSize()) {
-                scheduleRefreshAutoSize()
-            }
-        }
-    }
-
-    protected open fun shouldRefreshAutoSize(): Boolean {
-        return false
-    }
-
-    private fun scheduleRefreshAutoSize() {
-        val decorView = window.decorView
-        decorView.removeCallbacks(refreshAutoSizeRunnable)
-        decorView.postDelayed(refreshAutoSizeRunnable, 300)
-    }
-
-    private fun refreshAutoSize() {
-        try {
-            val dm = DisplayMetrics()
-            windowManager.defaultDisplay.getMetrics(dm)
-            if (dm.widthPixels <= 0 || dm.heightPixels <= 0) {
-                return
-            }
-            updateScreenRatio(dm)
-            AutoSizeConfig.getInstance()
-                .setScreenWidth(dm.widthPixels)
-                .setScreenHeight(dm.heightPixels)
-            AutoSizeCompat.autoConvertDensityOfCustomAdapt(super.getResources(), this)
-            window.decorView.requestLayout()
-        } catch (th: Throwable) {
-            th.printStackTrace()
-        }
-    }
-
-    private fun updateScreenRatio(dm: DisplayMetrics) {
-        val screenWidth = dm.widthPixels
-        val screenHeight = dm.heightPixels
-        val min = minOf(screenWidth, screenHeight)
-        if (min > 0) {
-            screenRatio = maxOf(screenWidth, screenHeight).toFloat() / min.toFloat()
-        }
-    }
-
-    override fun getResources(): Resources {
-        if (isTv && Looper.myLooper() == Looper.getMainLooper()) {
-            AutoSizeCompat.autoConvertDensityOfCustomAdapt(super.getResources(), this)
-        }
-        return super.getResources()
+        if (hasFocus && isTv) hideSysBar()
     }
 
     fun hasPermission(permission: String?): Boolean {
@@ -263,12 +189,13 @@ abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
         return ""
     }
 
-    override fun getSizeInDp(): Float {
-        return if (isBaseOnWidth) 1280f else 720f
-    }
-
-    override fun isBaseOnWidth(): Boolean {
-        return !(screenRatio >= 4.0f)
+    /** 屏幕是否按宽度方向布局（超宽屏 ≥4:1 视为高度方向）。供网格列数等布局决策使用。 */
+    fun isBaseOnWidth(): Boolean {
+        val dm = DisplayMetrics()
+        windowManager.defaultDisplay.getMetrics(dm)
+        if (dm.widthPixels <= 0 || dm.heightPixels <= 0) return true
+        val ratio = maxOf(dm.widthPixels, dm.heightPixels).toFloat() / minOf(dm.widthPixels, dm.heightPixels)
+        return ratio < 4.0f
     }
 
     open fun changeWallpaper(force: Boolean) {

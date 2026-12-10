@@ -40,8 +40,8 @@ class PushActivity : BaseActivity() {
         addressText.value = String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address)
         qrBitmap.value = QRCodeGen.generateBitmap(
             address + "push.html",
-            DimensionUtils.mm2px(this, 300f),
-            DimensionUtils.mm2px(this, 300f),
+            DimensionUtils.dp2px(this, 300f),
+            DimensionUtils.dp2px(this, 300f),
             4
         )
     }

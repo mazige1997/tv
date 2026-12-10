@@ -52,10 +52,6 @@ class SettingActivity : BaseActivity() {
         if (restartRequested) scheduleConfigRestart()
     }
 
-    override fun shouldRefreshAutoSize(): Boolean {
-        return true
-    }
-
     override fun init() {
         homeRec = Hawk.get(HawkConfig.HOME_REC, HawkConfig.DEFAULT_HOME_REC)
         currentLiveApi = Hawk.get(HawkConfig.LIVE_API_URL, "")
