@@ -1,16 +1,18 @@
 package com.github.tvbox.kt.ui.compose
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * Legacy TV typography / spacing / color scale.
+ * 设计 token 统一由 Miuix 主题提供。
  *
- * The Material3 theming from this file is now provided by Miuix
- * (see [AppTheme]); only the shared design tokens
- * remain here so all screens keep compiling unchanged.
+ * 屏幕与组件直接读取 [MiuixTheme.colorScheme] / [MiuixTheme.textStyles]，
+ * 这里保留的 [TvSpec] / [TvColors] 只是语义别名，供历史调用点平滑过渡：
+ * 所有颜色都从当前 Miuix 主题动态派生，不再写死旧 TVBox 的青绿/深黑色值。
  */
 object TvSpec {
     val Hero = 34.sp
@@ -52,23 +54,45 @@ object TvSpec {
     val ActionHeight = 48.dp
 }
 
-object TvDivider {
-    val Line = Color(0x33FFFFFF)
+/**
+ * 语义色板：全部从 Miuix 主题派生。
+ *
+ * 每个属性是 [@Composable] getter，读取当前 [MiuixTheme.colorScheme]，
+ * 因此深浅色切换、自定义主题都会自动生效，不再沉淀旧配色。
+ */
+object TvColors {
+    val Accent: Color
+        @Composable get() = MiuixTheme.colorScheme.primary
+    val GroupTitle: Color
+        @Composable get() = MiuixTheme.colorScheme.onSurfaceVariantActions
+    val ValueText: Color
+        @Composable get() = MiuixTheme.colorScheme.onSurfaceContainerVariant
+    val RowText: Color
+        @Composable get() = MiuixTheme.colorScheme.onSurface
+    val FocusStart: Color
+        @Composable get() = MiuixTheme.colorScheme.primaryContainer
+    val FocusEnd: Color
+        @Composable get() = MiuixTheme.colorScheme.surfaceContainer
+    val PanelIdle: Color
+        @Composable get() = MiuixTheme.colorScheme.surfaceContainer
+    val PanelElevated: Color
+        @Composable get() = MiuixTheme.colorScheme.surfaceContainerHigh
+    val PanelStrong: Color
+        @Composable get() = MiuixTheme.colorScheme.surfaceContainerHighest
+    val StrokeIdle: Color
+        @Composable get() = MiuixTheme.colorScheme.outline
+    val ScreenBg: Color
+        @Composable get() = MiuixTheme.colorScheme.background
+    val BadgeBg: Color
+        @Composable get() = MiuixTheme.colorScheme.surfaceContainerHighest
+    val DeleteMask: Color
+        @Composable get() = MiuixTheme.colorScheme.errorContainer
+    val HintText: Color
+        @Composable get() = MiuixTheme.colorScheme.onSurfaceVariantSummary
 }
 
-object TvColors {
-    val Accent = Color(0xFF02F8E1)
-    val GroupTitle = Color(0xFF67E8F9)
-    val ValueText = Color(0xFF9FE8FF)
-    val RowText = Color(0xFFF5F7FA)
-    val FocusStart = Color(0xFF123A4E)
-    val FocusEnd = Color(0xFF0C1C28)
-    val PanelIdle = Color(0xFF18232D)
-    val PanelElevated = Color(0xFF1E2D38)
-    val PanelStrong = Color(0xFF263946)
-    val StrokeIdle = Color(0xFF34434F)
-    val ScreenBg = Color(0xFF0B0F14)
-    val BadgeBg = Color(0xCC0A1118)
-    val DeleteMask = Color(0xAA000000)
-    val HintText = Color(0xFFB8C4CF)
+/** 分隔线：走 Miuix 的 dividerLine。 */
+object TvDivider {
+    val Line: Color
+        @Composable get() = MiuixTheme.colorScheme.dividerLine
 }

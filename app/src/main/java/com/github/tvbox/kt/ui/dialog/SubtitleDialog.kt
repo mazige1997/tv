@@ -1,4 +1,5 @@
 package com.github.tvbox.kt.ui.dialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Text
 
 import android.app.Activity
@@ -164,7 +165,7 @@ class SubtitleDialog(context: Context) : ComposeDialog(context) {
         Text(
             text = text,
             color = if (hint) TvColors.HintText else TvColors.RowText,
-            fontSize = 14.sp
+            style = MiuixTheme.textStyles.body2
         )
     }
 
@@ -179,7 +180,7 @@ class SubtitleDialog(context: Context) : ComposeDialog(context) {
             Text(
                 text = "$label: $value",
                 color = TvColors.RowText,
-                fontSize = 14.sp,
+                style = MiuixTheme.textStyles.body2,
                 modifier = Modifier.weight(1f)
             )
             DialogButton("＋", onPlus, primary = false)

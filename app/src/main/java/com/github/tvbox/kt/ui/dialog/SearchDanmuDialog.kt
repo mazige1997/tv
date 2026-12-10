@@ -1,5 +1,6 @@
 package com.github.tvbox.kt.ui.dialog
 
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import android.app.Activity
 import android.content.Context
 import android.text.TextUtils
@@ -144,7 +145,7 @@ class SearchDanmuDialog(context: Context) : ComposeDialog(context) {
                     Text(
                         text = result.getName(),
                         color = if (focused) TvColors.Accent else TvColors.RowText,
-                        fontSize = 14.sp,
+                        style = MiuixTheme.textStyles.body2,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { loadDanmu(result) }

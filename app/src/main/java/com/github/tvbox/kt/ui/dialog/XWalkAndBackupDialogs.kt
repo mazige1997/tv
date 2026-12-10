@@ -1,4 +1,5 @@
 package com.github.tvbox.kt.ui.dialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Text
 
 import android.app.Activity
@@ -362,7 +363,7 @@ private fun BackupRow(name: String, onClick: () -> Unit, onDelete: () -> Unit) {
         Text(
             text = name,
             color = TvColors.RowText,
-            fontSize = 14.sp,
+            style = MiuixTheme.textStyles.body2,
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
         )
         IconButton(onClick = onDelete) {

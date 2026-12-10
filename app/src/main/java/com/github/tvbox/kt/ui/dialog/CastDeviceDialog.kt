@@ -1,5 +1,6 @@
 package com.github.tvbox.kt.ui.dialog
 
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import android.content.Context
 import android.os.Bundle
 import android.os.Handler
@@ -143,13 +144,13 @@ class CastDeviceDialog(context: Context, private val video: CastVideo) : Compose
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         InfiniteProgressIndicator(color = TvColors.Accent)
-                        Text("正在搜索设备...", color = TvColors.HintText, fontSize = 14.sp)
+                        Text("正在搜索设备...", color = TvColors.HintText, style = MiuixTheme.textStyles.body2)
                     }
                 } else {
                     Text(
                         text = "未找到可用设备",
                         color = TvColors.HintText,
-                        fontSize = 14.sp,
+                        style = MiuixTheme.textStyles.body2,
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
@@ -265,14 +266,14 @@ private fun DeviceRow(device: CastDevice, onClick: () -> Unit) {
             Text(
                 text = device.name,
                 color = TvColors.RowText,
-                fontSize = 14.sp,
+                style = MiuixTheme.textStyles.body2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = (if (device.type == CastDevice.TYPE_DLNA) "DLNA  " else "TVBox  ") + device.id,
                 color = TvColors.HintText,
-                fontSize = 12.sp,
+                style = MiuixTheme.textStyles.footnote2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

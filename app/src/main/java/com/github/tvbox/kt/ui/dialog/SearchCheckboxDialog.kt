@@ -1,5 +1,6 @@
 package com.github.tvbox.kt.ui.dialog
 
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import android.app.Activity
 import android.content.Context
 import androidx.compose.foundation.background
@@ -125,6 +126,6 @@ private fun SourceCheckRow(name: String, checked: Boolean, onToggle: (Boolean) -
                 uncheckedBackgroundColor = TvColors.HintText,
             ),
         )
-        Text(name, color = TvColors.RowText, fontSize = 13.sp)
+        Text(name, color = TvColors.RowText, style = MiuixTheme.textStyles.footnote1)
     }
 }

@@ -1,5 +1,6 @@
 package com.github.tvbox.kt.ui.dialog
 
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import android.app.Activity
 import android.content.Context
 import android.widget.Toast
@@ -140,7 +141,7 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
         Text(
             text = "手机/电脑扫描上方二维码或者直接浏览器访问地址\n$address",
             color = TvColors.HintText,
-            fontSize = 12.sp,
+            style = MiuixTheme.textStyles.footnote2,
             lineHeight = 18.sp
         )
         if (bitmap != null) {

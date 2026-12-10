@@ -1,5 +1,6 @@
 package com.github.tvbox.kt.ui.dialog
 
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import android.app.Activity
 import android.content.Context
 import android.view.Gravity
@@ -140,7 +141,7 @@ private fun QuickSearchRow(text: String, onClick: () -> Unit) {
         Text(
             text = text,
             color = if (focused) TvColors.Accent else TvColors.RowText,
-            fontSize = 14.sp,
+            style = MiuixTheme.textStyles.body2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -279,7 +280,7 @@ private fun FilterChip(label: String, selected: Boolean, modifier: Modifier = Mo
         Text(
             label,
             color = if (selected) TvColors.Accent else TvColors.RowText,
-            fontSize = 13.sp,
+            style = MiuixTheme.textStyles.footnote1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -388,6 +389,6 @@ private fun EpisodeCell(text: String, selected: Boolean, onClick: () -> Unit) {
             .onFocusChanged { focused = it.isFocused },
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = if (selected) TvColors.Accent else TvColors.RowText, fontSize = 13.sp)
+        Text(text, color = if (selected) TvColors.Accent else TvColors.RowText, style = MiuixTheme.textStyles.footnote1)
     }
 }

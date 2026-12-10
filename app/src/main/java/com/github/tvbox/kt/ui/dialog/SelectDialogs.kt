@@ -1,5 +1,6 @@
 package com.github.tvbox.kt.ui.dialog
 
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import android.app.Activity
 import android.content.Context
 import androidx.compose.foundation.Image
@@ -159,14 +160,14 @@ private fun SelectRow(
         Text(
             text = text,
             color = if (selected) TvColors.Accent else TvColors.RowText,
-            fontSize = 14.sp,
+            style = MiuixTheme.textStyles.body2,
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
         )
         if (selected) {
             Text(
                 text = "✓",
                 color = TvColors.Accent,
-                fontSize = 14.sp,
+                style = MiuixTheme.textStyles.body2,
                 modifier = Modifier.padding(end = 12.dp)
             )
         }
@@ -245,7 +246,7 @@ class RemoteDialog(context: Context) : ComposeDialog(context) {
         Text(
             text = String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address),
             color = TvColors.RowText,
-            fontSize = 14.sp,
+            style = MiuixTheme.textStyles.body2,
             lineHeight = 22.sp,
             modifier = Modifier.fillMaxWidth()
         )
@@ -345,7 +346,7 @@ private fun HistoryRow(
         Text(
             text = text,
             color = if (selected) TvColors.Accent else TvColors.RowText,
-            fontSize = 14.sp,
+            style = MiuixTheme.textStyles.body2,
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
         )
         IconButton(onClick = onDelete) {

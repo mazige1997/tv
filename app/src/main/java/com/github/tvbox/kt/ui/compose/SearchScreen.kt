@@ -1,5 +1,6 @@
 package com.github.tvbox.kt.ui.compose
 
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -218,7 +219,7 @@ private fun SearchControls(
                         Text(
                             text = "请输入要搜索的内容",
                             color = TvColors.HintText,
-                            fontSize = 16.sp,
+                            style = MiuixTheme.textStyles.body1,
                             maxLines = 1
                         )
                     }
@@ -288,10 +289,10 @@ private fun SearchTextButton(
             text = text,
             color = when {
                 !enabled -> TvColors.HintText
-                primary -> Color(0xFF003C36)
+                primary -> MiuixTheme.colorScheme.onPrimary
                 else -> TvColors.RowText
             },
-            fontSize = 14.sp,
+            style = MiuixTheme.textStyles.body2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -339,13 +340,13 @@ private fun WordsPanel(
                         Text(
                             text = "历史搜索",
                             color = TvColors.GroupTitle,
-                            fontSize = 13.sp,
+                            style = MiuixTheme.textStyles.footnote1,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = "清空",
                             color = TvColors.HintText,
-                            fontSize = 13.sp,
+                            style = MiuixTheme.textStyles.footnote1,
                             modifier = Modifier
                                 .clickable(role = Role.Button, onClick = onClearHistory)
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -381,7 +382,7 @@ private fun WordRow(word: String, onClick: () -> Unit) {
         Text(
             text = word,
             color = if (focused) TvColors.Accent else TvColors.RowText,
-            fontSize = 14.sp,
+            style = MiuixTheme.textStyles.body2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -407,18 +408,18 @@ private fun ResultsPanel(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 InfiniteProgressIndicator(color = TvColors.Accent)
-                Text("正在搜索...", color = TvColors.HintText, fontSize = 14.sp)
+                Text("正在搜索...", color = TvColors.HintText, style = MiuixTheme.textStyles.body2)
             }
             SearchUiStatus.EMPTY -> Text(
                 text = "没有找到相关内容",
                 color = TvColors.HintText,
-                fontSize = 14.sp,
+                style = MiuixTheme.textStyles.body2,
                 modifier = Modifier.align(Alignment.Center)
             )
             SearchUiStatus.IDLE -> Text(
                 text = "输入关键词，开始搜索",
                 color = TvColors.HintText,
-                fontSize = 14.sp,
+                style = MiuixTheme.textStyles.body2,
                 modifier = Modifier.align(Alignment.Center)
             )
             SearchUiStatus.SUCCESS -> {
@@ -486,7 +487,7 @@ private fun SearchPosterCard(video: SearchVideoUi, onClick: () -> Unit) {
         Text(
             text = video.name.ifBlank { "未命名" },
             color = TvColors.RowText,
-            fontSize = 14.sp,
+            style = MiuixTheme.textStyles.body2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -495,7 +496,7 @@ private fun SearchPosterCard(video: SearchVideoUi, onClick: () -> Unit) {
             Text(
                 text = subtitle,
                 color = TvColors.HintText,
-                fontSize = 12.sp,
+                style = MiuixTheme.textStyles.footnote2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -536,7 +537,7 @@ private fun SearchListRow(video: SearchVideoUi, onClick: () -> Unit) {
             Text(
                 text = video.name.ifBlank { "未命名" },
                 color = TvColors.RowText,
-                fontSize = 15.sp,
+                style = MiuixTheme.textStyles.body1,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -546,7 +547,7 @@ private fun SearchListRow(video: SearchVideoUi, onClick: () -> Unit) {
                 Text(
                     text = subtitle,
                     color = TvColors.HintText,
-                    fontSize = 12.sp,
+                    style = MiuixTheme.textStyles.footnote2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -616,7 +617,7 @@ private fun SearchKeyButton(
         Text(
             text = text,
             color = if (focused) TvColors.Accent else TvColors.RowText,
-            fontSize = 14.sp,
+            style = MiuixTheme.textStyles.body2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

@@ -121,22 +121,8 @@ abstract class ComposeDialog(
     abstract fun Content()
 }
 
-private val DialogColors = darkColorScheme(
-    primary = TvColors.Accent,
-    onPrimary = Color(0xFF003C36),
-    primaryContainer = Color(0xFF00594F),
-    onPrimaryContainer = Color(0xFF8CFCEA),
-    secondary = TvColors.GroupTitle,
-    onSecondary = Color(0xFF00363B),
-    surface = TvColors.PanelIdle,
-    onSurface = TvColors.RowText,
-    surfaceVariant = TvColors.PanelElevated,
-    onSurfaceVariantSummary = TvColors.HintText,
-    background = TvColors.ScreenBg,
-    onBackground = TvColors.RowText,
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005)
-)
+// 对话框是独立 ComposeView，拿不到 Activity 的 MiuixTheme，故自带一套标准 Miuix 深色配色。
+private val DialogColors = darkColorScheme()
 
 @Composable
 private fun DialogTheme(content: @Composable () -> Unit) {
@@ -233,7 +219,7 @@ fun DialogButton(
         colors = ButtonColors(
             color = if (primary) TvColors.Accent else TvColors.PanelElevated,
             disabledColor = TvColors.PanelElevated,
-            contentColor = if (primary) Color(0xFF003C36) else TvColors.RowText,
+            contentColor = if (primary) MiuixTheme.colorScheme.onPrimary else TvColors.RowText,
             disabledContentColor = TvColors.HintText,
         ),
     ) {
