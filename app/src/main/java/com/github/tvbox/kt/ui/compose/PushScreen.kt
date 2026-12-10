@@ -88,7 +88,7 @@ fun PushScreen(
             ) {
                 Text(
                     text = address,
-                    style = MiuixTheme.textStyles.title2,
+                    style = AppType.sectionTitle(),
                     color = MiuixTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )

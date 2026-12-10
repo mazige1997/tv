@@ -209,7 +209,7 @@ fun MobileMediaCard(
                 }
                 Text(
                     text = displayName,
-                    style = if (featured) MiuixTheme.textStyles.title1 else MiuixTheme.textStyles.title3,
+                    style = if (featured) AppType.sectionTitle() else AppType.cardTitle(),
                     color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -222,7 +222,7 @@ fun MobileMediaCard(
                 ) {
                     Text(
                         text = "删除",
-                        style = MiuixTheme.textStyles.title1,
+                        style = AppType.sectionTitle(),
                         color = MiuixTheme.colorScheme.primary
                     )
                 }
@@ -236,7 +236,7 @@ fun MobileSectionHeader(title: String, subtitle: String? = null) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(
             text = title,
-            style = MiuixTheme.textStyles.title1,
+            style = AppType.sectionTitle(),
             color = MiuixTheme.colorScheme.onBackground
         )
         if (!subtitle.isNullOrBlank()) {
@@ -271,7 +271,7 @@ fun MobileEmptyState(
     ) {
         Text(
             text = title,
-            style = MiuixTheme.textStyles.title1,
+            style = AppType.sectionTitle(),
             color = MiuixTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )

@@ -224,7 +224,7 @@ fun AppTopBar(
         ) {
             Text(
                 text = title,
-                style = MiuixTheme.textStyles.title1,
+                style = AppType.pageTitle(),
                 color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

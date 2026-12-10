@@ -130,7 +130,7 @@ private fun MobileTransferScreen(
                             Column(modifier = Modifier.weight(1f).padding(vertical = 12.dp)) {
                                 Text(
                                     text = file.name,
-                                    style = MiuixTheme.textStyles.title3,
+                                    style = AppType.cardTitle(),
                                     maxLines = 2,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
@@ -200,7 +200,7 @@ private fun MobilePushScreen(
                 SelectionContainer {
                     Text(
                         text = address,
-                        style = MiuixTheme.textStyles.title3,
+                        style = AppType.cardTitle(),
                         color = MiuixTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(16.dp)

@@ -168,7 +168,7 @@ private fun SearchStatus(line1: String, line2: String, compact: Boolean) {
     ) {
         Text(
             text = line1,
-            style = MiuixTheme.textStyles.title2,
+            style = AppType.sectionTitle(),
             color = MiuixTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

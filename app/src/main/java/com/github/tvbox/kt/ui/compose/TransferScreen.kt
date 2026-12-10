@@ -111,7 +111,7 @@ fun TransferScreen(
             ) {
                 Text(
                     text = "已上传文件",
-                    style = MiuixTheme.textStyles.title1,
+                    style = AppType.sectionTitle(),
                     color = MiuixTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )

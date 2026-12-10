@@ -137,6 +137,9 @@ fun SettingScreen(activity: BaseActivity) {
         Hawk.put(HawkConfig.SETTING_GROUP_COLLAPSED_PREFIX + key, next)
     }
 
+    // 高级设置分页：把低频项收进独立页，主页面更简洁。不持久化，每次进入从主页面开始。
+    val showAdvanced = remember { mutableStateOf(false) }
+
     fun restartAfterConfig() {
         ApiConfig.get().invalidateConfigCacheValidation()
         (activity as? SettingActivity)?.requestConfigRestart()
@@ -155,7 +158,11 @@ fun SettingScreen(activity: BaseActivity) {
             .background(MiuixTheme.colorScheme.background)
     ) {
         // 固定标题栏:与首页 TopBar 同一视觉语言
-        SettingPageHeader(homeApi.value)
+        SettingPageHeader(
+            siteName = homeApi.value,
+            advanced = showAdvanced.value,
+            onBack = { showAdvanced.value = false },
+        )
 
         Box(
             modifier = Modifier
@@ -176,8 +183,8 @@ fun SettingScreen(activity: BaseActivity) {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
         // ===== 配置与数据源 =====
-        SettingGroupHeader("配置与数据源", collapsed["config"] == true) { toggleSection("config") }
-        if (collapsed["config"] != true) {
+        SettingGroupHeader("配置与数据源", collapsed["config"] == true, visible = !showAdvanced.value) { toggleSection("config") }
+        if (collapsed["config"] != true && !showAdvanced.value) {
             SettingRowGroup {
                 SettingRow("调试模式", checked = debugOpen.value == "已打开", visible = debugVisible.value) {
                     val next = !Hawk.get(HawkConfig.DEBUG_OPEN, false)
@@ -223,8 +230,8 @@ fun SettingScreen(activity: BaseActivity) {
         }
 
         // ===== 界面与显示 =====
-        SettingGroupHeader("界面与显示", collapsed["display"] == true) { toggleSection("display") }
-        if (collapsed["display"] != true) {
+        SettingGroupHeader("界面与显示", collapsed["display"] == true, visible = !showAdvanced.value) { toggleSection("display") }
+        if (collapsed["display"] != true && !showAdvanced.value) {
             SettingRowGroup {
                 SettingRow("首页推荐", homeRec.value) {
                     showSingleChoice(context, "请选择首页列表数据", listOf(0, 1, 2),
@@ -258,8 +265,8 @@ fun SettingScreen(activity: BaseActivity) {
         }
 
         // ===== 播放与网络 =====
-        SettingGroupHeader("播放与网络", collapsed["play"] == true) { toggleSection("play") }
-        if (collapsed["play"] != true) {
+        SettingGroupHeader("播放与网络", collapsed["play"] == true, visible = !showAdvanced.value) { toggleSection("play") }
+        if (collapsed["play"] != true && !showAdvanced.value) {
             SettingRowGroup {
                 SettingRow("播放器", play.value) {
                     val types = PlayerHelper.getExistPlayerTypes()
@@ -334,8 +341,8 @@ fun SettingScreen(activity: BaseActivity) {
         }
 
         // ===== 弹幕设置 =====
-        SettingGroupHeader("弹幕设置", collapsed["danmu"] == true) { toggleSection("danmu") }
-        if (collapsed["danmu"] != true) {
+        SettingGroupHeader("弹幕设置", collapsed["danmu"] == true, visible = !showAdvanced.value) { toggleSection("danmu") }
+        if (collapsed["danmu"] != true && !showAdvanced.value) {
             SettingRowGroup {
                 SettingRow("弹幕", checked = danmuOpen.value == "开启") {
                     val next = !DanmuHelper.isOpen()
@@ -353,9 +360,16 @@ fun SettingScreen(activity: BaseActivity) {
             }
         }
 
+        // ===== 主页面底部：高级设置入口（仅主页面）=====
+        if (!showAdvanced.value) {
+            SettingRowGroup {
+                SettingRow("高级设置", "壁纸 · 缓存 · 备份 · 更多") { showAdvanced.value = true }
+            }
+        }
+
         // ===== 界面高级 =====
-        SettingGroupHeader("界面高级", collapsed["advanced"] == true) { toggleSection("advanced") }
-        if (collapsed["advanced"] != true) {
+        SettingGroupHeader("界面高级", collapsed["advanced"] == true, visible = showAdvanced.value) { toggleSection("advanced") }
+        if (collapsed["advanced"] != true && showAdvanced.value) {
             SettingRowGroup {
                 SettingRow("换张壁纸") { changeWallpaper(activity) }
                 SettingRow("重置壁纸") { resetWallpaper(activity) }
@@ -378,8 +392,8 @@ fun SettingScreen(activity: BaseActivity) {
         }
 
         // ===== 缓存与工具 =====
-        SettingGroupHeader("缓存与工具", collapsed["tools"] == true) { toggleSection("tools") }
-        if (collapsed["tools"] != true) {
+        SettingGroupHeader("缓存与工具", collapsed["tools"] == true, visible = showAdvanced.value) { toggleSection("tools") }
+        if (collapsed["tools"] != true && showAdvanced.value) {
             SettingRowGroup {
                 SettingRow("IJK缓存", checked = ijkCache.value == "开启") {
                     val next = !Hawk.get(HawkConfig.IJK_CACHE_PLAY, false)
@@ -409,14 +423,25 @@ fun SettingScreen(activity: BaseActivity) {
                 SettingRow("检查更新") { checkUpdate(context, activity) }
             }
         }
+
+        // ===== 高级页底部：返回设置 =====
+        if (showAdvanced.value) {
+            SettingRowGroup {
+                SettingRow("‹ 返回设置") { showAdvanced.value = false }
+            }
+        }
         }
     }
 }
 }
 
-/** 设置页标题栏:Miuix 风格,背景与页面一致,左侧标题、右侧当前站源。 */
+/** 设置页标题栏：Miuix 风格，背景与页面一致，左侧标题（含高级页返回），右侧当前站源。 */
 @Composable
-private fun SettingPageHeader(siteName: String) {
+private fun SettingPageHeader(
+    siteName: String,
+    advanced: Boolean = false,
+    onBack: () -> Unit = {},
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -425,11 +450,26 @@ private fun SettingPageHeader(siteName: String) {
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "设置",
-            style = MiuixTheme.textStyles.title1,
-            color = MiuixTheme.colorScheme.onBackground
-        )
+        if (advanced) {
+            Text(
+                text = "‹ 设置",
+                style = AppType.pageTitle(),
+                color = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.tvPointerClickable(onClick = onBack)
+            )
+            Spacer(modifier = Modifier.padding(horizontal = 6.dp))
+            Text(
+                text = "高级设置",
+                style = AppType.sectionTitle(),
+                color = MiuixTheme.colorScheme.onBackground
+            )
+        } else {
+            Text(
+                text = "设置",
+                style = AppType.pageTitle(),
+                color = MiuixTheme.colorScheme.onBackground
+            )
+        }
         Spacer(modifier = Modifier.weight(1f))
         Text(
             text = siteName,

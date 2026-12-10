@@ -18,11 +18,11 @@
             </shape>
         </clip>
     </item>
-    <!-- 当前进度 -->
+    <!-- 当前进度：Miuix 主色蓝 -->
     <item android:id="@android:id/progress">
         <clip>
             <shape android:shape="rectangle">
-                <solid android:color="#FF4081" />
+                <solid android:color="@color/color_1890FF" />
                 <corners android:radius="2dp"/>
                 <size android:height="3dp"/>
             </shape>

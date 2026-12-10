@@ -438,7 +438,7 @@ private fun SeriesToolbarBar(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = "选集",
-                style = MiuixTheme.textStyles.title2,
+                style = AppType.sectionTitle(),
                 color = MiuixTheme.colorScheme.onBackground
             )
             if (showSlider) {
