@@ -2,7 +2,6 @@ package com.github.tvbox.kt.ui.compose
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -75,7 +74,7 @@ fun SettingRowGroup(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** Miuix 风格分组标题：左对齐小标题（对应 Miuix SmallTitle 视觉），右侧折叠箭头。 */
+/** MIUI 风格分组标题：灰色小字、左对齐，点击可折叠（TV 端保留该能力，视觉上去掉箭头保持简洁）。 */
 @Composable
 fun SettingGroupHeader(
     title: String,
@@ -88,21 +87,15 @@ fun SettingGroupHeader(
         modifier = Modifier
             .fillMaxWidth()
             .tvPointerClickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
             style = AppType.groupTitle(),
-            color = MiuixTheme.colorScheme.primary,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
-        )
-        Spacer(modifier = Modifier.weight(1f))
-        Text(
-            text = if (collapsed) "▸" else "▾",
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
     }
 }
