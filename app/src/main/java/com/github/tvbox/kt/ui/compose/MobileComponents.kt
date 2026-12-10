@@ -202,7 +202,7 @@ fun MobileMediaCard(
                     Text(
                         text = displayNote,
                         style = MiuixTheme.textStyles.footnote1,
-                        color = TvColors.ValueText,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -217,13 +217,13 @@ fun MobileMediaCard(
             }
             if (deleteMode) {
                 Box(
-                    modifier = Modifier.fillMaxSize().background(TvColors.DeleteMask),
+                    modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.errorContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "删除",
                         style = MiuixTheme.textStyles.title1,
-                        color = TvColors.Accent
+                        color = MiuixTheme.colorScheme.primary
                     )
                 }
             }

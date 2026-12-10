@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="color_6200EE">#FF02F8E1</color>
-    <color name="color_3700B3">#FF00594F</color>
-    <color name="color_03DAC5">#FF67E8F9</color>
+    <color name="color_6200EE">#FF3482FF</color>
+    <color name="color_3700B3">#FF277AF7</color>
+    <color name="color_03DAC5">#FF99C7F1</color>
     <color name="title_fouse_n">#ffce7900</color>
-    <color name="color_1890FF">#FF02F8E1</color>
+    <color name="color_1890FF">#FF3482FF</color>
     <color name="color_FFB800">#FF6600</color>
     <color name="color_00FF0A">#00FF0A</color>
     <color name="color_CBF46A">#CBF46A</color>
@@ -25,7 +25,7 @@
     <color name="color_FFFFFF_50">#80FFFFFF</color>
     <color name="color_CC000000">#CC000000</color>
     <color name="color_000000_30">#48000000</color>
-    <color name="color_02F8E1">#02F8E1</color>
+    <color name="color_02F8E1">#3482FF</color>
     <color name="color_353744">#FF1B2732</color>
     <color name="color_CC353744">#FF34434F</color>
     <color name="color_6C3D3D3D">#6c3d3d3d</color>
@@ -44,9 +44,9 @@
     <color name="dialog_panel_bg">#FF18232D</color>
     <color name="dialog_panel_stroke">#FF34434F</color>
     <color name="dialog_control_bg">#FF1E2D38</color>
-    <color name="dialog_control_bg_focused">#FF00594F</color>
+    <color name="dialog_control_bg_focused">#FF1B3A6B</color>
     <color name="dialog_control_stroke">#FF34434F</color>
-    <color name="dialog_control_stroke_focused">#FF02F8E1</color>
+    <color name="dialog_control_stroke_focused">#FF3482FF</color>
     <color name="dialog_input_bg">#FF18232D</color>
     <color name="dialog_text_primary">#FFF5F7FA</color>
     <color name="dialog_text_hint">#FFB8C4CF</color>
@@ -56,8 +56,8 @@
     <color name="tech_focus_end">#FF0C1C28</color>
     <color name="tech_panel_idle">#FF18232D</color>
     <color name="tech_stroke_idle">#FF34434F</color>
-    <color name="tech_accent">#FF02F8E1</color>
-    <color name="tech_group_title">#FF67E8F9</color>
-    <color name="tech_value_text">#FF9FE8FF</color>
+    <color name="tech_accent">#FF3482FF</color>
+    <color name="tech_group_title">#FF99C7F1</color>
+    <color name="tech_value_text">#FFAECDFF</color>
 
 </resources>

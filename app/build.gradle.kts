@@ -300,6 +300,7 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.5-rc05")
+    implementation("top.yukonga.miuix.kmp:miuix-preference:0.9.5-rc05")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")

@@ -558,7 +558,7 @@ private fun GridHomePage(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TvProgressIndicator(
-                        color = TvColors.Accent,
+                        color = MiuixTheme.colorScheme.primary,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(20.dp)
                     )

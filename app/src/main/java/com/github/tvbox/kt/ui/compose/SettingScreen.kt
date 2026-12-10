@@ -152,7 +152,7 @@ fun SettingScreen(activity: BaseActivity) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(TvColors.ScreenBg)
+            .background(MiuixTheme.colorScheme.background)
     ) {
         // 固定标题栏:与首页 TopBar 同一视觉语言
         SettingPageHeader(homeApi.value)

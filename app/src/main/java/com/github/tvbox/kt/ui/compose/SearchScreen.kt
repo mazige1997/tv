@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,7 +92,7 @@ fun SearchScreen(
     }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(TvColors.ScreenBg)
+        modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)
     ) {
         val wide = maxWidth >= 900.dp
         if (wide) {
@@ -254,13 +255,12 @@ private fun WordsPanel(
     onClearHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(TvColors.PanelIdle)
-            .border(1.dp, TvColors.StrokeIdle, RoundedCornerShape(10.dp))
-            .padding(8.dp)
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = MiuixTheme.colorScheme.surfaceContainer,
     ) {
+    Column(modifier = Modifier.padding(8.dp)) {
         SearchTextButton(
             text = state.wordTitle,
             onClick = onToggleWords,
@@ -286,13 +286,13 @@ private fun WordsPanel(
                     ) {
                         Text(
                             text = "历史搜索",
-                            color = TvColors.GroupTitle,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                             style = MiuixTheme.textStyles.footnote1,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = "清空",
-                            color = TvColors.HintText,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             style = MiuixTheme.textStyles.footnote1,
                             modifier = Modifier
                                 .clickable(role = Role.Button, onClick = onClearHistory)
@@ -309,6 +309,7 @@ private fun WordsPanel(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -319,7 +320,7 @@ private fun WordRow(word: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (focused) TvColors.PanelStrong else Color.Transparent)
+            .background(if (focused) MiuixTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
             .clickable(role = Role.Button, onClick = onClick)
             .focusable(true)
             .onFocusChanged { focused = it.isFocused }
@@ -328,7 +329,7 @@ private fun WordRow(word: String, onClick: () -> Unit) {
     ) {
         Text(
             text = word,
-            color = if (focused) TvColors.Accent else TvColors.RowText,
+            color = if (focused) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             style = MiuixTheme.textStyles.body2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -342,30 +343,30 @@ private fun ResultsPanel(
     onResultClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(TvColors.PanelIdle)
-            .border(1.dp, TvColors.StrokeIdle, RoundedCornerShape(10.dp))
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = MiuixTheme.colorScheme.surfaceContainer,
     ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         when (state.status) {
             SearchUiStatus.LOADING -> Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                InfiniteProgressIndicator(color = TvColors.Accent)
-                Text("正在搜索...", color = TvColors.HintText, style = MiuixTheme.textStyles.body2)
+                InfiniteProgressIndicator(color = MiuixTheme.colorScheme.primary)
+                Text("正在搜索...", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.body2)
             }
             SearchUiStatus.EMPTY -> Text(
                 text = "没有找到相关内容",
-                color = TvColors.HintText,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 style = MiuixTheme.textStyles.body2,
                 modifier = Modifier.align(Alignment.Center)
             )
             SearchUiStatus.IDLE -> Text(
                 text = "输入关键词，开始搜索",
-                color = TvColors.HintText,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 style = MiuixTheme.textStyles.body2,
                 modifier = Modifier.align(Alignment.Center)
             )
@@ -402,6 +403,7 @@ private fun ResultsPanel(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -412,10 +414,10 @@ private fun SearchPosterCard(video: SearchVideoUi, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (focused) TvColors.PanelStrong else Color.Transparent)
+            .background(if (focused) MiuixTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
             .border(
                 width = if (focused) 2.dp else 0.dp,
-                color = if (focused) TvColors.Accent else Color.Transparent,
+                color = if (focused) MiuixTheme.colorScheme.primary else Color.Transparent,
                 shape = shape
             )
             .clickable(role = Role.Button, onClick = onClick)
@@ -433,7 +435,7 @@ private fun SearchPosterCard(video: SearchVideoUi, onClick: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         Text(
             text = video.name.ifBlank { "未命名" },
-            color = TvColors.RowText,
+            color = MiuixTheme.colorScheme.onSurface,
             style = MiuixTheme.textStyles.body2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -442,7 +444,7 @@ private fun SearchPosterCard(video: SearchVideoUi, onClick: () -> Unit) {
         if (subtitle.isNotBlank()) {
             Text(
                 text = subtitle,
-                color = TvColors.HintText,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 style = MiuixTheme.textStyles.footnote2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -460,10 +462,10 @@ private fun SearchListRow(video: SearchVideoUi, onClick: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 88.dp)
             .clip(shape)
-            .background(if (focused) TvColors.PanelStrong else Color.Transparent)
+            .background(if (focused) MiuixTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
             .border(
                 width = if (focused) 2.dp else 0.dp,
-                color = if (focused) TvColors.Accent else Color.Transparent,
+                color = if (focused) MiuixTheme.colorScheme.primary else Color.Transparent,
                 shape = shape
             )
             .clickable(role = Role.Button, onClick = onClick)
@@ -483,7 +485,7 @@ private fun SearchListRow(video: SearchVideoUi, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = video.name.ifBlank { "未命名" },
-                color = TvColors.RowText,
+                color = MiuixTheme.colorScheme.onSurface,
                 style = MiuixTheme.textStyles.body1,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -493,7 +495,7 @@ private fun SearchListRow(video: SearchVideoUi, onClick: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = subtitle,
-                    color = TvColors.HintText,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     style = MiuixTheme.textStyles.footnote2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -550,10 +552,10 @@ private fun SearchKeyButton(
         modifier = modifier
             .heightIn(min = 40.dp)
             .clip(shape)
-            .background(if (focused) TvColors.PanelStrong else TvColors.PanelElevated)
+            .background(if (focused) MiuixTheme.colorScheme.surfaceContainerHighest else MiuixTheme.colorScheme.surfaceContainerHigh)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) TvColors.Accent else TvColors.StrokeIdle,
+                color = if (focused) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.outline,
                 shape = shape
             )
             .clickable(role = Role.Button, onClick = onClick)
@@ -563,7 +565,7 @@ private fun SearchKeyButton(
     ) {
         Text(
             text = text,
-            color = if (focused) TvColors.Accent else TvColors.RowText,
+            color = if (focused) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             style = MiuixTheme.textStyles.body2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
