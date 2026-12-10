@@ -19,6 +19,7 @@ import com.github.tvbox.kt.util.OkGoHelper
 import com.github.tvbox.kt.util.PlayerHelper
 import com.kingja.loadsir.core.LoadSir
 import com.orhanobut.hawk.Hawk
+import me.jessyan.autosize.AutoSize
 import me.jessyan.autosize.AutoSizeConfig
 import me.jessyan.autosize.unit.Subunits
 
@@ -47,10 +48,22 @@ abstract class KtApp : Application() {
             .addCallback(EmptyCallback())
             .addCallback(LoadingCallback())
             .commit()
-        AutoSizeConfig.getInstance().setCustomFragment(true).unitsManager
-            .setSupportDP(false)
-            .setSupportSP(false)
-            .setSupportSubunits(Subunits.MM)
+        // 屏幕适配按 flavor 分流：
+        // - mobile：UI 已全量 Compose + Miuix，组件自身按窗口尺寸自适应，不需要 AutoSize
+        //   全局改写密度（会把 720dp 手机按 1280dp 设计宽缩放到 0.5625）。这里用官方
+        //   策略钩子把每个 Activity 的适配都 cancel 掉，密度恢复系统真实值；tv 保持原样。
+        // - tv：沿用 AutoSize 的 dp→mm 单位替换（布局仍按 1280x720 设计稿）。
+        if (BuildConfig.DEVICE_FORM == "mobile") {
+            AutoSizeConfig.getInstance().setAutoAdaptStrategy { _, activity ->
+                AutoSize.cancelAdapt(activity)
+            }
+            LOG.i("DIAG autosize=DISABLED (mobile, Miuix adaptive)")
+        } else {
+            AutoSizeConfig.getInstance().setCustomFragment(true).unitsManager
+                .setSupportDP(false)
+                .setSupportSP(false)
+                .setSupportSubunits(Subunits.MM)
+        }
         PlayerHelper.init()
         // 播放器缓存清理移到后台线程:冷启动时缓存目录可能残留大量文件,主线程删除会造成卡顿
         Thread {

@@ -283,6 +283,13 @@
 
 # Room 实体
 -keep class com.github.tvbox.kt.data.entity.** { *; }
+# Room 生成类:Room 用 Class.forName(..._Impl).newInstance() 反射实例化,
+# R8 会优化掉生成类的 public 无参构造导致 InstantiationException(点详情页闪退)。
+# 保留 RoomDatabase 子类及生成类的构造函数,确保 release 包可用。
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+-keep class com.github.tvbox.kt.data.AppDataBase_Impl { *; }
 
 # DLNA(cling)与 bean 序列化
 -keep class com.github.tvbox.kt.bean.** { *; }
