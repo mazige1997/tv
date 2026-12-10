@@ -44,7 +44,7 @@ class SettingActivity : BaseActivity() {
     }
 
     override val layoutResID: Int
-        get() = R.layout.activity_setting_compose
+        get() = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         restartRequested = savedInstanceState?.getBoolean("restartRequested", false) ?: false
@@ -55,7 +55,7 @@ class SettingActivity : BaseActivity() {
     override fun init() {
         homeRec = Hawk.get(HawkConfig.HOME_REC, HawkConfig.DEFAULT_HOME_REC)
         currentLiveApi = Hawk.get(HawkConfig.LIVE_API_URL, "")
-        findViewById<ComposeView>(R.id.settingComposeView).setContent {
+        findViewById<ComposeView>(R.id.composeView).setContent {
             TvTheme {
                 TvAdaptiveLayout {
                     SettingScreen(this@SettingActivity)

@@ -27,7 +27,7 @@ class HistoryActivity : BaseActivity() {
     private val delMode = mutableStateOf(false)
 
     override val layoutResID: Int
-        get() = R.layout.activity_grid_compose
+        get() = 0
 
     override fun init() {
         EventBus.getDefault().register(this)

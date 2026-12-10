@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.util.DisplayMetrics
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.PermissionChecker
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -45,7 +46,12 @@ abstract class BaseActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!isTv) configureMobileSystemUi()
-        setContentView(layoutResID)
+        // layoutResID == 0 表示纯 Compose 页:代码直接创建 ComposeView,不再需要 XML 壳。
+        if (layoutResID == 0) {
+            setContentView(ComposeView(this).apply { id = R.id.composeView })
+        } else {
+            setContentView(layoutResID)
+        }
         mContext = this
         initSystemUiListener()
         if (isTv) CutoutUtil.adaptCutoutAboveAndroidP(mContext, true) // 设置刘海

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 纯 Compose 页的宿主 ComposeView id:布局由代码创建,不依赖 XML 壳。 -->
+    <item name="composeView" type="id" />
+</resources>

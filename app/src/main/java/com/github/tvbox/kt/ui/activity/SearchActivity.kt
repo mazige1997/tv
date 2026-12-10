@@ -95,7 +95,7 @@ class SearchActivity : BaseActivity() {
     private var folderLoading = false
 
     override val layoutResID: Int
-        get() = R.layout.activity_simple_compose
+        get() = 0
 
     override fun init() {
         initView()

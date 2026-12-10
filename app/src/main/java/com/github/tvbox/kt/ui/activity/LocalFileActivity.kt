@@ -46,7 +46,7 @@ class LocalFileActivity : BaseActivity() {
     }
 
     override val layoutResID: Int
-        get() = R.layout.activity_simple_compose
+        get() = 0
 
     override fun init() {
         val live = intent != null && intent.getBooleanExtra(EXTRA_LIVE, false)
