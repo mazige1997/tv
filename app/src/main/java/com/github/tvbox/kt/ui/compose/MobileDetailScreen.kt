@@ -152,6 +152,8 @@ private fun MobileDetailScreen(
         return
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
+        // 竖版海报宽度：受 Root 作用域 maxWidth 约束,提前算好避免深层 lambda 访问 BoxWithConstraintsScope。
+        val posterW = (maxWidth * 0.28f).coerceIn(96.dp, 160.dp)
         val columns = when {
             maxWidth < 520.dp -> 3
             maxWidth < 840.dp -> 4
@@ -203,7 +205,6 @@ private fun MobileDetailScreen(
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            val posterW = (maxWidth * 0.28f).coerceIn(96.dp, 160.dp)
                             Box(
                                 modifier = Modifier
                                     .width(posterW)
