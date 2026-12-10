@@ -291,7 +291,7 @@ private fun MobileDetailScreen(
                             }
                         }
                     }
-                    // 详情信息卡片：来源 + 简介(可折叠) + 地址(可复制) + 演职员，统一收进 Card 分层。
+                    // 详情信息卡片：来源 + 地址(可复制) + 简介(可折叠) + 演职员，统一收进 Card 分层。
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         insideMargin = PaddingValues(16.dp),
@@ -318,6 +318,37 @@ private fun MobileDetailScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            if (state.playUrl.isNotBlank()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .tvPointerClickable(onClick = onPlayUrlClick),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "地址",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
+                                    Text(
+                                        text = state.playUrl.removePrefix("播放地址："),
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
+                                    Text(
+                                        text = "复制",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.primary,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -348,37 +379,6 @@ private fun MobileDetailScreen(
                                     Spacer(modifier = Modifier.size(width = 8.dp, height = 1.dp))
                                     Text(
                                         text = if (descExpanded) "收起" else "展开",
-                                        style = MiuixTheme.textStyles.footnote2,
-                                        color = MiuixTheme.colorScheme.primary,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                            if (state.playUrl.isNotBlank()) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .tvPointerClickable(onClick = onPlayUrlClick),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "地址",
-                                        style = MiuixTheme.textStyles.footnote2,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        maxLines = 1
-                                    )
-                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
-                                    Text(
-                                        text = state.playUrl.removePrefix("播放地址："),
-                                        style = MiuixTheme.textStyles.footnote2,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
-                                    Text(
-                                        text = "复制",
                                         style = MiuixTheme.textStyles.footnote2,
                                         color = MiuixTheme.colorScheme.primary,
                                         maxLines = 1
