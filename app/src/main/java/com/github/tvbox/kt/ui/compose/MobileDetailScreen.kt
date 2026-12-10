@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -27,8 +28,7 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonColors
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -152,12 +152,6 @@ private fun MobileDetailScreen(
         return
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
-        // 手机竖屏：海报收敛到 16:9 的约 1/2 高度，避免首屏被大图占满；大屏保持原比例。
-        val posterHeight = if (AppType.isLargeScreen()) {
-            (maxWidth * 9f / 16f).coerceIn(180.dp, 320.dp)
-        } else {
-            (maxWidth * 9f / 16f).coerceIn(140.dp, 210.dp)
-        }
         val columns = when {
             maxWidth < 520.dp -> 3
             maxWidth < 840.dp -> 4
@@ -199,142 +193,155 @@ private fun MobileDetailScreen(
             userScrollEnabled = !state.fullScreen
         ) {
             item(key = "detail-header") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(posterHeight)
-                            .clip(RoundedCornerShape(TvSpec.CornerLg))
-                            .background(MiuixTheme.colorScheme.surfaceVariant)
-                            .onGloballyPositioned { coordinates ->
-                                val position = coordinates.positionInRoot()
-                                val left = position.x.roundToInt()
-                                val top = position.y.roundToInt()
-                                onPreviewBounds(
-                                    left,
-                                    top,
-                                    left + coordinates.size.width,
-                                    top + coordinates.size.height
-                                )
-                            }
-                    ) {
-                        MobilePosterImage(
-                            name = state.posterName,
-                            pic = state.posterUrl,
-                            modifier = Modifier.fillMaxSize(),
-                            targetWidth = this@BoxWithConstraints.maxWidth,
-                            targetHeight = posterHeight
-                        )
-                    }
-                    Text(
-                        text = state.title,
-                        style = AppType.cardTitle(),
-                        color = MiuixTheme.colorScheme.onBackground,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val metadata = listOf(state.site, state.year, state.area, state.lang, state.type)
-                        .filter { it.isNotBlank() }
-                        .joinToString("  ·  ")
-                    if (metadata.isNotBlank()) {
-                        Text(
-                            text = metadata,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AppButton(
-                            text = state.playText,
-                            onClick = onPlay,
-                            modifier = Modifier.weight(1f),
-                            primary = true,
-                        )
-                        AppOutlinedButton(onClick = onCollect, modifier = Modifier.weight(1f)) {
-                            Text(state.collectText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item(key = "quick") { AppTextButton(text = "聚合搜索", onClick = onQuickSearch) }
-                        item(key = "desc") { AppTextButton(text = "简介", onClick = onDesc) }
-                        item(key = "source") { AppTextButton(text = "换源", onClick = onChangeSource) }
-                    }
-                    if (state.playUrl.isNotBlank()) {
-                        // 地址整条很长(含签名参数):改成紧凑的单行省略行 + "复制"入口,
-                        // 点击整行复制,不再让长 URL 换行铺满整屏。
-                        Button(
-                            onClick = onPlayUrlClick,
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpace.cardGap())) {
+                    // Hero 卡片：竖版海报(2:3) + 标题信息并排。海报不再被 CENTER_CROP 成横条,
+                    // 竖版素材可完整显示片名/主演,标题字号提升为页面级,信息聚到海报右侧。
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(40.dp)
-                                .tvPointerClickable(onClick = onPlayUrlClick),
-                            cornerRadius = TvSpec.CornerSm,
-                            minWidth = 0.dp,
-                            colors = ButtonColors(
-                                color = MiuixTheme.colorScheme.surfaceVariant,
-                                disabledColor = MiuixTheme.colorScheme.surfaceVariant,
-                                contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
-                            ),
-                            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                            val posterW = (maxWidth * 0.28f).coerceIn(96.dp, 160.dp)
+                            Box(
+                                modifier = Modifier
+                                    .width(posterW)
+                                    .height(posterW * 3f / 2f)
+                                    .clip(RoundedCornerShape(TvSpec.CornerMd))
+                                    .background(MiuixTheme.colorScheme.surfaceVariant)
+                                    .onGloballyPositioned { coordinates ->
+                                        val position = coordinates.positionInRoot()
+                                        val left = position.x.roundToInt()
+                                        val top = position.y.roundToInt()
+                                        onPreviewBounds(
+                                            left,
+                                            top,
+                                            left + coordinates.size.width,
+                                            top + coordinates.size.height
+                                        )
+                                    }
+                            ) {
+                                MobilePosterImage(
+                                    name = state.posterName,
+                                    pic = state.posterUrl,
+                                    modifier = Modifier.fillMaxSize(),
+                                    targetWidth = posterW,
+                                    targetHeight = posterW * 3f / 2f
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    text = "地址",
-                                    style = MiuixTheme.textStyles.footnote2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    maxLines = 1
+                                    text = state.title,
+                                    style = AppType.pageTitle(),
+                                    color = MiuixTheme.colorScheme.onBackground,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
-                                Text(
-                                    text = state.playUrl.removePrefix("播放地址："),
-                                    style = MiuixTheme.textStyles.footnote2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
-                                Text(
-                                    text = "复制",
-                                    style = MiuixTheme.textStyles.footnote2,
-                                    color = MiuixTheme.colorScheme.primary,
-                                    maxLines = 1
-                                )
+                                val metadata = listOf(state.site, state.year, state.area, state.lang, state.type)
+                                    .filter { it.isNotBlank() }
+                                    .joinToString("  ·  ")
+                                if (metadata.isNotBlank()) {
+                                    Text(
+                                        text = metadata,
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
-                    val credits = listOf(
-                        state.actor.takeIf { it.isNotBlank() }?.let { "演员：$it" },
-                        state.director.takeIf { it.isNotBlank() }?.let { "导演：$it" }
-                    ).filterNotNull().joinToString("\n")
-                    if (credits.isNotBlank()) {
-                        Text(
-                            text = credits,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        )
-                    }
-                    if (state.des.isNotBlank()) {
-                        // 长简介默认收起,可展开/收起,避免被硬截断丢失内容。
-                        var descExpanded by remember { mutableStateOf(false) }
-                        Column {
-                            Text(
-                                text = state.des,
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                maxLines = if (descExpanded) Int.MAX_VALUE else 5,
-                                overflow = TextOverflow.Ellipsis
+                    // 操作卡片：主操作独占整行,次操作收敛为一排小 chip,
+                    // 避免"立即播放/加入收藏"等宽大按钮左右拉扯、留白失衡。
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(16.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AppButton(
+                                text = state.playText,
+                                onClick = onPlay,
+                                modifier = Modifier.fillMaxWidth(),
+                                primary = true,
                             )
-                            // 超过一屏简介才提供展开入口,短简介不显示多余按钮。
-                            if (state.des.length > 80 || state.des.contains('\n')) {
-                                AppTextButton(
-                                    onClick = { descExpanded = !descExpanded },
-                                    text = if (descExpanded) "收起" else "展开全部",
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                AppTextButton(text = "聚合搜索", onClick = onQuickSearch, modifier = Modifier.weight(1f))
+                                AppTextButton(text = "简介", onClick = onDesc, modifier = Modifier.weight(1f))
+                                AppTextButton(text = "换源", onClick = onChangeSource, modifier = Modifier.weight(1f))
+                                AppTextButton(text = state.collectText, onClick = onCollect, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    // 详情信息卡片：地址(可复制) + 演职员 + 简介,统一收进 Card 分层。
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(16.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (state.playUrl.isNotBlank()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .tvPointerClickable(onClick = onPlayUrlClick),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "地址",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
+                                    Text(
+                                        text = state.playUrl.removePrefix("播放地址："),
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.size(width = 12.dp, height = 1.dp))
+                                    Text(
+                                        text = "复制",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.primary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            val credits = listOf(
+                                state.actor.takeIf { it.isNotBlank() }?.let { "演员：$it" },
+                                state.director.takeIf { it.isNotBlank() }?.let { "导演：$it" }
+                            ).filterNotNull().joinToString("\n")
+                            if (credits.isNotBlank()) {
+                                Text(
+                                    text = credits,
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 )
+                            }
+                            if (state.des.isNotBlank()) {
+                                // 长简介默认收起,可展开/收起,避免被硬截断丢失内容。
+                                var descExpanded by remember { mutableStateOf(false) }
+                                Text(
+                                    text = state.des,
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    maxLines = if (descExpanded) Int.MAX_VALUE else 4,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                // 超过一屏简介才提供展开入口,短简介不显示多余按钮。
+                                if (state.des.length > 80 || state.des.contains('\n')) {
+                                    AppTextButton(
+                                        onClick = { descExpanded = !descExpanded },
+                                        text = if (descExpanded) "收起" else "展开全部",
+                                    )
+                                }
                             }
                         }
                     }
