@@ -3,6 +3,7 @@ package com.github.tvbox.kt.viewmodel
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.text.TextUtils
 import android.util.Base64
 import androidx.lifecycle.MutableLiveData
@@ -58,6 +59,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
@@ -96,9 +98,24 @@ class SourceViewModel : ViewModel() {
         private const val PUSH_FALLBACK = "push_fallback"
         private const val PUSH_HEADERS_MARKER = "@Headers="
 
+        // 线程池统一命名+后台优先级:线上问题可直接从线程名定位到数据链路,
+        // 也避免每次请求 newSingleThreadExecutor 造成 TV 盒上的线程创建/销毁抖动。
+        private fun namedThreadFactory(name: String): ThreadFactory {
+            val index = AtomicInteger(1)
+            return ThreadFactory { runnable ->
+                Thread(runnable, "$name-${index.getAndIncrement()}").apply {
+                    priority = Process.THREAD_PRIORITY_BACKGROUND
+                    isDaemon = true
+                }
+            }
+        }
+
         @JvmField
-        val spThreadPool = Executors.newSingleThreadExecutor()
-        private val httpPrepareThreadPool = Executors.newFixedThreadPool(3)
+        val spThreadPool = Executors.newSingleThreadExecutor(namedThreadFactory("source-sp"))
+        private val httpPrepareThreadPool = Executors.newFixedThreadPool(3, namedThreadFactory("source-http"))
+        // 只用于「提交一次并限时等待」的 CSP 调用。cached 池会复用空闲线程,
+        // 语义与原 newSingleThreadExecutor 一致,但不再每次请求都创建新线程。
+        private val spCallExecutor = Executors.newCachedThreadPool(namedThreadFactory("source-sp-call"))
 
         // homeContent 缓存,最多存储 5 个 sourceKey 的 AbsSortXml 对象
         // accessOrder LRU 会被主线程与网络线程并发读写,包一层同步 Map
@@ -264,7 +281,7 @@ class SourceViewModel : ViewModel() {
         val type = sourceBean.type
         if (type == 3) {
             val waitResponse = Runnable {
-                val executor = Executors.newSingleThreadExecutor()
+                val executor = spCallExecutor
                 val future: Future<String> = executor.submit(Callable {
                     val sp = ApiConfig.get().getCSP(sourceBean)
                     sp.homeContent(true)
@@ -303,11 +320,6 @@ class SourceViewModel : ViewModel() {
                         }
                     } else {
                         postSortResult(sourceKey, null)
-                    }
-                    try {
-                        executor.shutdown()
-                    } catch (th: Throwable) {
-                        th.printStackTrace()
                     }
                 }
             }
@@ -460,7 +472,7 @@ class SourceViewModel : ViewModel() {
         val type = homeSourceBean.type
         if (type == 3) {
             spThreadPool.execute {
-                val executor = Executors.newSingleThreadExecutor()
+                val executor = spCallExecutor
                 val future: Future<String> = executor.submit(Callable {
                     val sp = ApiConfig.get().getCSP(homeSourceBean)
                     syncDoubanHistory(homeSourceBean, sortData.id ?: "", page)
@@ -478,7 +490,6 @@ class SourceViewModel : ViewModel() {
                 } catch (e: ExecutionException) {
                     e.printStackTrace()
                 } finally {
-                    executor.shutdown()
                     if (json != null) {
                         json(listResult, json, homeSourceBean.key)
                     } else {
@@ -586,7 +597,7 @@ class SourceViewModel : ViewModel() {
         val type = sourceBean.type
         if (type == 3) {
             spThreadPool.execute {
-                val executor = Executors.newSingleThreadExecutor()
+                val executor = spCallExecutor
                 val future: Future<String> = executor.submit(Callable {
                     val sp = ApiConfig.get().getCSP(sourceBean)
                     syncDoubanHistory(sourceBean, id, 1)
@@ -598,7 +609,6 @@ class SourceViewModel : ViewModel() {
                 } catch (ignored: Throwable) {
                     future.cancel(true)
                 } finally {
-                    executor.shutdown()
                     if (json != null) {
                         json(listResult, json, sourceBean.key)
                     } else {
@@ -665,7 +675,7 @@ class SourceViewModel : ViewModel() {
         val type = sourceBean.type
         if (type == 3) {
             val waitResponse = Runnable {
-                val executor = Executors.newSingleThreadExecutor()
+                val executor = spCallExecutor
                 val future: Future<String> = executor.submit(Callable {
                     val sp = ApiConfig.get().getCSP(sourceBean)
                     sp.homeVideoContent()
@@ -690,11 +700,6 @@ class SourceViewModel : ViewModel() {
                         }
                     } else {
                         callback.done(null)
-                    }
-                    try {
-                        executor.shutdown()
-                    } catch (th: Throwable) {
-                        th.printStackTrace()
                     }
                 }
             }
@@ -781,7 +786,7 @@ class SourceViewModel : ViewModel() {
         }
         if (type == 3) {
             spThreadPool.execute {
-                val executor = Executors.newSingleThreadExecutor()
+                val executor = spCallExecutor
                 val future: Future<String> = executor.submit(Callable {
                     val sp = ApiConfig.get().getCSP(sourceBean)
                     val ids = ArrayList<String>()
@@ -803,7 +808,6 @@ class SourceViewModel : ViewModel() {
                     LOG.i("echo--getDetail--error: " + e.message)
                 } finally {
                     json(detailResult, json, sourceBean.key)
-                    executor.shutdown()
                 }
             }
         } else if (type == 0 || type == 1 || type == 4) {
@@ -1092,7 +1096,7 @@ class SourceViewModel : ViewModel() {
         }
         if (type == 3) {
             spThreadPool.execute {
-                val executor = Executors.newSingleThreadExecutor()
+                val executor = spCallExecutor
                 val future: Future<String> = executor.submit(Callable {
                     val sp = ApiConfig.get().getCSP(sourceBean)
                     if (TextUtils.isEmpty(requestUrl)) ""
@@ -1131,8 +1135,6 @@ class SourceViewModel : ViewModel() {
                 } catch (e: Exception) {
                     LOG.i("echo--getPlay--error: " + e.message)
                     postPlayResult(requestSeq, null)
-                } finally {
-                    executor.shutdown()
                 }
             }
         } else if (type == 0 || type == 1) {
@@ -1579,7 +1581,7 @@ class SourceViewModel : ViewModel() {
 
                                 val resData = arrayOfNulls<AbsXml>(1)
                                 val countDownLatch = CountDownLatch(1)
-                                val threadPool = Executors.newSingleThreadExecutor()
+                                val threadPool = spCallExecutor
                                 val finalPushUrl = pushUrl
                                 threadPool.execute {
                                     val sb = ApiConfig.get().getSource("push_agent")
@@ -1645,7 +1647,6 @@ class SourceViewModel : ViewModel() {
                                 }
                                 try {
                                     countDownLatch.await(15, TimeUnit.SECONDS)
-                                    threadPool.shutdown()
                                 } catch (e: InterruptedException) {
                                     e.printStackTrace()
                                 }

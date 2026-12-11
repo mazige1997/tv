@@ -1,5 +1,6 @@
 package com.github.tvbox.kt.cache
 
+import android.os.Process
 import com.github.tvbox.kt.data.AppDataManager
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -20,7 +21,12 @@ object CacheManager {
     // P2-5:delete 后到 DB 落盘前的窗口内阻止 getCache 读到旧数据,保证与原同步版语义一致
     private val pendingDeleteKeys = ConcurrentHashMap<String, Boolean>()
     // P2-5:串行单线程,保证 save/delete 按调用顺序落盘(防乱序)
-    private val dbExecutor = Executors.newSingleThreadExecutor()
+    private val dbExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "cache-db").apply {
+            priority = Process.THREAD_PRIORITY_BACKGROUND
+            isDaemon = true
+        }
+    }
 
     // 反序列,把二进制数据转换成 java object 对象
     private fun toObject(data: ByteArray?): Any? {

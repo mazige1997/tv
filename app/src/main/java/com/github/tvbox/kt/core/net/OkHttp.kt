@@ -44,6 +44,7 @@ object OkHttp {
             return client!!
         }
         val builder = OkHttpClient.Builder()
+            .connectionPool(OkGoHelper.sharedConnectionPool())
             .dns(dns())
             .proxySelector(OkGoHelper.proxySelector())
             .proxyAuthenticator(OkGoHelper.proxyAuthenticator())

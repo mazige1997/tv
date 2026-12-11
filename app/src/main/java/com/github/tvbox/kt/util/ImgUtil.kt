@@ -172,6 +172,7 @@ object ImgUtil {
         return createTextDrawable(text, 0, 0, DimensionUtils.dp2px(KtApp.instance(), 10f).toFloat())
     }
 
+    @Synchronized
     private fun createTextDrawable(text0: String?, width0: Int, height0: Int, cornerRadius0: Float): Drawable {
         var text = text0
         var width = width0
@@ -204,6 +205,7 @@ object ImgUtil {
         return drawable
     }
 
+    @Synchronized
     private fun createImagePlaceholderDrawable(width0: Int, height0: Int, cornerRadius0: Float): Drawable {
         var width = width0
         var height = height0
@@ -227,6 +229,7 @@ object ImgUtil {
         return drawable
     }
 
+    @Synchronized
     fun clearCache() {
         drawableCache.clear()
     }

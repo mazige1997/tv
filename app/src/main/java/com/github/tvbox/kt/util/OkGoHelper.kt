@@ -260,6 +260,9 @@ object OkGoHelper {
 
     fun getItvClient(): OkHttpClient? = ItvClient
 
+    /** 给 core.net.OkHttp 的兜底客户端复用同一连接池,避免代理切换重建客户端时 socket 浪费。 */
+    fun sharedConnectionPool(): okhttp3.ConnectionPool = sharedConnectionPool
+
     /** OkGo 主客户端构建(init/reloadDns 共用,消除重复代码)。 */
     private fun buildMainClient(): OkHttpClient {
         val builder = OkHttpClient.Builder()
