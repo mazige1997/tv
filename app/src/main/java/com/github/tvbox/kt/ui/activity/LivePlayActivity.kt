@@ -48,23 +48,16 @@ import com.github.tvbox.kt.util.PlaybackSystemUi
 import com.github.tvbox.kt.util.PlatformInput
 import com.github.tvbox.kt.util.StringUtils
 import com.github.tvbox.kt.util.TxtSubscribe
+import com.github.tvbox.kt.util.EpgParser
+import com.github.tvbox.kt.util.CatchupUrlBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.lzy.okgo.OkGo
 import com.lzy.okgo.callback.AbsCallback
 import com.lzy.okgo.model.Response
 import com.orhanobut.hawk.Hawk
-import org.json.JSONArray
 import org.json.JSONException
-import org.json.JSONObject
-import org.w3c.dom.Document
-import org.w3c.dom.Element
-import org.w3c.dom.Node
-import org.w3c.dom.NodeList
-import org.xml.sax.InputSource
 import java.io.IOException
-import java.io.StringReader
-import java.net.URLEncoder
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -78,9 +71,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import java.util.regex.Matcher
 import java.util.regex.Pattern
-import javax.xml.parsers.DocumentBuilderFactory
 import xyz.doikki.videoplayer.exo.ExoMediaSourceHelper
 import xyz.doikki.videoplayer.player.AbstractPlayer
 import xyz.doikki.videoplayer.player.VideoView
@@ -569,30 +560,9 @@ class LivePlayActivity : BaseActivity() {
         }
     }
 
-    private fun findCurrentEpgIndex(epgList: List<Epginfo>?): Int {
-        if (epgList == null || epgList.isEmpty()) return -1
-        val now = Date()
-        for (i in epgList.indices.reversed()) {
-            val epgInfo = epgList[i]
-            if (epgInfo == null || epgInfo.startdateTime == null || epgInfo.enddateTime == null) {
-                continue
-            }
-            var endDateTime: Date? = epgInfo.enddateTime
-            if (!endDateTime!!.after(epgInfo.startdateTime)) {
-                val calendar = Calendar.getInstance()
-                calendar.time = endDateTime
-                calendar.add(Calendar.DAY_OF_MONTH, 1)
-                endDateTime = calendar.time
-            }
-            if (!now.before(epgInfo.startdateTime) && now.before(endDateTime)) {
-                return i
-            }
-        }
-        return -1
-    }
 
     private fun getCurrentEpgIndexOrSelected(): Int {
-        var epgIndex = findCurrentEpgIndex(epgListAdapter!!.data)
+        var epgIndex = EpgParser.findCurrentEpgIndex(epgListAdapter!!.data)
         if (epgIndex >= 0) return epgIndex
         epgIndex = epgListAdapter!!.getSelectedEpgIndex()
         if (epgIndex >= 0 && epgIndex < epgListAdapter!!.data.size) return epgIndex
@@ -601,7 +571,7 @@ class LivePlayActivity : BaseActivity() {
 
     private fun updateCurrentEpgSelectedIndex() {
         if (epgListAdapter == null || epgListAdapter!!.data.isEmpty()) return
-        val epgIndex = findCurrentEpgIndex(epgListAdapter!!.data)
+        val epgIndex = EpgParser.findCurrentEpgIndex(epgListAdapter!!.data)
         if (epgIndex >= 0) {
             epgListAdapter!!.setSelectedEpgIndex(epgIndex)
         }
@@ -645,21 +615,10 @@ class LivePlayActivity : BaseActivity() {
         }
     }
 
-    private fun getFirstPartBeforeSpace(str: String?): String? {
-        if (str == null || str.isEmpty()) {
-            return str
-        }
-        val spaceIndex = str.indexOf(' ')
-        return if (spaceIndex == -1) {
-            str
-        } else {
-            str.substring(0, spaceIndex)
-        }
-    }
 
     fun getEpg(date: Date) {
         val channelName = channel_Name!!.getChannelName()
-        val channelNameReal = normalizeEpgChannelName(getFirstPartBeforeSpace(channelName))
+        val channelNameReal = EpgParser.normalizeEpgChannelName(EpgParser.getFirstPartBeforeSpace(channelName))
         @SuppressLint("SimpleDateFormat") val timeFormat = SimpleDateFormat("yyyy-MM-dd")
         timeFormat.timeZone = TimeZone.getTimeZone("GMT+8:00")
         var epgTagName = channelNameReal
@@ -681,9 +640,9 @@ class LivePlayActivity : BaseActivity() {
             updateEpgPanelState(false)
             return
         }
-        val epgQueryNames = buildEpgQueryNames(channelName, channelNameReal, finalEpgTagName)
+        val epgQueryNames = EpgParser.buildEpgQueryNames(channelName, channelNameReal, finalEpgTagName)
         val url: String
-        url = buildEpgUrl(epgStringAddress, epgQueryNames[0], date, timeFormat)
+        url = EpgParser.buildEpgUrl(epgStringAddress, epgQueryNames[0], date, timeFormat)
 
         val savedEpgKey = channelName + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.getSelectedIndex())!!).datePresented
         val cachedEpg = hsEpg.get(savedEpgKey)
@@ -696,43 +655,6 @@ class LivePlayActivity : BaseActivity() {
         requestEpg(url, date, channelNameReal, finalEpgTagName, savedEpgKey, epgQueryNames, timeFormat, 0)
     }
 
-    private fun buildEpgUrl(address: String, epgTagName: String, date: Date, timeFormat: SimpleDateFormat): String {
-        return if (address.contains("{name}") || address.contains("{date}")) {
-            address.replace("{name}", encodeEpgParam(epgTagName)).replace("{date}", timeFormat.format(date))
-        } else if (isXmlEpgAddress(address)) {
-            address
-        } else {
-            address + (if (address.contains("?")) "&" else "?") + "ch=" + encodeEpgParam(epgTagName) + "&date=" + timeFormat.format(date)
-        }
-    }
-
-    private fun encodeEpgParam(value: String?): String {
-        return try {
-            URLEncoder.encode(value ?: "", "UTF-8").replace("+", "%20")
-        } catch (e: Exception) {
-            value ?: ""
-        }
-    }
-
-    private fun buildEpgQueryNames(channelName: String, channelNameReal: String, epgTagName: String): ArrayList<String> {
-        val queryNames = ArrayList<String>()
-        addEpgQueryName(queryNames, epgTagName)
-        addEpgQueryName(queryNames, channelNameReal)
-        addEpgQueryName(queryNames, normalizeEpgChannelName(getFirstPartBeforeSpace(channelName)))
-        addEpgQueryName(queryNames, getFirstPartBeforeSpace(channelName))
-        addEpgQueryName(queryNames, channelName)
-        if (queryNames.isEmpty()) {
-            queryNames.add("")
-        }
-        return queryNames
-    }
-
-    private fun addEpgQueryName(queryNames: ArrayList<String>, name: String?) {
-        if (name == null) return
-        val trimName = name.trim()
-        if (trimName.isEmpty() || queryNames.contains(trimName)) return
-        queryNames.add(trimName)
-    }
 
     private fun getConfiguredEpgAddress(): String {
         val userEpgAddress: String? = Hawk.get(HawkConfig.EPG_URL, "")
@@ -809,10 +731,10 @@ class LivePlayActivity : BaseActivity() {
         LOG.i("echo-epgTagName:" + channelNameReal)
         var arrayList = ArrayList<Epginfo>()
         try {
-            if (isXmlEpgResponse(paramString)) {
-                arrayList = parseXmlEpg(paramString, finalEpgTagName, date)
+            if (EpgParser.isXmlEpgResponse(paramString)) {
+                arrayList = EpgParser.parseXmlEpg(paramString, finalEpgTagName, date)
             } else if (paramString.contains("epg_data") || paramString.trim().startsWith("{")) {
-                arrayList = parseJsonEpg(paramString, date)
+                arrayList = EpgParser.parseJsonEpg(paramString, date)
             }
         } catch (jSONException: JSONException) {
             jSONException.printStackTrace()
@@ -833,7 +755,7 @@ class LivePlayActivity : BaseActivity() {
         if (DEFAULT_EPG_ADDRESS == epgStringAddress || epgQueryNames == null || queryIndex >= epgQueryNames.size) {
             return false
         }
-        val fallbackUrl = buildEpgUrl(DEFAULT_EPG_ADDRESS, epgQueryNames[0], date, timeFormat)
+        val fallbackUrl = EpgParser.buildEpgUrl(DEFAULT_EPG_ADDRESS, epgQueryNames[0], date, timeFormat)
         LOG.i("echo-epg fallback default address")
         requestEpg(fallbackUrl, date, channelNameReal, finalEpgTagName, savedEpgKey, epgQueryNames, timeFormat, epgQueryNames.size)
         return true
@@ -843,19 +765,16 @@ class LivePlayActivity : BaseActivity() {
         date: Date, channelNameReal: String, finalEpgTagName: String, savedEpgKey: String,
         epgQueryNames: ArrayList<String>?, timeFormat: SimpleDateFormat, queryIndex: Int
     ): Boolean {
-        if (!isTemplateEpgAddress(epgStringAddress) || epgQueryNames == null || queryIndex + 1 >= epgQueryNames.size) {
+        if (!EpgParser.isTemplateEpgAddress(epgStringAddress) || epgQueryNames == null || queryIndex + 1 >= epgQueryNames.size) {
             return false
         }
         val nextIndex = queryIndex + 1
-        val nextUrl = buildEpgUrl(epgStringAddress, epgQueryNames[nextIndex], date, timeFormat)
+        val nextUrl = EpgParser.buildEpgUrl(epgStringAddress, epgQueryNames[nextIndex], date, timeFormat)
         LOG.i("echo-epg retry query name:" + epgQueryNames[nextIndex])
         requestEpg(nextUrl, date, channelNameReal, finalEpgTagName, savedEpgKey, epgQueryNames, timeFormat, nextIndex)
         return true
     }
 
-    private fun isTemplateEpgAddress(address: String?): Boolean {
-        return address != null && (address.contains("{name}") || address.contains("{date}"))
-    }
 
     private fun isCurrentEpgRequest(savedEpgKey: String): Boolean {
         if (channel_Name == null || liveEpgDateAdapter == null || liveEpgDateAdapter!!.getSelectedIndex() < 0) return false
@@ -864,251 +783,6 @@ class LivePlayActivity : BaseActivity() {
     }
 
     //显示底部EPG
-    private fun isXmlEpgAddress(address: String?): Boolean {
-        if (address == null) {
-            return false
-        }
-        var lowerAddress = address.lowercase()
-        val queryIndex = lowerAddress.indexOf("?")
-        if (queryIndex >= 0) {
-            lowerAddress = lowerAddress.substring(0, queryIndex)
-        }
-        return lowerAddress.endsWith(".xml")
-    }
-
-    private fun isXmlEpgResponse(response: String?): Boolean {
-        if (response == null) {
-            return false
-        }
-        val trimResponse = response.trim()
-        return trimResponse.startsWith("<?xml") || trimResponse.startsWith("<tv") || trimResponse.contains("<programme")
-    }
-
-    @Throws(JSONException::class)
-    private fun parseJsonEpg(response: String, date: Date): ArrayList<Epginfo> {
-        val epgList = ArrayList<Epginfo>()
-        val jsonObject = JSONObject(response)
-        val channelName = jsonObject.optString("channel_name", jsonObject.optString("channel", ""))
-        if (isUnavailableEpgText(channelName)) {
-            return epgList
-        }
-        val epgArray = findJsonEpgArray(jsonObject)
-        if (epgArray == null) {
-            return epgList
-        }
-        for (i in 0 until epgArray.length()) {
-            val item = epgArray.optJSONObject(i)
-            if (item == null) {
-                continue
-            }
-            val title = cleanEpgTitle(item.optString("title", item.optString("name", "")))
-            if (TextUtils.isEmpty(title) || isUnavailableEpgText(title)) {
-                continue
-            }
-            val startText = item.optString("start", item.optString("start_time", item.optString("starttime", "")))
-            val endText = item.optString("end", item.optString("end_time", item.optString("endtime", "")))
-            val startDate = parseJsonEpgDate(date, startText)
-            var endDate = parseJsonEpgDate(date, endText)
-            if (startDate == null || endDate == null) {
-                continue
-            }
-            if (!endDate.after(startDate)) {
-                endDate = Date(endDate.time + TimeUnit.DAYS.toMillis(1))
-            }
-            epgList.add(createXmlEpgInfo(date, title, startDate, endDate, epgList.size))
-        }
-        return epgList
-    }
-
-    private fun findJsonEpgArray(jsonObject: JSONObject): JSONArray? {
-        var epgArray = jsonObject.optJSONArray("epg_data")
-        if (epgArray != null) return epgArray
-        epgArray = jsonObject.optJSONArray("data")
-        if (epgArray != null) return epgArray
-        epgArray = jsonObject.optJSONArray("list")
-        if (epgArray != null) return epgArray
-        val dataObject = jsonObject.optJSONObject("data")
-        if (dataObject != null) {
-            epgArray = dataObject.optJSONArray("epg_data")
-            if (epgArray != null) return epgArray
-            epgArray = dataObject.optJSONArray("list")
-        }
-        return epgArray
-    }
-
-    private fun parseJsonEpgDate(date: Date, timeText: String?): Date? {
-        if (timeText == null || timeText.trim().isEmpty()) {
-            return null
-        }
-        val trimText = timeText.trim()
-        val fullPatterns = arrayOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm")
-        for (pattern in fullPatterns) {
-            try {
-                val dateFormat = SimpleDateFormat(pattern, Locale.getDefault())
-                dateFormat.timeZone = TimeZone.getTimeZone("GMT+8:00")
-                return dateFormat.parse(trimText)
-            } catch (ignored: ParseException) {
-            }
-        }
-        val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        dayFormat.timeZone = TimeZone.getTimeZone("GMT+8:00")
-        val dayText = dayFormat.format(date)
-        val timePatterns = arrayOf("HH:mm:ss", "HH:mm")
-        for (pattern in timePatterns) {
-            try {
-                val dateFormat = SimpleDateFormat("yyyy-MM-dd " + pattern, Locale.getDefault())
-                dateFormat.timeZone = TimeZone.getTimeZone("GMT+8:00")
-                return dateFormat.parse(dayText + " " + trimText)
-            } catch (ignored: ParseException) {
-            }
-        }
-        return null
-    }
-
-    private fun cleanEpgTitle(title: String?): String {
-        if (title == null) {
-            return ""
-        }
-        return title.replace(" --免费使用", "")
-            .replace("--免费使用", "")
-            .trim()
-    }
-
-    private fun isUnavailableEpgText(text: String?): Boolean {
-        return text != null && (text.contains("未提供") || text.contains("暂无"))
-    }
-
-    private fun normalizeEpgChannelName(channelName: String?): String {
-        if (channelName == null) {
-            return ""
-        }
-        val trimName = channelName.trim()
-        val compactName = trimName.replace("-", "").replace(" ", "")
-        val cctvMatcher = Pattern.compile("(?i)^(CCTV\\d+(?:\\+|K)?)(?:[\\u4e00-\\u9fa5].*|$)").matcher(compactName)
-        if (cctvMatcher.matches()) {
-            return cctvMatcher.group(1)!!.uppercase()
-        }
-        if (compactName.uppercase().startsWith("CCTV")) {
-            return compactName.uppercase()
-        }
-        return trimName
-    }
-
-    private fun parseXmlEpg(xml: String, channelName: String, date: Date): ArrayList<Epginfo> {
-        val epgList = ArrayList<Epginfo>()
-        try {
-            val factory = DocumentBuilderFactory.newInstance()
-            factory.isIgnoringComments = true
-            factory.isCoalescing = true
-            try {
-                factory.setFeature("http://xml.org/sax/features/external-general-entities", false)
-                factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-                factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
-            } catch (ignored: Exception) {
-            }
-            val builder = factory.newDocumentBuilder()
-            builder.setEntityResolver { _, _ -> InputSource(StringReader("")) }
-            val document = builder.parse(InputSource(StringReader(xml)))
-            document.documentElement.normalize()
-
-            val targetName = normalizeEpgChannelName(channelName)
-            val channelIds = ArrayList<String>()
-            val channelNodes: NodeList = document.getElementsByTagName("channel")
-            for (i in 0 until channelNodes.length) {
-                val channelNode = channelNodes.item(i)
-                if (channelNode.nodeType != Node.ELEMENT_NODE) {
-                    continue
-                }
-                val channelElement = channelNode as Element
-                val channelId = channelElement.getAttribute("id")
-                if (targetName == normalizeEpgChannelName(channelId)) {
-                    channelIds.add(channelId)
-                    continue
-                }
-                val displayNameNodes = channelElement.getElementsByTagName("display-name")
-                for (j in 0 until displayNameNodes.length) {
-                    val displayName = displayNameNodes.item(j).textContent
-                    if (targetName == normalizeEpgChannelName(displayName)) {
-                        channelIds.add(channelId)
-                        break
-                    }
-                }
-            }
-
-            val dayStart = getDayStart(date)
-            val dayEnd = Date(dayStart.time + TimeUnit.DAYS.toMillis(1))
-            val programmeNodes: NodeList = document.getElementsByTagName("programme")
-            for (i in 0 until programmeNodes.length) {
-                val programmeNode = programmeNodes.item(i)
-                if (programmeNode.nodeType != Node.ELEMENT_NODE) {
-                    continue
-                }
-                val programmeElement = programmeNode as Element
-                val programmeChannel = programmeElement.getAttribute("channel")
-                if (!channelIds.contains(programmeChannel) && targetName != normalizeEpgChannelName(programmeChannel)) {
-                    continue
-                }
-
-                val startDate = parseXmlTvDate(programmeElement.getAttribute("start"))
-                val endDate = parseXmlTvDate(programmeElement.getAttribute("stop"))
-                if (startDate == null || endDate == null || !endDate.after(startDate)) {
-                    continue
-                }
-                if (!startDate.before(dayEnd) || !endDate.after(dayStart)) {
-                    continue
-                }
-
-                var title = ""
-                val titleNodes = programmeElement.getElementsByTagName("title")
-                if (titleNodes.length > 0) {
-                    title = titleNodes.item(0).textContent
-                }
-                epgList.add(createXmlEpgInfo(date, title, startDate, endDate, epgList.size))
-            }
-        } catch (exception: Exception) {
-            exception.printStackTrace()
-        }
-        return epgList
-    }
-
-    @Throws(ParseException::class)
-    private fun getDayStart(date: Date): Date {
-        val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        dayFormat.timeZone = TimeZone.getTimeZone("GMT+8:00")
-        return dayFormat.parse(dayFormat.format(date))
-    }
-
-    private fun parseXmlTvDate(dateText: String?): Date? {
-        if (dateText == null || dateText.trim().isEmpty()) {
-            return null
-        }
-        val trimDate = dateText.trim()
-        try {
-            return SimpleDateFormat("yyyyMMddHHmmss Z", Locale.getDefault()).parse(trimDate)
-        } catch (ignored: ParseException) {
-        }
-        try {
-            val dateFormat = SimpleDateFormat("yyyyMMddHHmmss", Locale.getDefault())
-            dateFormat.timeZone = TimeZone.getTimeZone("GMT+8:00")
-            return dateFormat.parse(trimDate)
-        } catch (ignored: ParseException) {
-        }
-        return null
-    }
-
-    private fun createXmlEpgInfo(epgDate: Date, title: String, startDate: Date, endDate: Date, index: Int): Epginfo {
-        val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-        val epgInfo = Epginfo(epgDate, title, epgDate, timeFormat.format(startDate), timeFormat.format(endDate), index)
-        epgInfo.startdateTime = startDate
-        epgInfo.enddateTime = endDate
-        epgInfo.start = timeFormat.format(startDate)
-        epgInfo.end = timeFormat.format(endDate)
-        epgInfo.originStart = epgInfo.start
-        epgInfo.originEnd = epgInfo.end
-        epgInfo.datestart = Integer.parseInt(epgInfo.start!!.replace(":", ""))
-        epgInfo.dateend = Integer.parseInt(epgInfo.end!!.replace(":", ""))
-        return epgInfo
-    }
 
     @SuppressLint("SetTextI18n")
     private fun showBottomEpg() {
@@ -1211,7 +885,7 @@ class LivePlayActivity : BaseActivity() {
             return
         }
         val channelName = channel_Name!!.getChannelName()
-        val channelNameReal = normalizeEpgChannelName(getFirstPartBeforeSpace(channelName))
+        val channelNameReal = EpgParser.normalizeEpgChannelName(EpgParser.getFirstPartBeforeSpace(channelName))
         var epgTagName = channelNameReal
         var iconUrl: String? = null
         if (channel_Name!!.getChannelLogo().isNotEmpty()) {
@@ -1615,32 +1289,20 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun currentChannelHasCatchup(): Boolean {
-        return currentLiveChannelItem != null && hasCatchupSource(currentLiveChannelItem!!.getChannelCatchup())
+        return currentLiveChannelItem != null && CatchupUrlBuilder.hasCatchupSource(currentLiveChannelItem!!.getChannelCatchup())
     }
 
     private fun currentCatchup(): JsonObject? {
         return if (currentChannelHasCatchup()) currentLiveChannelItem!!.getChannelCatchup() else catchup
     }
 
-    private fun getCatchupValue(catchupObj: JsonObject?, key: String): String {
-        if (catchupObj == null || !catchupObj.has(key) || catchupObj.get(key).isJsonNull) return ""
-        return try {
-            catchupObj.get(key).asString
-        } catch (ignored: Throwable) {
-            ""
-        }
-    }
-
-    private fun hasCatchupSource(catchupObj: JsonObject?): Boolean {
-        return !TextUtils.isEmpty(getCatchupValue(catchupObj, "source"))
-    }
 
     private fun canCurrentChannelCatchup(): Boolean {
         if (currentLiveChannelItem == null) return false
         val url = currentLiveChannelItem!!.getUrl()
         val catchupObj = currentCatchup()
-        return if (hasCatchupSource(catchupObj)) {
-            val regex = getCatchupValue(catchupObj, "regex")
+        return if (CatchupUrlBuilder.hasCatchupSource(catchupObj)) {
+            val regex = CatchupUrlBuilder.getCatchupValue(catchupObj, "regex")
             if (TextUtils.isEmpty(regex)) true
             else try {
                 url.contains(regex) || Pattern.compile(regex).matcher(url).find()
@@ -1655,72 +1317,15 @@ class LivePlayActivity : BaseActivity() {
     private fun buildCatchupUrl(url: String?, epg: Epginfo?): String {
         if (TextUtils.isEmpty(url) || epg == null || epg.startdateTime == null || epg.enddateTime == null) return ""
         val catchupObj = currentCatchup()
-        if (hasCatchupSource(catchupObj)) {
-            return formatCatchupUrl(url!!, catchupObj, epg)
+        if (CatchupUrlBuilder.hasCatchupSource(catchupObj)) {
+            return CatchupUrlBuilder.formatCatchupUrl(url!!, catchupObj, epg)
         }
         if (!url!!.contains("/PLTV/")) return ""
-        val source = "?playseek=" + formatCatchupTime(epg.startdateTime, "yyyyMMddHHmmss") +
-            "-" + formatCatchupTime(epg.enddateTime, "yyyyMMddHHmmss")
-        return appendCatchupUrl(url, "/PLTV/,/TVOD/", source)
+        val source = "?playseek=" + CatchupUrlBuilder.formatCatchupTime(epg.startdateTime, "yyyyMMddHHmmss") +
+            "-" + CatchupUrlBuilder.formatCatchupTime(epg.enddateTime, "yyyyMMddHHmmss")
+        return CatchupUrlBuilder.appendCatchupUrl(url, "/PLTV/,/TVOD/", source)
     }
 
-    private fun formatCatchupUrl(url: String, catchupObj: JsonObject?, epg: Epginfo): String {
-        val source = formatCatchupSource(getCatchupValue(catchupObj, "source"), epg)
-        return if ("default".equals(getCatchupValue(catchupObj, "type"), ignoreCase = true)) source
-        else appendCatchupUrl(url, getCatchupValue(catchupObj, "replace"), source)
-    }
-
-    private fun appendCatchupUrl(url: String, replace: String, sourceIn: String): String {
-        var source = sourceIn
-        var replayUrl = url
-        val parts = replace.split(",".toRegex(), 2).toTypedArray()
-        if (parts.size == 2 && !TextUtils.isEmpty(parts[0])) {
-            try {
-                replayUrl = replayUrl.replace(parts[0].toRegex(), parts[1])
-            } catch (ignored: Throwable) {
-            }
-        }
-        val queryIndex = replayUrl.indexOf('?')
-        if (queryIndex >= 0 && queryIndex < replayUrl.length - 1) source = source.replace("?", "&")
-        return replayUrl + source
-    }
-
-    private fun formatCatchupSource(source: String, epg: Epginfo): String {
-        val matcher = CATCHUP_TOKEN_PATTERN.matcher(source)
-        val result = StringBuffer()
-        while (matcher.find()) {
-            matcher.appendReplacement(result, Matcher.quoteReplacement(formatCatchupToken(matcher.group(1), epg)))
-        }
-        matcher.appendTail(result)
-        return result.toString()
-    }
-
-    private fun formatCatchupToken(token: String, epg: Epginfo): String {
-        val matcher = CATCHUP_TAG_PATTERN.matcher(token)
-        if (!matcher.find()) return ""
-        val tag = matcher.group(1)
-        if (tag!!.startsWith("utcend:")) return (epg.enddateTime!!.time / 1000).toString()
-        if (tag.startsWith("utc:")) return (epg.startdateTime!!.time / 1000).toString()
-        val bracketIndex = tag.indexOf(')')
-        if (tag.startsWith("(b") && bracketIndex >= 0) return formatCatchupTime(epg.startdateTime, tag.substring(bracketIndex + 1))
-        if (tag.startsWith("(e") && bracketIndex >= 0) return formatCatchupTime(epg.enddateTime, tag.substring(bracketIndex + 1))
-        return ""
-    }
-
-    private fun formatCatchupTime(time: Date?, pattern: String): String {
-        if ("timestamp" == pattern) return (time!!.time / 1000).toString()
-        return try {
-            SimpleDateFormat(pattern, Locale.getDefault()).format(time)
-        } catch (ignored: IllegalArgumentException) {
-            ""
-        }
-    }
-
-    private fun getCatchupDurationSeconds(epg: Epginfo?): Int {
-        if (epg == null || epg.startdateTime == null || epg.enddateTime == null) return 0
-        val duration = Math.max(0, epg.enddateTime!!.time - epg.startdateTime!!.time) / 1000
-        return if (duration > Integer.MAX_VALUE) Integer.MAX_VALUE else duration.toInt()
-    }
 
     private fun showSwitchChannelSnapshot() {
         if (switchChannelSnapshotImage != null && mVideoView != null) {
@@ -1939,7 +1544,7 @@ class LivePlayActivity : BaseActivity() {
             epgListAdapter!!.setShiyiSelection(position, true, timeFormat.format(date))
             epgListAdapter!!.notifyDataSetChanged()
             mRightEpgList!!.setSelectedPosition(position)
-            shiyi_time_c = getCatchupDurationSeconds(selectedData)
+            shiyi_time_c = CatchupUrlBuilder.getCatchupDurationSeconds(selectedData)
             sBar!!.max = safeTimeMs(shiyi_time_c * 1000L)
             sBar!!.progress = safeTimeMs(mVideoView!!.currentPosition.toLong())
             tv_currentpos!!.text = durationToString(safeTimeMs(mVideoView!!.currentPosition.toLong()))
@@ -3051,8 +2656,6 @@ class LivePlayActivity : BaseActivity() {
         private const val RESOLUTION_INFO_RETRY_DELAY = 300L
         private const val RESOLUTION_INFO_HIDE_DELAY = 3000L
         private const val DEFAULT_EPG_ADDRESS = "http://epg.51zmt.top:8000/api/diyp/?ch={name}&date={date}"
-        private val CATCHUP_TOKEN_PATTERN = Pattern.compile("(\\$?\\{[^}]*\\})")
-        private val CATCHUP_TAG_PATTERN = Pattern.compile("\\{([^}]*)\\}")
         private const val LONG_PRESS_DELAY = 800L
 
         //EPG   by 龍
