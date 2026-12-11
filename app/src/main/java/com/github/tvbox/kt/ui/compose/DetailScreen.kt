@@ -26,6 +26,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -277,15 +281,42 @@ fun DetailScreen(
                         )
                     }
                     if (state.des.isNotBlank()) {
-                        Text(
-                            text = state.des,
-                            color = TvColors.HintText,
-                            fontSize = TvSpec.Value,
-                            maxLines = if (metrics.compactHeight) 1 else 3,
-                            overflow = TextOverflow.Ellipsis,
-                            lineHeight = if (metrics.compactHeight) 20.sp else 24.sp,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        )
+                        // 简介可点击展开/收起：用 Button 承载以获得遥控器焦点/OK 键响应，
+                        // tvPointerClickable 补充触屏/鼠标点击。折叠态限行并显示"展开"。
+                        var descExpanded by remember { mutableStateOf(false) }
+                        val collapsedLines = if (metrics.compactHeight) 1 else 3
+                        Button(
+                            onClick = { descExpanded = !descExpanded },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .tvPointerClickable(onClick = { descExpanded = !descExpanded }),
+                            cornerRadius = TvSpec.CornerSm,
+                            minWidth = 0.dp,
+                            colors = ButtonColors(
+                                color = Color.Transparent,
+                                disabledColor = Color.Transparent,
+                                contentColor = TvColors.HintText,
+                                disabledContentColor = TvColors.HintText,
+                            ),
+                            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = state.des,
+                                    color = TvColors.HintText,
+                                    fontSize = TvSpec.Value,
+                                    maxLines = if (descExpanded) Int.MAX_VALUE else collapsedLines,
+                                    overflow = if (descExpanded) TextOverflow.Clip else TextOverflow.Ellipsis,
+                                    lineHeight = if (metrics.compactHeight) 20.sp else 24.sp
+                                )
+                                Text(
+                                    text = if (descExpanded) "收起" else "展开",
+                                    color = MiuixTheme.colorScheme.primary,
+                                    fontSize = TvSpec.Value,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                        }
                     }
                     if (!metrics.compactHeight && metrics.height >= 600.dp) {
                         InfoText(state.actor)
@@ -335,7 +366,8 @@ fun DetailScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(chipHeight),
-                            horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceMd)
+                            // 大屏上线路 chip 之间留出更舒展的间距。
+                            horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceXl)
                         ) {
                             repeat(state.flags.size) { index ->
                                 item(key = "flag-$index") {

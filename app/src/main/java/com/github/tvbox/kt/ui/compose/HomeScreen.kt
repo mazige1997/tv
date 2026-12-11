@@ -3,7 +3,6 @@ package com.github.tvbox.kt.ui.compose
 import android.util.DisplayMetrics
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -39,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -213,11 +210,11 @@ private fun QuickActionBar(onEntryClick: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.55f))
-            .horizontalScroll(rememberScrollState())
             .padding(metrics.contentPadding)
             .focusRestorer()
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        // 7 个入口在大屏上均匀铺满整行，避免挤在左侧、右侧大片留白。
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
         HomeEntries.forEach { entry ->
@@ -366,7 +363,7 @@ private fun UserHomePage(
             }
             gridItemsIndexed(
                 items = content,
-                key = { index, _ -> contentKeys[index] },
+                key = { index, _ -> contentKeys.getOrElse(index) { "content-$index" } },
                 contentType = { _, _ -> "poster" }
             ) { index, video ->
                 TvPosterCard(
@@ -431,7 +428,7 @@ private fun UserHomePage(
                     ) {
                         itemsIndexed(
                             items = remaining,
-                            key = { index, _ -> remainingKeys[index] },
+                            key = { index, _ -> remainingKeys.getOrElse(index) { "more-$index" } },
                             contentType = { _, _ -> "poster" }
                         ) { _, video ->
                             TvPosterCard(
@@ -535,7 +532,7 @@ private fun GridHomePage(
     ) {
         gridItemsIndexed(
             items = videos,
-            key = { index, _ -> videoKeys[index] },
+            key = { index, _ -> videoKeys.getOrElse(index) { "grid-$index" } },
             contentType = { _, _ -> "poster" }
         ) { index, video ->
             TvPosterCard(
@@ -576,9 +573,11 @@ private fun GridHomePage(
 
 @Composable
 private fun rememberVideoKeys(videos: List<Movie.Video>, drop: Int = 0): List<String> =
+    // 必须与 videos 同步计算：derivedStateOf 惰性求值会让 key 列表滞后于 items，
+    // 切换分类/加载更多时 items 已变长而 keys 仍是旧长度，key lambda 按下标取值即越界崩溃。
     remember(videos, drop) {
-        derivedStateOf { buildVideoKeys(if (drop == 0) videos else videos.drop(drop)) }
-    }.value
+        buildVideoKeys(if (drop == 0) videos else videos.drop(drop))
+    }
 
 private fun buildVideoKeys(videos: List<Movie.Video>): List<String> {
     val baseKeys = ArrayList<String>(videos.size)
