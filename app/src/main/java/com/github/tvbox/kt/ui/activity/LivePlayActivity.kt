@@ -128,7 +128,7 @@ class LivePlayActivity : BaseActivity() {
     private var exitingLivePlay = false
     private val mLoadEpgRun: Runnable = object : Runnable {
         override fun run() {
-            if (channel_Name != null && liveEpgDateAdapter != null && liveEpgDateAdapter!!.selectedIndex >= 0) {
+            if (channel_Name != null && liveEpgDateAdapter != null && liveEpgDateAdapter!!.getSelectedIndex() >= 0) {
                 getEpg(Date())
             }
         }
@@ -594,7 +594,7 @@ class LivePlayActivity : BaseActivity() {
     private fun getCurrentEpgIndexOrSelected(): Int {
         var epgIndex = findCurrentEpgIndex(epgListAdapter!!.data)
         if (epgIndex >= 0) return epgIndex
-        epgIndex = epgListAdapter!!.selectedEpgIndex
+        epgIndex = epgListAdapter!!.getSelectedEpgIndex()
         if (epgIndex >= 0 && epgIndex < epgListAdapter!!.data.size) return epgIndex
         return 0
     }
@@ -685,7 +685,7 @@ class LivePlayActivity : BaseActivity() {
         val url: String
         url = buildEpgUrl(epgStringAddress, epgQueryNames[0], date, timeFormat)
 
-        val savedEpgKey = channelName + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.selectedIndex)!!).datePresented
+        val savedEpgKey = channelName + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.getSelectedIndex())!!).datePresented
         val cachedEpg = hsEpg.get(savedEpgKey)
         if (cachedEpg != null) {
             showEpg(date, cachedEpg)
@@ -858,8 +858,8 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun isCurrentEpgRequest(savedEpgKey: String): Boolean {
-        if (channel_Name == null || liveEpgDateAdapter == null || liveEpgDateAdapter!!.selectedIndex < 0) return false
-        val currentEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.selectedIndex)!!).datePresented
+        if (channel_Name == null || liveEpgDateAdapter == null || liveEpgDateAdapter!!.getSelectedIndex() < 0) return false
+        val currentEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.getSelectedIndex())!!).datePresented
         return savedEpgKey == currentEpgKey
     }
 
@@ -1119,7 +1119,7 @@ class LivePlayActivity : BaseActivity() {
             tip_chname!!.text = channel_Name!!.getChannelName()
             tv_channelnum!!.text = "" + channel_Name!!.channelNum
             setDefaultBottomEpg(tv_current_program_name!!, tv_next_program_name!!)
-            val savedEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.selectedIndex)!!).datePresented
+            val savedEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.getSelectedIndex())!!).datePresented
             val arrayList = hsEpg.get(savedEpgKey)
             if (arrayList != null) {
                 if (arrayList.size > 0) {
@@ -1837,8 +1837,8 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun hasCurrentEpgCache(): Boolean {
-        if (channel_Name == null || liveEpgDateAdapter == null || liveEpgDateAdapter!!.selectedIndex < 0) return false
-        val currentEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.selectedIndex)!!).datePresented
+        if (channel_Name == null || liveEpgDateAdapter == null || liveEpgDateAdapter!!.getSelectedIndex() < 0) return false
+        val currentEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.getSelectedIndex())!!).datePresented
         return hsEpg.get(currentEpgKey) != null
     }
 
@@ -1907,7 +1907,7 @@ class LivePlayActivity : BaseActivity() {
     /** EPG 节目点击:正在直播则回到直播流,已播节目构造回看地址(逻辑与原 XML 版一致)。 */
     private fun clickEpgItem(position: Int) {
         if (position == currentLiveLookBackIndex) return
-        val date = if (liveEpgDateAdapter!!.selectedIndex < 0) Date() else liveEpgDateAdapter!!.data[liveEpgDateAdapter!!.selectedIndex].dateParamVal
+        val date = if (liveEpgDateAdapter!!.getSelectedIndex() < 0) Date() else liveEpgDateAdapter!!.data[liveEpgDateAdapter!!.getSelectedIndex()].dateParamVal
         val selectedData: Epginfo? = epgListAdapter!!.getItem(position)
         if (selectedData == null || selectedData.startdateTime == null || selectedData.enddateTime == null) return
         val now = Date()
@@ -2152,7 +2152,7 @@ class LivePlayActivity : BaseActivity() {
             liveSettingGroupAdapter!!.setFocusedGroupIndex(position)
             liveSettingItemAdapter!!.setFocusedItemIndex(-1)
         }
-        if (position == liveSettingGroupAdapter!!.selectedGroupIndex || position < 0 || position >= liveSettingGroupList.size) return
+        if (position == liveSettingGroupAdapter!!.getSelectedGroupIndex() || position < 0 || position >= liveSettingGroupList.size) return
 
         liveSettingGroupAdapter!!.setSelectedGroupIndex(position)
         liveSettingItemAdapter!!.setNewData(liveSettingGroupList[position].liveSettingItems)
@@ -2181,7 +2181,7 @@ class LivePlayActivity : BaseActivity() {
 
 
     private fun clickSettingItem(position: Int) {
-        val settingGroupIndex = liveSettingGroupAdapter!!.selectedGroupIndex
+        val settingGroupIndex = liveSettingGroupAdapter!!.getSelectedGroupIndex()
         if (settingGroupIndex >= 0 && settingGroupIndex < 3 && !isCurrentLiveChannelValid()) {
             return
         }

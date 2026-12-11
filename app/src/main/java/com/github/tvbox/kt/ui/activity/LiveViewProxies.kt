@@ -178,6 +178,7 @@ class LiveAdapterProxy<T>(
     fun setSelectedItemIndex(i: Int) { selectedItemIndex = i; onSelected?.invoke(i) }
     fun getSelectedItemIndex(): Int = selectedItemIndex
     fun setSelectedIndex(i: Int) { selectedIndex = i; onSelected?.invoke(i) }
+    fun getSelectedIndex(): Int = selectedIndex
 
     fun setFocusedGroupIndex(i: Int) { focusedGroupIndex = i; onFocused?.invoke(i) }
     fun getFocusedGroupIndex(): Int = focusedGroupIndex
