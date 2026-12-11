@@ -17,6 +17,7 @@ import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.LOG
 import com.github.tvbox.kt.util.OkGoHelper
 import com.github.tvbox.kt.util.PlayerHelper
+import com.github.tvbox.kt.util.SoLoader
 import com.kingja.loadsir.core.LoadSir
 import com.orhanobut.hawk.Hawk
 
@@ -48,6 +49,8 @@ abstract class KtApp : Application() {
         // 屏幕适配：已全面移除 AndroidAutoSize（mm 单位设计基准体系）。
         // UI 统一用 Miuix/Compose 按窗口尺寸自适应 + 标准 dp/sp；不再全局改写密度。
         PlayerHelper.init()
+        // 播放器解码 so 按需加载器:仅初始化上下文,不预加载 so(首次选对应播放器时才解压加载)
+        SoLoader.init(this)
         // 播放器缓存清理移到后台线程:冷启动时缓存目录可能残留大量文件,主线程删除会造成卡顿
         Thread {
             try {

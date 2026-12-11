@@ -20,6 +20,61 @@ val rustAbis = listOf("arm64-v8a", "armeabi-v7a")
 val rustOutDir = File(rootDir, "build/rust")          // jniLibs 源:build/rust/<abi>/libtvbox_core.so
 val rustTargetDir = File(rootDir, "build/rust-target") // cargo 原始产物(不得混入 jniLibs)
 
+// ---------- 播放器解码 so 按需加载(路径 A) ----------
+// 三套播放器(IJK/MDK/MPV)的 ffmpeg 解码 so 从 lib/<abi> 移到 assets/player/<abi>,
+// 由 SoLoader 按用户所选播放器解压到私有目录并按依赖序 System.load。安装包只保留
+// JNI 胶水库(mdk-jni/mpv-jni)与公共 libc++_shared,解码 so(~37MB/abi)从
+// nativeLibraryDir 移除,减小安装占用且可按播放器延迟加载。
+// 体积账:lib/<abi> 里的 so 不压缩(mmap),而 assets 内 so 由 aapt 默认压缩(so 约压缩到
+// 25~30%)。AGP 的 ABI split 只拆 lib/<abi> 不拆 assets,故每个 split APK 的 assets
+// 会同时含 arm64+armv7 两份解码 so——但两份压缩后(~23MB)仍小于原单 ABI 的 lib 解码
+// so(arm64 48MB / armv7 40MB),所以安装包体积净减小、安装后 lib 目录大幅缩小。
+// SoLoader 只按当前 ABI 解压对应那份,另一份是纯安装期冗余(不解压、不占运行空间)。
+// 真正的按播放器下载(零冗余)需要服务器分发,不在本方案范围。
+val playerAssetsDir = File(rootDir, "build/player-assets")
+val playerDecoderSoNames = listOf(
+    // MPV(8)
+    "libavcodec.so", "libavdevice.so", "libavfilter.so", "libavformat.so",
+    "libavutil.so", "libswresample.so", "libswscale.so", "libmpv.so",
+    // MDK(3)
+    "libffmpeg.so", "libass.so", "libmdk.so",
+    // IJK(3)
+    "libijkffmpeg.so", "libijksdl.so", "libplayer.so"
+)
+val playerDecoderSrcDirs = listOf(
+    File(rootDir, "player/libmpv-sdk/lib"),
+    File(rootDir, "player/mdk-sdk/lib"),
+    File(rootDir, "player/src/main/jniLibs")
+)
+
+val preparePlayerAssets by tasks.registering {
+    group = "build"
+    description = "聚合解码 so 到 assets/player/<abi>,供 SoLoader 按需加载"
+    inputs.dir(File(rootDir, "player/libmpv-sdk/lib"))
+    inputs.dir(File(rootDir, "player/mdk-sdk/lib"))
+    inputs.dir(File(rootDir, "player/src/main/jniLibs"))
+    outputs.dir(playerAssetsDir)
+    doLast {
+        rustAbis.forEach { abi ->
+            val outDir = File(playerAssetsDir, "player/$abi")
+            outDir.mkdirs()
+            playerDecoderSrcDirs.forEach { base ->
+                val dir = File(base, abi)
+                if (!dir.isDirectory) return@forEach
+                dir.listFiles()?.forEach { so ->
+                    if (so.name in playerDecoderSoNames) {
+                        so.copyTo(File(outDir, so.name), overwrite = true)
+                    }
+                }
+            }
+            val copied = outDir.listFiles()?.count { it.name in playerDecoderSoNames } ?: 0
+            if (copied != playerDecoderSoNames.size) {
+                throw GradleException("解码 so 聚合不全: $abi 找到 $copied/${playerDecoderSoNames.size}")
+            }
+        }
+    }
+}
+
 tasks.register("buildRustCore") {
     group = "build"
     description = "用 cargo-ndk 交叉编译 Rust 核心库(libtvbox_core.so)"
@@ -189,6 +244,7 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDir(File(rootDir, "build/rust")) // buildRustCore 产物
+            assets.srcDir(playerAssetsDir) // 按需加载的解码 so(preparePlayerAssets 聚合产物)
         }
     }
 
@@ -213,6 +269,17 @@ android {
     packaging {
         resources {
             excludes += setOf("META-INF/DEPENDENCIES", "META-INF/beans.xml")
+        }
+        // 解码 so 由 SoLoader 从 assets 按需加载,不进 lib/<abi>;
+        // 保留:libmdk-jni/libmpv-jni(JNI 胶水)、libc++_shared(公共 C++ 运行时)、
+        // libp2p/libxl_stat/libxl_thunder_sdk(迅雷)、libtvbox_core(Rust)。
+        jniLibs {
+            excludes += setOf(
+                "**/libavcodec.so", "**/libavdevice.so", "**/libavfilter.so", "**/libavformat.so",
+                "**/libavutil.so", "**/libswresample.so", "**/libswscale.so", "**/libmpv.so",
+                "**/libffmpeg.so", "**/libass.so", "**/libmdk.so",
+                "**/libijkffmpeg.so", "**/libijksdl.so", "**/libplayer.so"
+            )
         }
     }
 
@@ -251,6 +318,7 @@ kotlin {
 
 tasks.named("preBuild") {
     dependsOn("buildRustCore")
+    dependsOn("preparePlayerAssets")
 }
 
 configurations.configureEach {

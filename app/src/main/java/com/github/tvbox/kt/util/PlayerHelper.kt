@@ -33,9 +33,13 @@ import java.util.HashMap
  */
 object PlayerHelper {
 
-    private val ijkLibLoader = IjkLibLoader { s ->
+    // IJK 解码 so 已移入 assets/player/<abi>,由 SoLoader 按依赖序加载。
+    // loadLibrariesOnce 会依次回调 ijkffmpeg/ijksdl/player 三次;首次回调即触发整组
+    // 加载(按序),后续回调因 SoLoader 幂等直接返回。不要在回调里再 System.loadLibrary
+    // ——那会从 lib/<abi> 找已排除的 so 而失败。
+    private val ijkLibLoader = IjkLibLoader { _ ->
         try {
-            System.loadLibrary(s)
+            SoLoader.loadIjkLib("ijk")
         } catch (th: Throwable) {
             th.printStackTrace()
         }
@@ -131,12 +135,13 @@ object PlayerHelper {
         videoView.setRenderViewFactory(renderViewFactory)
     }
 
+    /**
+     * App 启动时调用：只做上下文初始化，不预加载任何解码 so。
+     * 三种播放器的解码 so 延迟到真正选中该播放器时按需解压+加载，避免冷启动
+     * 解压 ~37MB 无谓 I/O。IJK 的 loadLibrariesOnce 现在在选中 IJK 时才触发。
+     */
     fun init() {
-        try {
-            tv.danmaku.ijk.media.player.IjkMediaPlayer.loadLibrariesOnce(ijkLibLoader)
-        } catch (th: Throwable) {
-            th.printStackTrace()
-        }
+        // SoLoader 上下文由 KtApp 直接 init(applicationContext)，此处保留空实现以兼容调用点
     }
 
     fun getPlayerName(playType: Int): String {

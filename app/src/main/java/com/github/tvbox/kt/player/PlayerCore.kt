@@ -9,6 +9,7 @@ import android.widget.ImageView
 import androidx.annotation.NonNull
 import androidx.annotation.Nullable
 import com.github.tvbox.kt.util.ImgUtil
+import com.github.tvbox.kt.util.SoLoader
 import master.flame.danmaku.controller.DrawHandler
 import master.flame.danmaku.danmaku.model.BaseDanmaku
 import master.flame.danmaku.danmaku.model.DanmakuTimer
@@ -35,6 +36,9 @@ class ExoMediaPlayerFactory : PlayerFactory<ExoPlayer>() {
 /** MDK 工厂,与 ExoMediaPlayerFactory 同构。 */
 class MdkPlayerFactory : PlayerFactory<MdkMediaPlayer>() {
     override fun createPlayer(context: Context): MdkMediaPlayer {
+        // 解码 so 已移入 assets,必须先按序加载再构造实例(构造会触发 MDKPlayer static 块
+        // 的 System.loadLibrary("mdk"),依赖 SONAME 需已命中已加载的 libmdk.so)。
+        SoLoader.loadGroup("mdk")
         return MdkMediaPlayer(context)
     }
 }
@@ -42,6 +46,8 @@ class MdkPlayerFactory : PlayerFactory<MdkMediaPlayer>() {
 /** MPV 工厂,与 MdkPlayerFactory 同构。 */
 class MpvPlayerFactory : PlayerFactory<MpvMediaPlayer>() {
     override fun createPlayer(context: Context): MpvMediaPlayer {
+        // 同上:先加载 MPV 解码 so 再触发 MPVLib static 块的 loadLibrary("mpv")。
+        SoLoader.loadGroup("mpv")
         return MpvMediaPlayer(context)
     }
 }
