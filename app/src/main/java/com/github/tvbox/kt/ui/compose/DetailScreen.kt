@@ -258,12 +258,14 @@ fun DetailScreen(
                     )
                     InfoLine(state.site, state.year, state.area, state.lang, state.type)
                     // 来源信息行之后依次是地址、简介、演职员，与移动端详情页顺序一致。
+                    // 播放地址:去掉 tvPointerClickable(避免触屏双触发),Button.onClick 已覆盖
+                    // 遥控器 OK 与触屏。Miuix Button 内容区固定 Arrangement.Center,必须给 Text
+                    // weight(1f) 占满内容行,否则长地址居中后起点右移,与"来源/简介"左对齐错位。
                     Button(
                         onClick = onPlayUrlClick,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
-                            .tvPointerClickable(onClick = onPlayUrlClick),
+                            .height(48.dp),
                         cornerRadius = TvSpec.CornerSm,
                         minWidth = 0.dp,
                         colors = ButtonColors(
@@ -272,13 +274,14 @@ fun DetailScreen(
                             contentColor = TvColors.ValueText,
                             disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
                         ),
-                        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        insideMargin = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                     ) {
                         Text(
                             text = state.playUrl,
                             style = MiuixTheme.textStyles.footnote2,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     if (state.des.isNotBlank()) {
