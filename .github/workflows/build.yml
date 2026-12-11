@@ -393,16 +393,26 @@ jobs:
 
       - name: 准备双端混淆映射
         run: |
-          cp app/build/outputs/mapping/tvRelease/mapping.txt app/build/outputs/mapping/TVBox_tv_release-mapping.txt
-          cp app/build/outputs/mapping/mobileRelease/mapping.txt app/build/outputs/mapping/TVBox_mobile_release-mapping.txt
+          # ABI 改 flavor 后目录变为 tvArm64Release/tvV7aRelease/mobileArm64Release,
+          # 用 find 动态定位,避免再次硬编码目录名。
+          TV_MAP=$(find app/build/outputs/mapping -ipath '*/tvarm64release/mapping.txt' | head -1)
+          MOBILE_MAP=$(find app/build/outputs/mapping -ipath '*/mobilearm64release/mapping.txt' | head -1)
+          if [ -z "$TV_MAP" ] || [ -z "$MOBILE_MAP" ]; then
+            echo "::error::mapping.txt 缺失 tv=$TV_MAP mobile=$MOBILE_MAP"
+            find app/build/outputs/mapping -name mapping.txt
+            exit 1
+          fi
+          cp "$TV_MAP" app/build/outputs/mapping/TVBox_tv_release-mapping.txt
+          cp "$MOBILE_MAP" app/build/outputs/mapping/TVBox_mobile_release-mapping.txt
 
       - name: 上传 APK 构建产物
         uses: actions/upload-artifact@v4
         with:
           name: TVBox-kt-release
           path: |
-            app/build/outputs/apk/tv/release/*.apk
-            app/build/outputs/apk/mobile/release/*.apk
+            app/build/outputs/apk/tvArm64/release/*.apk
+            app/build/outputs/apk/tvV7a/release/*.apk
+            app/build/outputs/apk/mobileArm64/release/*.apk
             app/build/outputs/mapping/TVBox_tv_release-mapping.txt
             app/build/outputs/mapping/TVBox_mobile_release-mapping.txt
           if-no-files-found: error
@@ -420,7 +430,8 @@ jobs:
           overwrite_files: true
           fail_on_unmatched_files: true
           files: |
-            app/build/outputs/apk/tv/release/*.apk
-            app/build/outputs/apk/mobile/release/*.apk
+            app/build/outputs/apk/tvArm64/release/*.apk
+            app/build/outputs/apk/tvV7a/release/*.apk
+            app/build/outputs/apk/mobileArm64/release/*.apk
             app/build/outputs/mapping/TVBox_tv_release-mapping.txt
             app/build/outputs/mapping/TVBox_mobile_release-mapping.txt
