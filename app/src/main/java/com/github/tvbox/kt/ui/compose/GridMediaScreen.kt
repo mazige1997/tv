@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,17 +59,12 @@ fun GridMediaScreen(
         val focusRequesters = remember(mediaItems.size) {
             List(mediaItems.size) { FocusRequester() }
         }
+        // 与 items 同步生成 key，避免 key 列表与 items 长度不一致；统一复用稳定 key 生成器。
         val mediaKeys = remember(mediaItems) {
-            derivedStateOf {
-                val counts = mutableMapOf<String, Int>()
-                mediaItems.map { item ->
-                    val base = "${item.sourceName}\u0001${item.name}\u0001${item.pic.orEmpty()}"
-                    val occurrence = counts.getOrDefault(base, 0)
-                    counts[base] = occurrence + 1
-                    "$base\u0001$occurrence"
-                }
+            buildStableKeys(mediaItems) { item ->
+                "${item.sourceName}\u0001${item.name}\u0001${item.pic.orEmpty()}"
             }
-        }.value
+        }
         val itemHeightPx = with(LocalDensity.current) { metrics.cardHeight.toPx().toInt() }
 
         LaunchedEffect(mediaItems.isEmpty()) {
@@ -147,7 +141,7 @@ fun GridMediaScreen(
                 ) {
                     itemsIndexed(
                         items = mediaItems,
-                        key = { index, _ -> mediaKeys[index] },
+                        key = { index, _ -> mediaKeys.getOrElse(index) { "media-$index" } },
                         contentType = { _, _ -> "media-card" }
                     ) { index, item ->
                         TvMediaCard(

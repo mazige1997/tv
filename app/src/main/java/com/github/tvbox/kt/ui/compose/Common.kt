@@ -31,6 +31,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 屏幕与对话框只引用本文件或 Miuix 原生组件，不再依赖兼容桥接层。
  */
 
+/** chip 统一配色：选中态 primaryContainer，未选中 surfaceContainer。 */
+@Composable
+private fun chipColors(selected: Boolean): ButtonColors {
+    val colors = MiuixTheme.colorScheme
+    return ButtonColors(
+        color = if (selected) colors.primaryContainer else colors.surfaceContainer,
+        disabledColor = colors.disabledOnSurface,
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceContainer,
+        disabledContentColor = colors.disabledOnSurface,
+    )
+}
+
 /** 筛选/分类 chip：选中态用 primaryContainer 底色，未选中用 surfaceContainer。 */
 @Composable
 fun AppChip(
@@ -49,12 +61,7 @@ fun AppChip(
         minWidth = 0.dp,
         minHeight = 36.dp,
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-        colors = ButtonColors(
-            color = if (selected) colors.primaryContainer else colors.surfaceContainer,
-            disabledColor = colors.disabledOnSurface,
-            contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceContainer,
-            disabledContentColor = colors.disabledOnSurface,
-        ),
+        colors = chipColors(selected),
     ) {
         Text(
             text = text,
@@ -75,7 +82,6 @@ fun AppFilterChip(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
     Button(
         onClick = onClick,
         modifier = modifier,
@@ -84,12 +90,7 @@ fun AppFilterChip(
         minWidth = 0.dp,
         minHeight = 0.dp,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        colors = ButtonColors(
-            color = if (selected) colors.primaryContainer else colors.surfaceContainer,
-            disabledColor = colors.disabledOnSurface,
-            contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceContainer,
-            disabledContentColor = colors.disabledOnSurface,
-        ),
+        colors = chipColors(selected),
         content = content,
     )
 }
@@ -240,5 +241,21 @@ fun AppTopBar(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+    }
+}
+
+/**
+ * 为列表生成稳定的 Compose key：相同标识按出现次序追加序号后缀，保证 key 唯一且跨重组稳定。
+ * 各列表页统一复用，避免每处重复实现"拼接标识 + 去重计数"逻辑。
+ */
+internal fun <T> buildStableKeys(items: List<T>, identity: (T) -> String): List<String> {
+    val bases = items.map(identity)
+    val totals = HashMap<String, Int>()
+    bases.forEach { totals[it] = (totals[it] ?: 0) + 1 }
+    val seen = HashMap<String, Int>()
+    return bases.map { base ->
+        val occurrence = seen[base] ?: 0
+        seen[base] = occurrence + 1
+        if ((totals[base] ?: 0) > 1) "$base\u0002$occurrence" else base
     }
 }

@@ -579,23 +579,11 @@ private fun rememberVideoKeys(videos: List<Movie.Video>, drop: Int = 0): List<St
         buildVideoKeys(if (drop == 0) videos else videos.drop(drop))
     }
 
-private fun buildVideoKeys(videos: List<Movie.Video>): List<String> {
-    val baseKeys = ArrayList<String>(videos.size)
-    val totals = HashMap<String, Int>()
-    videos.forEach { video ->
-        val base = listOf(
-            video.sourceKey.orEmpty(),
-            video.id.orEmpty(),
-            video.name.orEmpty(),
-            video.pic.orEmpty()
-        ).joinToString("\u0001")
-        baseKeys.add(base)
-        totals[base] = (totals[base] ?: 0) + 1
-    }
-    val seen = HashMap<String, Int>()
-    return baseKeys.map { base ->
-        val occurrence = seen[base] ?: 0
-        seen[base] = occurrence + 1
-        if ((totals[base] ?: 0) > 1) "$base\u0002$occurrence" else base
-    }
+private fun buildVideoKeys(videos: List<Movie.Video>): List<String> = buildStableKeys(videos) { video ->
+    listOf(
+        video.sourceKey.orEmpty(),
+        video.id.orEmpty(),
+        video.name.orEmpty(),
+        video.pic.orEmpty()
+    ).joinToString("\u0001")
 }
