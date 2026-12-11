@@ -510,7 +510,7 @@ private fun ActionButtons(
             )
         }
         item(key = "search") { TvActionButton("快速搜索", onQuickSearch) }
-        item(key = "desc") { TvActionButton("简介", onDesc) }
+        // 简介已在详情信息区展示,这里不再重复放"简介"按钮。
         item(key = "collect") { TvActionButton(collectText, onCollect) }
         item(key = "source") { TvActionButton("切源", onChangeSource) }
     }

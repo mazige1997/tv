@@ -304,9 +304,9 @@ private fun MobileDetailScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 primary = true,
                             )
+                            // 简介已在顶部卡片内展示(可展开),这里不再重复放"简介"按钮。
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 AppTextButton(text = "搜索", onClick = onQuickSearch, modifier = Modifier.weight(1f))
-                                AppTextButton(text = "简介", onClick = onDesc, modifier = Modifier.weight(1f))
                                 AppTextButton(text = "换源", onClick = onChangeSource, modifier = Modifier.weight(1f))
                                 AppTextButton(
                                     text = if (state.collectText.contains("已")) "已收藏" else "收藏",
