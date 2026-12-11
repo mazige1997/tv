@@ -277,7 +277,7 @@ private fun MobileDetailScreen(
                                     state.year, state.area, state.lang, state.type,
                                     state.actor.takeIf { it.isNotBlank() }?.let { "演员 $it" },
                                     state.director.takeIf { it.isNotBlank() }?.let { "导演 $it" },
-                                ).filter { it.isNotBlank() }.joinToString("  ·  ")
+                                ).filterNotNull().filter { it.isNotBlank() }.joinToString("  ·  ")
                                 if (metadata.isNotBlank()) {
                                     Text(
                                         text = metadata,
