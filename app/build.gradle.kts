@@ -20,17 +20,20 @@ val rustAbis = listOf("arm64-v8a", "armeabi-v7a")
 val rustOutDir = File(rootDir, "build/rust")          // jniLibs 源:build/rust/<abi>/libtvbox_core.so
 val rustTargetDir = File(rootDir, "build/rust-target") // cargo 原始产物(不得混入 jniLibs)
 
-// ---------- 播放器解码 so 按需加载(路径 A) ----------
+// ---------- 播放器解码 so 按 ABI 拆分 + 按需加载(路径 A 修正版) ----------
 // 三套播放器(IJK/MDK/MPV)的 ffmpeg 解码 so 从 lib/<abi> 移到 assets/player/<abi>,
 // 由 SoLoader 按用户所选播放器解压到私有目录并按依赖序 System.load。安装包只保留
-// JNI 胶水库(mdk-jni/mpv-jni)与公共 libc++_shared,解码 so(~37MB/abi)从
-// nativeLibraryDir 移除,减小安装占用且可按播放器延迟加载。
-// 体积账:lib/<abi> 里的 so 不压缩(mmap),而 assets 内 so 由 aapt 默认压缩(so 约压缩到
-// 25~30%)。AGP 的 ABI split 只拆 lib/<abi> 不拆 assets,故每个 split APK 的 assets
-// 会同时含 arm64+armv7 两份解码 so——但两份压缩后(~23MB)仍小于原单 ABI 的 lib 解码
-// so(arm64 48MB / armv7 40MB),所以安装包体积净减小、安装后 lib 目录大幅缩小。
-// SoLoader 只按当前 ABI 解压对应那份,另一份是纯安装期冗余(不解压、不占运行空间)。
-// 真正的按播放器下载(零冗余)需要服务器分发,不在本方案范围。
+// JNI 胶水库(mdk-jni/mpv-jni)与公共 libc++_shared,解码 so 从 nativeLibraryDir 移除,
+// 可按播放器延迟加载。
+//
+// 【体积教训】早期路径 A 用 splits.abi 拆包,但 AGP 的 ABI split 只拆 lib/<abi>,
+// assets 是 variant 级共享——每个 split APK 的 assets 都被塞进 arm64+armv7 两份 so,
+// 且 AGP 把 .so 按扩展名加入 no-compress、assets 里的 so 同样不压缩(STORED),
+// 于是每包凭空多 41~49MB,90MB 膨胀到 120MB+。根因是"以为 assets 内 so 会压缩",
+// 从未实测。修正:ABI 从 splits 改为 flavor 维度(mode × abi),每个 ABI flavor 有独立
+// assets 源目录,只聚合自己那份 so。每包解码 so:arm64 49.3MB / armv7 41.6MB。
+// SoLoader 读取路径 assets/player/<abi>/<so> 不变,只把 ABI 判定从设备 SUPPORTED_ABIS[0]
+// 改为 buildConfig 注入的本包 ABI(避免 64 位设备装 32 位包时找错目录)。
 val playerAssetsDir = File(rootDir, "build/player-assets")
 val playerDecoderSoNames = listOf(
     // MPV(8)
@@ -46,6 +49,9 @@ val playerDecoderSrcDirs = listOf(
     File(rootDir, "player/mdk-sdk/lib"),
     File(rootDir, "player/src/main/jniLibs")
 )
+// ABI 全名 -> abi flavor 名,用于把每份 so 聚合到对应 flavor 的独立 assets 源。
+// APK 内路径仍为 assets/player/<abi全名>/<so>,SoLoader 的读取路径不变。
+val abiToFlavor = mapOf("arm64-v8a" to "arm64", "armeabi-v7a" to "v7a")
 
 val preparePlayerAssets by tasks.registering {
     group = "build"
@@ -55,8 +61,12 @@ val preparePlayerAssets by tasks.registering {
     inputs.dir(File(rootDir, "player/src/main/jniLibs"))
     outputs.dir(playerAssetsDir)
     doLast {
+        // 按 ABI 拆成独立 assets 源根:player-assets/<abi>/player/<abi>/<so>。
+        // 每个 ABI flavor 的 assets.srcDir 指向 player-assets/<abi>,
+        // 因此该 APK 内只有 assets/player/<abi>/ 一份 so,不再双份冗余。
         rustAbis.forEach { abi ->
-            val outDir = File(playerAssetsDir, "player/$abi")
+            val flavor = abiToFlavor.getValue(abi)
+            val outDir = File(File(playerAssetsDir, flavor), "player/$abi")
             outDir.mkdirs()
             playerDecoderSrcDirs.forEach { base ->
                 val dir = File(base, abi)
@@ -72,6 +82,8 @@ val preparePlayerAssets by tasks.registering {
                 throw GradleException("解码 so 聚合不全: $abi 找到 $copied/${playerDecoderSoNames.size}")
             }
         }
+        // 清理旧版遗留的双 ABI 共享目录 player-assets/player/<abi>,防止误打包。
+        File(playerAssetsDir, "player").deleteRecursively()
     }
 }
 
@@ -182,16 +194,10 @@ android {
         ndkVersion = "25.2.9519653"                   // 显式声明,保证 buildRustCore 能拿到 NDK
     }
 
-    // TV 产出 32 位/64 位两个 APK;Mobile 仅保留 arm64-v8a。
+    // ABI 从 splits 改为 flavor 维度(mode × abi):AGP 的 split 只拆 lib/<abi>,
+    // assets 是 variant 级共享、无法按 split 过滤,才会把双 ABI 解码 so 塞进每个包。
+    // 改成 flavor 后每个 ABI variant 有独立 assets.srcDir,只带自己那份解码 so。
     // 不再产 x86_64 universal:player 模块没有 x86_64 播放器 so。
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("armeabi-v7a", "arm64-v8a")
-            isUniversalApk = false
-        }
-    }
 
     // 公开签名:keystore 与密码随仓库提交,仅用于 TVBox 社区构建,勿用于个人敏感应用
     signingConfigs {
@@ -215,7 +221,7 @@ android {
         }
     }
 
-    flavorDimensions += "mode"
+    flavorDimensions += listOf("mode", "abi")
     productFlavors {
         create("tv") {
             dimension = "mode"
@@ -225,7 +231,6 @@ android {
                 "applicationClass" to ".tv.TvApp"
             )
             buildConfigField("String", "DEVICE_FORM", "\"tv\"")
-            // ABI 由下方 splits.abi 统一拆分,此处不再配置 ndk.abiFilters(二者互斥)
         }
         create("mobile") {
             dimension = "mode"
@@ -236,15 +241,33 @@ android {
                 "screenOrientation" to "unspecified",
                 "applicationClass" to ".mobile.MobileApp"
             )
-            // mobile 仅保留 arm64-v8a:由 androidComponents.onVariants 中禁用其它 ABI output 实现
             buildConfigField("String", "DEVICE_FORM", "\"mobile\"")
+        }
+        // abi 维度:每个 variant 只打包对应 ABI 的解码 so(独立 assets.srcDir)。
+        // 同时注入 PACKAGED_ABI,供 SoLoader 区分"本包含哪份 so"——不能用设备
+        // SUPPORTED_ABIS[0],64 位设备装 32 位包时会返回 arm64-v8a 找错目录。
+        create("arm64") {
+            dimension = "abi"
+            ndk { abiFilters += listOf("arm64-v8a") }
+            buildConfigField("String", "PACKAGED_ABI", "\"arm64-v8a\"")
+        }
+        create("v7a") {
+            dimension = "abi"
+            ndk { abiFilters += listOf("armeabi-v7a") }
+            buildConfigField("String", "PACKAGED_ABI", "\"armeabi-v7a\"")
         }
     }
 
     sourceSets {
         getByName("main") {
             jniLibs.srcDir(File(rootDir, "build/rust")) // buildRustCore 产物
-            assets.srcDir(playerAssetsDir) // 按需加载的解码 so(preparePlayerAssets 聚合产物)
+        }
+        // 每个 ABI flavor 的 assets 只指向自己那份解码 so,避免双份打包。
+        getByName("arm64") {
+            assets.srcDir(File(playerAssetsDir, "arm64"))
+        }
+        getByName("v7a") {
+            assets.srcDir(File(playerAssetsDir, "v7a"))
         }
     }
 
@@ -284,14 +307,11 @@ android {
     }
 
     androidComponents {
-        onVariants { variant ->
-            if (variant.flavorName == "mobile") {
-                variant.outputs.forEach { output ->
-                    val abi = output.filters
-                        .firstOrNull { it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI }
-                        ?.identifier
-                    if (abi != "arm64-v8a") output.enabled.set(false)
-                }
+        // 禁用变体必须在 beforeVariants 用 builder.enable(AGP 9 里 enabled 已移除);
+        // onVariants 拿到的是已确定 variant,无法再禁用。mobile 只保留 arm64。
+        beforeVariants { builder ->
+            if (builder.flavorName == "mobileV7a") {
+                builder.enable = false
             }
         }
     }
@@ -301,8 +321,10 @@ android {
         outputs.configureEach {
             val outputImpl = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
             outputImpl?.let { impl ->
-                val abi = impl.getFilter("ABI") ?: "universal"
-                impl.outputFileName = "TVBox_${variant.flavorName}_${variant.buildType.name}-kt-${abi}.apk"
+                // ABI split 已移除,ABI 从 flavor 名推断;文件名沿用 CI 既有格式。
+                val mode = if (variant.flavorName.startsWith("mobile")) "mobile" else "tv"
+                val abi = if (variant.flavorName.contains("Arm64")) "arm64-v8a" else "armeabi-v7a"
+                impl.outputFileName = "TVBox_${mode}_${variant.buildType.name}-kt-${abi}.apk"
             }
         }
     }

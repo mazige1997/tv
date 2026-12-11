@@ -157,7 +157,7 @@ jobs:
           ok=0
           for attempt in 1 2 3; do
             echo "::group::Gradle 构建 第 $attempt/3 次"
-            if ./gradlew :app:test assembleTvRelease assembleMobileRelease --no-daemon --stacktrace; then
+            if ./gradlew :app:test assembleRelease --no-daemon --stacktrace; then
               ok=1
               echo "::endgroup::"
               break
@@ -180,20 +180,21 @@ jobs:
       # TV 产出 v7a/arm64 两个 APK;Mobile 仅产出 arm64 一个 APK。
       - name: 校验三个 APK 的 ABI、包名与 native 库
         run: |
-          TV_DIR=app/build/outputs/apk/tv/release
-          MOBILE_DIR=app/build/outputs/apk/mobile/release
+          # ABI 从 split 改为 flavor 后,输出目录带 abi flavor:apk/<mode><Abi>/release/。
+          # mobileV7a variant 已禁用,不产出。共 3 个 APK。
           echo "--- 产物清单 ---"
-          ls -lh "$TV_DIR"/*.apk "$MOBILE_DIR"/*.apk
+          find app/build/outputs/apk -name '*.apk' -exec ls -lh {} +
 
-          COUNT=$(find "$TV_DIR" "$MOBILE_DIR" -maxdepth 1 -name '*.apk' | wc -l)
+          APK32=$(find app/build/outputs/apk -name 'TVBox_tv_release-kt-armeabi-v7a.apk' | head -1)
+          APK64=$(find app/build/outputs/apk -name 'TVBox_tv_release-kt-arm64-v8a.apk' | head -1)
+          APKMOBILE=$(find app/build/outputs/apk -name 'TVBox_mobile_release-kt-arm64-v8a.apk' | head -1)
+
+          COUNT=$(find app/build/outputs/apk -name '*.apk' | wc -l)
           if [ "$COUNT" -ne 3 ]; then
             echo "::error::期望 3 个 APK(TV 32位/TV 64位/Mobile 64位),实得 $COUNT 个"
+            find app/build/outputs/apk -name '*.apk' -print
             exit 1
           fi
-
-          APK32="$TV_DIR/TVBox_tv_release-kt-armeabi-v7a.apk"
-          APK64="$TV_DIR/TVBox_tv_release-kt-arm64-v8a.apk"
-          APKMOBILE="$MOBILE_DIR/TVBox_mobile_release-kt-arm64-v8a.apk"
           for item in "TV32位|$APK32" "TV64位|$APK64" "Mobile64位|$APKMOBILE"; do
             label="${item%%|*}"; path="${item#*|}"
             if [ ! -f "$path" ]; then echo "::error::缺少 $label 包: $path"; exit 1; fi
@@ -282,7 +283,7 @@ jobs:
             esac
           }
 
-          # 反向校验:解码 so 不应残留 lib/<abi>(否则 excludes 失效,双份打包)
+          # 反向校验1:解码 so 不应残留 lib/<abi>(否则 excludes 失效,双份打包)
           check_no_so() {
             local apk="$1" abi="$2" lib="$3"
             local listing
@@ -294,6 +295,21 @@ jobs:
               *)
                 echo "OK  $(basename "$apk") -> $abi/$lib 已从 lib 排除" ;;
             esac
+          }
+
+          # 反向校验2:按 ABI 拆分后,每个 APK 的 assets 不应含异 ABI 解码 so。
+          # 这是本次体积回退(90M→120M+)的根因防回归:双 ABI 混进同一包会重复打包 41~49MB。
+          check_no_foreign_abi() {
+            local apk="$1" own_abi="$2"
+            local listing
+            listing=$(unzip -Z1 "$apk")
+            local foreign
+            foreign=$(printf '%s\n' "$listing" | grep -E '^assets/player/[^/]+/' | grep -v "^assets/player/$own_abi/" | head -1 || true)
+            if [ -n "$foreign" ]; then
+              echo "::error::$(basename "$apk") 混入异 ABI assets: $foreign (体积回退根因)"
+              exit 1
+            fi
+            echo "OK  $(basename "$apk") -> assets 仅含 $own_abi 一份解码 so"
           }
 
           check_elf_alignment() {
@@ -337,12 +353,14 @@ jobs:
           check_so "$APKMOBILE" arm64-v8a libmdk-jni.so
           check_so "$APKMOBILE" arm64-v8a libmpv-jni.so
           # ② 路径A:解码 so 打进 assets/player/<abi>,运行时按需解压加载
+          # ③ 按 ABI 拆分防回归:每个包只能有自己那份 ABI,杜绝双份 91MB。
           for item in "armeabi-v7a|$APK32" "arm64-v8a|$APK64" "arm64-v8a|$APKMOBILE"; do
             abi="${item%%|*}"; apk="${item#*|}"
             for lib in libplayer.so libmdk.so libmpv.so; do
               check_asset_so "$apk" "$abi" "$lib"
               check_no_so "$apk" "$abi" "$lib"
             done
+            check_no_foreign_abi "$apk" "$abi"
           done
           # 自研/项目内可控的 so 必须 16 KiB 对齐；第三方预编译库(cronet、ffmpeg 等)
           # 无法在此重编，仅警告。4 KiB 对齐的库在 16 KiB 设备上会进入系统兼容模式，

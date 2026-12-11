@@ -1,8 +1,8 @@
 package com.github.tvbox.kt.util
 
 import android.content.Context
-import android.os.Build
 import android.util.Log
+import com.github.tvbox.kt.BuildConfig
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -68,10 +68,10 @@ object SoLoader {
         appContext = ctx.applicationContext
     }
 
-    private fun primaryAbi(): String =
-        appContext?.let {
-            if (Build.SUPPORTED_ABIS.isNotEmpty()) Build.SUPPORTED_ABIS[0] else Build.CPU_ABI
-        } ?: (if (Build.SUPPORTED_ABIS.isNotEmpty()) Build.SUPPORTED_ABIS[0] else Build.CPU_ABI)
+    // 用构建期注入的本包 ABI,而非设备 SUPPORTED_ABIS[0]:
+    // 64 位设备安装 armeabi-v7a 包时,设备首选 ABI 仍是 arm64-v8a,
+    // 会去 assets/player/arm64-v8a/ 找 so——但按 ABI 拆分后该包只含 armeabi-v7a 一份。
+    private fun primaryAbi(): String = BuildConfig.PACKAGED_ABI
 
     /**
      * 解压 assets/player/<abi>/<group so> 到 filesDir/player/<abi>/。
