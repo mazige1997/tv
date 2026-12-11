@@ -803,6 +803,8 @@ private fun TvPosterImage(
                 }
             }
         },
+        // Lazy 列表项离屏回收时主动取消在途请求，避免快速滚动堆积下载/解码任务。
+        onRelease = { view -> ImgUtil.clear(view) },
         modifier = modifier
     )
 }

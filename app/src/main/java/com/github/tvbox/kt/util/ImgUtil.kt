@@ -138,7 +138,11 @@ object ImgUtil {
             .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
             .transform(CenterCrop(), RoundedCorners(radius))
         val finalOptions = if (newWidth > 0 && newHeight > 0) options.override(newWidth, newHeight) else options
-        Glide.with(KtApp.instance())
+        // 绑定 view 所属的 Activity 生命周期:页面暂停时请求随之暂停,比 app context
+        // 粒度更细。真正的"滑出屏幕取消在途请求"由海报 AndroidView 的 onRelease
+        // 显式 clear 完成(见 TvPosterImage/MobilePosterImage)。load() 的另一路调用
+        // (播放器封面/直播图标)不在 Lazy 列表,仍用 app context 保持不变。
+        Glide.with(view)
             .asBitmap()
             .load(getUrl(url))
             .placeholder(placeholder)
@@ -147,6 +151,16 @@ object ImgUtil {
             // 加载完成淡入 220ms,提升海报网格滚动的流畅观感。
             .transition(BitmapTransitionOptions.withCrossFade(220))
             .into(view)
+    }
+
+    /**
+     * 取消 view 上未完成的图片请求，供 Lazy 列表项离屏(onRelease)时调用。
+     * 用 app context 获取 RequestManager：clear 只需按 view 找到其绑定的 request，
+     * 与生命周期 scope 无关，且此时 view 可能已 detach，用 view 取 RequestManager 有风险。
+     */
+    fun clear(view: ImageView) {
+        Glide.with(KtApp.instance()).clear(view)
+        view.tag = null
     }
 
     fun getRandomColor(): Int {
