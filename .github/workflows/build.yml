@@ -135,7 +135,11 @@ jobs:
           echo "OK  性能卫生校验通过"
 
       - name: 运行 JVM 单元测试并打包 TV/Mobile Release APK
-        run: ./gradlew testTvReleaseUnitTest testMobileReleaseUnitTest assembleTvRelease assembleMobileRelease --no-daemon --stacktrace
+        # 工程启用 splits.abi(armeabi-v7a/arm64-v8a),AGP 9 下 unit test 任务按 ABI
+        # 拆成 test<Flavor><Abi><BuildType>UnitTest,不带 ABI 后缀的
+        # testTvReleaseUnitTest 不存在。用 app 模块的聚合任务 test 覆盖全部
+        # flavor/ABI 单测,不依赖易变的拼接任务名。
+        run: ./gradlew :app:test assembleTvRelease assembleMobileRelease --no-daemon --stacktrace
 
       # TV 产出 v7a/arm64 两个 APK;Mobile 仅产出 arm64 一个 APK。
       - name: 校验三个 APK 的 ABI、包名与 native 库
