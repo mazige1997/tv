@@ -214,6 +214,34 @@ jobs:
             esac
           }
 
+          # 路径A:解码 so 已从 lib/<abi> 移入 assets/player/<abi>,按需解压加载。
+          check_asset_so() {
+            local apk="$1" abi="$2" lib="$3"
+            local listing
+            listing=$(unzip -l "$apk")
+            case "$listing" in
+              *"assets/player/$abi/$lib"*)
+                echo "OK  $(basename "$apk") -> assets/player/$abi/$lib" ;;
+              *)
+                echo "::error::$(basename "$apk") 缺少 assets/player/$abi/$lib"
+                exit 1 ;;
+            esac
+          }
+
+          # 反向校验:解码 so 不应残留 lib/<abi>(否则 excludes 失效,双份打包)
+          check_no_so() {
+            local apk="$1" abi="$2" lib="$3"
+            local listing
+            listing=$(unzip -l "$apk")
+            case "$listing" in
+              *"lib/$abi/$lib"*)
+                echo "::error::$(basename "$apk") 的 $abi/$lib 未从 lib 排除"
+                exit 1 ;;
+              *)
+                echo "OK  $(basename "$apk") -> $abi/$lib 已从 lib 排除" ;;
+            esac
+          }
+
           check_elf_alignment() {
             python3 - "$1" "$2" "$3" "${4:-1}" <<'PY'
           import struct
@@ -244,28 +272,29 @@ jobs:
           }
 
           echo "--- 严格校验 ---"
+          # ① 仍留在 lib/<abi> 的 so:公共运行时、JNI glue、Rust 核心
           check_so "$APK32"  armeabi-v7a libtvbox_core.so
-          check_so "$APK32"  armeabi-v7a libplayer.so
-          check_so "$APK32"  armeabi-v7a libmdk.so
           check_so "$APK32"  armeabi-v7a libmdk-jni.so
-          check_so "$APK32"  armeabi-v7a libmpv.so
           check_so "$APK32"  armeabi-v7a libmpv-jni.so
           check_so "$APK64" arm64-v8a libtvbox_core.so
-          check_so "$APK64" arm64-v8a libplayer.so
-          check_so "$APK64" arm64-v8a libmdk.so
           check_so "$APK64" arm64-v8a libmdk-jni.so
-          check_so "$APK64" arm64-v8a libmpv.so
           check_so "$APK64" arm64-v8a libmpv-jni.so
           check_so "$APKMOBILE" arm64-v8a libtvbox_core.so
-          check_so "$APKMOBILE" arm64-v8a libplayer.so
-          check_so "$APKMOBILE" arm64-v8a libmdk.so
           check_so "$APKMOBILE" arm64-v8a libmdk-jni.so
-          check_so "$APKMOBILE" arm64-v8a libmpv.so
           check_so "$APKMOBILE" arm64-v8a libmpv-jni.so
+          # ② 路径A:解码 so 打进 assets/player/<abi>,运行时按需解压加载
+          for item in "armeabi-v7a|$APK32" "arm64-v8a|$APK64" "arm64-v8a|$APKMOBILE"; do
+            abi="${item%%|*}"; apk="${item#*|}"
+            for lib in libplayer.so libmdk.so libmpv.so; do
+              check_asset_so "$apk" "$abi" "$lib"
+              check_no_so "$apk" "$abi" "$lib"
+            done
+          done
           # 自研/项目内可控的 so 必须 16 KiB 对齐；第三方预编译库(cronet、ffmpeg 等)
           # 无法在此重编，仅警告。4 KiB 对齐的库在 16 KiB 设备上会进入系统兼容模式，
           # 仍可运行；真正修复需上游提供 16 KiB 对齐版本。
-          SELF_BUILT_SOS=" libtvbox_core.so libplayer.so libmdk.so libmdk-jni.so libmpv.so libmpv-jni.so "
+          # 解码 so 已移入 assets(不 mmap),不参与此项校验。
+          SELF_BUILT_SOS=" libtvbox_core.so libmdk-jni.so libmpv-jni.so "
           for apk in "$APK64" "$APKMOBILE"; do
             while IFS= read -r lib; do
               case "$SELF_BUILT_SOS" in
