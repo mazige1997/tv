@@ -11,7 +11,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
-import android.text.Html
 import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.View
@@ -71,6 +70,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.regex.Pattern
 import com.github.tvbox.kt.util.DimensionUtils
+import com.github.tvbox.kt.util.DetailText
 
 /**
  * @author pj567
@@ -429,7 +429,7 @@ class DetailActivity : BaseActivity() {
         val m = mVideo ?: return
         runOnUiThread {
             val dialog = DescDialog(this@DetailActivity)
-            dialog.setDescribe(removeHtmlTag(m.des))
+            dialog.setDescribe(DetailText.removeHtmlTag(m.des))
             dialog.show()
         }
     }
@@ -457,7 +457,7 @@ class DetailActivity : BaseActivity() {
         if (vodInfo!!.playFlag == newFlag) return
         val oldFlag = vodInfo!!.playFlag
         val oldIndex = vodInfo!!.playIndex
-        var currentSeries = getPlayingSeries(previewVodInfo, previewVodInfo?.playFlag)
+        var currentSeries = EpisodeMatcher.getPlayingSeries(previewVodInfo, previewVodInfo?.playFlag)
         val oldSeriesList = vodInfo!!.seriesMap!![oldFlag ?: ""]
         if (currentSeries == null && previewVodInfo == null && oldIndex >= 0 && oldSeriesList != null && oldSeriesList.isNotEmpty()) {
             val safeOldIndex = Math.max(0, Math.min(oldIndex, oldSeriesList.size - 1))
@@ -476,7 +476,7 @@ class DetailActivity : BaseActivity() {
         vodInfo!!.playFlag = newFlag
         val newSeriesList = vodInfo!!.seriesMap!![newFlag]
         if (newSeriesList != null && newSeriesList.isNotEmpty()) {
-            vodInfo!!.playIndex = findMatchingEpisodeIndex(currentSeries, newSeriesList)
+            vodInfo!!.playIndex = EpisodeMatcher.findMatchingEpisodeIndex(currentSeries, newSeriesList)
             for (series in newSeriesList) {
                 series.selected = false
             }
@@ -571,7 +571,7 @@ class DetailActivity : BaseActivity() {
         if (vodInfo != null && vodInfo!!.seriesMap!![vodInfo!!.playFlag ?: ""]!!.size > 0) {
             preFlag = vodInfo!!.playFlag!!
             //更新播放地址
-            tvPlayUrlText = setTextShow("播放地址：", vodInfo!!.seriesMap!![vodInfo!!.playFlag ?: ""]!![vodInfo!!.playIndex].url)
+            tvPlayUrlText = DetailText.setTextShow("播放地址：", vodInfo!!.seriesMap!![vodInfo!!.playFlag ?: ""]!![vodInfo!!.playIndex].url)
             pushUiState()
             val bundle = Bundle()
             //保存历史
@@ -735,23 +735,6 @@ class DetailActivity : BaseActivity() {
         pushUiState()
     }
 
-    private fun setTextShow(tag: String, info: String?): String {
-        if (info == null || info.trim().isEmpty()) {
-            return ""
-        }
-        return tag + info.trim()
-    }
-
-    private fun removeHtmlTag(info: String?): String {
-        if (TextUtils.isEmpty(info))
-            return ""
-        var text = info!!.replace(Regex("\\[a=cr:(?:\\{.*?\\}|\\[.*?\\])\\/](.*?)\\[\\/a]"), "$1")
-        text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
-            Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY).toString()
-        else
-            Html.fromHtml(text).toString()
-        return text.replace(Regex("\\s"), "")
-    }
 
     private fun updatePreviewClipTop(clipTop: Int) {
         if (previewClipTop == clipTop) return
@@ -882,19 +865,19 @@ class DetailActivity : BaseActivity() {
                 if (displaySource == null) {
                     displaySource = ApiConfig.get().getSource(sourceKey)
                 }
-                tvSiteText = setTextShow("来源：", displaySource?.name ?: "")
-                tvYearText = setTextShow("年份：", if (mVideo!!.year == 0) "" else mVideo!!.year.toString())
-                tvAreaText = setTextShow("地区：", mVideo!!.area)
-                tvLangText = setTextShow("语言：", mVideo!!.lang)
+                tvSiteText = DetailText.setTextShow("来源：", displaySource?.name ?: "")
+                tvYearText = DetailText.setTextShow("年份：", if (mVideo!!.year == 0) "" else mVideo!!.year.toString())
+                tvAreaText = DetailText.setTextShow("地区：", mVideo!!.area)
+                tvLangText = DetailText.setTextShow("语言：", mVideo!!.lang)
                 if (firstsourceKey != sourceKey) {
                     val parsedName = ApiConfig.get().getSource(sourceKey)?.name ?: sourceKey
-                    tvTypeText = setTextShow("类型：", "[$parsedName] 解析")
+                    tvTypeText = DetailText.setTextShow("类型：", "[$parsedName] 解析")
                 } else {
-                    tvTypeText = setTextShow("类型：", mVideo!!.type)
+                    tvTypeText = DetailText.setTextShow("类型：", mVideo!!.type)
                 }
-                tvActorText = setTextShow("演员：", removeHtmlTag(mVideo!!.actor))
-                tvDirectorText = setTextShow("导演：", removeHtmlTag(mVideo!!.director))
-                tvDesText = setTextShow("内容简介：", removeHtmlTag(mVideo!!.des))
+                tvActorText = DetailText.setTextShow("演员：", DetailText.removeHtmlTag(mVideo!!.actor))
+                tvDirectorText = DetailText.setTextShow("导演：", DetailText.removeHtmlTag(mVideo!!.director))
+                tvDesText = DetailText.setTextShow("内容简介：", DetailText.removeHtmlTag(mVideo!!.des))
                 posterUrl = if (!TextUtils.isEmpty(mVideo!!.pic)) DefaultConfig.checkReplaceProxy(mVideo!!.pic!!) else ""
                 posterName = mVideo!!.name ?: ""
 
@@ -925,13 +908,13 @@ class DetailActivity : BaseActivity() {
                     // 手动换源接续:按五维集名匹配定位切换前的同一集(含跨线路查找)。
                     if (manualSourceSwitchEpisode != null) {
                         val currentList = vodInfo!!.seriesMap!![vodInfo!!.playFlag ?: ""]
-                        val matchedIndex = findMatchingEpisodeIndex(manualSourceSwitchEpisode, currentList)
+                        val matchedIndex = EpisodeMatcher.findMatchingEpisodeIndex(manualSourceSwitchEpisode, currentList)
                         if (matchedIndex >= 0) {
                             vodInfo!!.playIndex = matchedIndex
                         } else if (vodInfo!!.seriesFlags != null) {
                             for (seriesFlag in vodInfo!!.seriesFlags!!) {
                                 val otherList = vodInfo!!.seriesMap!![seriesFlag.name ?: ""]
-                                val otherIndex = findMatchingEpisodeIndex(manualSourceSwitchEpisode, otherList)
+                                val otherIndex = EpisodeMatcher.findMatchingEpisodeIndex(manualSourceSwitchEpisode, otherList)
                                 if (otherIndex >= 0) {
                                     vodInfo!!.playFlag = seriesFlag.name
                                     vodInfo!!.playIndex = otherIndex
@@ -955,7 +938,7 @@ class DetailActivity : BaseActivity() {
                             flag.selected = false
                     }
                     //设置播放地址
-                    tvPlayUrlText = setTextShow("播放地址：", playingSeriesList[vodInfo!!.playIndex].url)
+                    tvPlayUrlText = DetailText.setTextShow("播放地址：", playingSeriesList[vodInfo!!.playIndex].url)
                     requestFlagScroll(flagScrollTo)
 
                     refreshList()
@@ -1001,10 +984,6 @@ class DetailActivity : BaseActivity() {
         }
     }
 
-    private fun getHtml(label: String, content: String?): String {
-        val content0 = content ?: ""
-        return label + "<font color=\"#FFFFFF\">" + content0 + "</font>"
-    }
 
     private fun initData() {
         val intent = getIntent()
@@ -1170,7 +1149,7 @@ class DetailActivity : BaseActivity() {
         }
         val preferredFlag = vodInfo!!.playFlag
         val preferredList = vodInfo!!.seriesMap!![preferredFlag ?: ""]
-        var matchedIndex = findMatchingEpisodeIndex(detailFallbackEpisode, preferredList)
+        var matchedIndex = EpisodeMatcher.findMatchingEpisodeIndex(detailFallbackEpisode, preferredList)
         if (matchedIndex >= 0) {
             vodInfo!!.playIndex = matchedIndex
             return
@@ -1181,7 +1160,7 @@ class DetailActivity : BaseActivity() {
                     continue
                 }
                 val seriesList = vodInfo!!.seriesMap!![seriesFlag.name ?: ""]
-                matchedIndex = findMatchingEpisodeIndex(detailFallbackEpisode, seriesList)
+                matchedIndex = EpisodeMatcher.findMatchingEpisodeIndex(detailFallbackEpisode, seriesList)
                 if (matchedIndex >= 0) {
                     vodInfo!!.playFlag = seriesFlag.name
                     vodInfo!!.playIndex = matchedIndex
@@ -1194,7 +1173,7 @@ class DetailActivity : BaseActivity() {
                 continue
             }
             val seriesList = vodInfo!!.seriesMap!![flag]
-            matchedIndex = findMatchingEpisodeIndex(detailFallbackEpisode, seriesList)
+            matchedIndex = EpisodeMatcher.findMatchingEpisodeIndex(detailFallbackEpisode, seriesList)
             if (matchedIndex >= 0) {
                 vodInfo!!.playFlag = flag
                 vodInfo!!.playIndex = matchedIndex
@@ -1551,7 +1530,7 @@ class DetailActivity : BaseActivity() {
                 vod_picture = video.pic ?: ""
                 // 记录切换前的集与播放进度:新源加载后按五维集名匹配接续同一集,
                 // 并 seek 到原进度继续播放。
-                manualSourceSwitchEpisode = getPlayingSeries(previewVodInfo, previewVodInfo?.playFlag)
+                manualSourceSwitchEpisode = EpisodeMatcher.getPlayingSeries(previewVodInfo, previewVodInfo?.playFlag)
                     ?: routeSwitchSeries
                 manualSourceSwitchSeekMs = if (TextUtils.equals(
                         previewVodInfo?.playFlag,
@@ -1661,8 +1640,8 @@ class DetailActivity : BaseActivity() {
         val oldFlag = vodInfo!!.playFlag
         val oldIndex = vodInfo!!.playIndex
         val sameFlag = TextUtils.equals(oldFlag, newFlag)
-        val playingSeries = getPlayingSeries(playingVodInfo, newFlag)
-        val newIndex = findMatchingEpisodeIndex(playingSeries, newSeriesList)
+        val playingSeries = EpisodeMatcher.getPlayingSeries(playingVodInfo, newFlag)
+        val newIndex = EpisodeMatcher.findMatchingEpisodeIndex(playingSeries, newSeriesList)
         vodInfo!!.playFlag = newFlag
         vodInfo!!.playIndex = newIndex
         if (playingVodInfo.playerCfg != null) {
@@ -1713,17 +1692,6 @@ class DetailActivity : BaseActivity() {
         isFirstLoad = false
     }
 
-    private fun getPlayingSeries(playingVodInfo: VodInfo?, flag: String?): VodInfo.VodSeries? {
-        if (playingVodInfo == null || playingVodInfo.seriesMap == null || TextUtils.isEmpty(flag)) {
-            return null
-        }
-        val playingList = playingVodInfo.seriesMap!![flag ?: ""]
-        if (playingList == null || playingList.isEmpty()) {
-            return null
-        }
-        val safeIndex = Math.max(0, Math.min(playingVodInfo.playIndex, playingList.size - 1))
-        return playingList[safeIndex]
-    }
 
     private fun isCurrentPreviewPlaying(position: Int): Boolean {
         if (!showPreview || previewVodInfo == null || vodInfo == null || vodInfo!!.seriesMap == null || TextUtils.isEmpty(vodInfo!!.playFlag)) {
@@ -1737,41 +1705,10 @@ class DetailActivity : BaseActivity() {
             return false
         }
         val currentSeries = currentList[position]
-        val previewSeries = getPlayingSeries(previewVodInfo, previewVodInfo!!.playFlag)
+        val previewSeries = EpisodeMatcher.getPlayingSeries(previewVodInfo, previewVodInfo!!.playFlag)
         return currentSeries != null && previewSeries != null && TextUtils.equals(currentSeries.url, previewSeries.url)
     }
 
-    private fun findSameEpisodeIndex(currentSeries: VodInfo.VodSeries?, targetList: List<VodInfo.VodSeries>?, fallbackIndex: Int): Int {
-        if (targetList == null || targetList.isEmpty()) {
-            return 0
-        }
-        val matchedIndex = findMatchingEpisodeIndex(currentSeries, targetList)
-        return if (matchedIndex >= 0) matchedIndex else Math.max(0, Math.min(fallbackIndex, targetList.size - 1))
-    }
-
-    private fun findMatchingEpisodeIndex(currentSeries: VodInfo.VodSeries?, targetList: List<VodInfo.VodSeries>?): Int {
-        if (targetList == null || targetList.isEmpty()) {
-            return -1
-        }
-        if (targetList.size == 1) {
-            return 0
-        }
-        if (currentSeries == null || TextUtils.isEmpty(currentSeries.name)) {
-            return -1
-        }
-        // 五维集名匹配(季/集/上下集/版本/播出日期):公共维度全部对得上才算同一集,
-        // 对不上或存在歧义一律不选(matchScore=0),保持 fallback,避免错播相邻期/预告。
-        var matchedIndex = -1
-        var bestScore = 0
-        for (i in targetList.indices) {
-            val score = EpisodeMatcher.matchScore(currentSeries.name, targetList[i]?.name)
-            if (score > bestScore) {
-                bestScore = score
-                matchedIndex = i
-            }
-        }
-        return matchedIndex
-    }
 
     private fun insertVod(sourceKey: String, vodInfo: VodInfo) {
         try {
@@ -1999,7 +1936,7 @@ class DetailActivity : BaseActivity() {
     }
 
     private fun setTvPlayUrl(url: String?) {
-        tvPlayUrlText = setTextShow("播放地址：", url)
+        tvPlayUrlText = DetailText.setTextShow("播放地址：", url)
         pushUiState()
     }
 

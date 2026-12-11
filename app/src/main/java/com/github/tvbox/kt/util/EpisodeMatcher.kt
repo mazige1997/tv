@@ -1,5 +1,7 @@
 package com.github.tvbox.kt.util
 
+import android.text.TextUtils
+import com.github.tvbox.kt.bean.VodInfo
 import java.text.Normalizer
 import java.util.Locale
 import java.util.regex.Matcher
@@ -83,6 +85,44 @@ object EpisodeMatcher {
         val variant: String,
         val ambiguous: Boolean
     )
+
+    /** 按线路 flag 取正在播放的剧集(索引越界自动收敛),无数据返回 null。 */
+    fun getPlayingSeries(playingVodInfo: VodInfo?, flag: String?): VodInfo.VodSeries? {
+        if (playingVodInfo == null || playingVodInfo.seriesMap == null || TextUtils.isEmpty(flag)) {
+            return null
+        }
+        val playingList = playingVodInfo.seriesMap!![flag ?: ""]
+        if (playingList == null || playingList.isEmpty()) {
+            return null
+        }
+        val safeIndex = Math.max(0, Math.min(playingVodInfo.playIndex, playingList.size - 1))
+        return playingList[safeIndex]
+    }
+
+    /** 在目标线路中定位与 currentSeries 相同的集;单集直接返回 0,匹配不到返回 -1。 */
+    fun findMatchingEpisodeIndex(currentSeries: VodInfo.VodSeries?, targetList: List<VodInfo.VodSeries>?): Int {
+        if (targetList == null || targetList.isEmpty()) {
+            return -1
+        }
+        if (targetList.size == 1) {
+            return 0
+        }
+        if (currentSeries == null || TextUtils.isEmpty(currentSeries.name)) {
+            return -1
+        }
+        // 五维集名匹配(季/集/上下集/版本/播出日期):公共维度全部对得上才算同一集,
+        // 对不上或存在歧义一律不选(matchScore=0),保持 fallback,避免错播相邻期/预告。
+        var matchedIndex = -1
+        var bestScore = 0
+        for (i in targetList.indices) {
+            val score = matchScore(currentSeries.name, targetList[i]?.name)
+            if (score > bestScore) {
+                bestScore = score
+                matchedIndex = i
+            }
+        }
+        return matchedIndex
+    }
 
     /** 0 = 不同集(不选);>0 = 匹配置信度。完全同名最高,日期其次,集号再次。 */
     fun matchScore(currentName: String?, targetName: String?): Int {
