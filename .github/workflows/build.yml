@@ -68,7 +68,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      # setup-java 的 cache:gradle 只缓存模块缓存,不缓存 wrapper distribution 与
+      # 插件解析产物;GitHub runner 偶发仓库抖动时 KGP/AGP marker 解析会失败。
+      # 显式缓存 ~/.gradle 全量目录:命中后插件解析走本地,彻底规避网络抖动。
+      - name: 缓存 Gradle 依赖与 Wrapper
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'settings.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
       # 不用 android-actions/setup-android@v3:它会安装已废弃的 tools 包,
       # 在较新的 cmdline-tools 上报 "Failed to find package 'tools'" 而失败。
@@ -139,7 +151,31 @@ jobs:
         # 拆成 test<Flavor><Abi><BuildType>UnitTest,不带 ABI 后缀的
         # testTvReleaseUnitTest 不存在。用 app 模块的聚合任务 test 覆盖全部
         # flavor/ABI 单测,不依赖易变的拼接任务名。
-        run: ./gradlew :app:test assembleTvRelease assembleMobileRelease --no-daemon --stacktrace
+        # CI runner 偶发仓库网络抖动会让插件 marker 解析整批失败(上一轮即因此挂起)。
+        # 失败时清掉 Gradle 元数据缓存(其中缓存了失败的解析结果)并重试,最多 3 次。
+        run: |
+          ok=0
+          for attempt in 1 2 3; do
+            echo "::group::Gradle 构建 第 $attempt/3 次"
+            if ./gradlew :app:test assembleTvRelease assembleMobileRelease --no-daemon --stacktrace; then
+              ok=1
+              echo "::endgroup::"
+              break
+            fi
+            echo "::endgroup::"
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::第 $attempt 次构建失败,清理 Gradle 元数据缓存后重试"
+              rm -rf "$HOME/.gradle/caches/modules-2/metadata-*" \
+                     "$HOME/.gradle/caches/jars-9" \
+                     "$HOME/.gradle/caches/transforms-*"
+              ./gradlew --stop > /dev/null 2>&1 || true
+              sleep 5
+            fi
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Gradle 构建连续 3 次失败"
+            exit 1
+          fi
 
       # TV 产出 v7a/arm64 两个 APK;Mobile 仅产出 arm64 一个 APK。
       - name: 校验三个 APK 的 ABI、包名与 native 库
