@@ -41,6 +41,7 @@ import com.github.tvbox.kt.ui.activity.SettingActivity
 import com.github.tvbox.kt.ui.dialog.AboutDialog
 import com.github.tvbox.kt.ui.dialog.ApiDialog
 import com.github.tvbox.kt.ui.dialog.ApiHistoryDialog
+import com.github.tvbox.kt.KtApp
 import com.github.tvbox.kt.ui.dialog.BackupDialog
 import com.github.tvbox.kt.ui.dialog.DanmuApiDialog
 import com.github.tvbox.kt.ui.dialog.UpdateDialog
@@ -412,6 +413,9 @@ fun SettingScreen(activity: BaseActivity) {
                                 val next = !Hawk.get(HawkConfig.LOG_DISK, true)
                                 Hawk.put(HawkConfig.LOG_DISK, next)
                                 LOG.diskEnabled = next
+                                // 诊断定时器按需启停,避免关闭日志后仍常驻后台线程扫描缓存目录。
+                                if (next) KtApp.instance().ensureCacheDiagTimer()
+                                else KtApp.instance().stopCacheDiagTimer()
                                 logDisk.value = boolText(next)
                                 LOG.i("DIAG log_disk=${if (next) "on" else "off"}")
                             }

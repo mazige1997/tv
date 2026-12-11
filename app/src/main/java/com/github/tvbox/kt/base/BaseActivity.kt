@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.github.tvbox.kt.BuildConfig
+import com.github.tvbox.kt.KtApp
 import com.github.tvbox.kt.R
 import com.github.tvbox.kt.callback.EmptyCallback
 import com.github.tvbox.kt.callback.LoadingCallback
@@ -57,6 +58,7 @@ abstract class BaseActivity : AppCompatActivity() {
         if (isTv) CutoutUtil.adaptCutoutAboveAndroidP(mContext, true) // 设置刘海
         AppManager.instance.addActivity(this)
         init()
+        KtApp.logFirstActivityReady(javaClass.simpleName)
     }
 
     override fun onResume() {

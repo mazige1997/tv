@@ -3,6 +3,7 @@ package com.github.tvbox.kt
 import android.app.Activity
 import android.app.Application
 import android.os.Build
+import android.os.SystemClock
 import com.github.tvbox.kt.bean.VodInfo
 import com.github.tvbox.kt.callback.EmptyCallback
 import com.github.tvbox.kt.callback.LoadingCallback
@@ -30,6 +31,7 @@ abstract class KtApp : Application() {
     private var dashData: String? = null
 
     override fun onCreate() {
+        markAppCreateStart()
         super.onCreate()
         instance = this
         installCrashHandler()
@@ -60,6 +62,7 @@ abstract class KtApp : Application() {
             }
         }.apply { isDaemon = true; name = "clean-player-cache"; start() }
         startCacheDiagTimer()
+        LOG.i("DIAG app_create_ms=${SystemClock.elapsedRealtime() - appCreateStartMs}")
     }
 
     /**
@@ -70,15 +73,24 @@ abstract class KtApp : Application() {
      */
     private var lastCacheSummary: String? = null
     // 缓存统计需要递归扫描 exo-video-cache/0~9/,放到主 Looper 会周期性造成掉帧;
-    // 改用低优先级后台线程,播放/滚动完全不受影响。
-    private val cacheDiagThread = android.os.HandlerThread(
-        "cache-diag", android.os.Process.THREAD_PRIORITY_BACKGROUND
-    ).apply { start() }
-    private val cacheDiagHandler = android.os.Handler(cacheDiagThread.looper)
-    private val cacheDiagRunnable = object : Runnable {
-        override fun run() {
-            try {
-                if (LOG.diskEnabled) {
+    // 改用低优先级后台线程。且仅在磁盘日志开启时才懒创建线程,避免默认关闭日志的设备
+    // 为一个永远不写日志的定时器常驻线程。
+    private val cacheDiagThread by lazy {
+        android.os.HandlerThread(
+            "cache-diag", android.os.Process.THREAD_PRIORITY_BACKGROUND
+        ).apply { start() }
+    }
+    private val cacheDiagHandler by lazy { android.os.Handler(cacheDiagThread.looper) }
+    @Volatile
+    private var cacheDiagScheduled = false
+    private val cacheDiagRunnable by lazy {
+        object : Runnable {
+            override fun run() {
+                try {
+                    if (!LOG.diskEnabled) {
+                        synchronized(this@KtApp) { cacheDiagScheduled = false }
+                        return
+                    }
                     val summary = FileUtils.exoCacheSummary()
                     // 注意:Java 类在 Kotlin 里不能作为值引用(无 companion object),
                     // 必须用全限定类名直接访问其静态字段。
@@ -110,15 +122,37 @@ abstract class KtApp : Application() {
                         lastCacheSummary = line
                         LOG.i("DIAG exo_cache_auto $line")
                     }
+                } catch (_: Throwable) {
                 }
-            } catch (_: Throwable) {
+                cacheDiagHandler.postDelayed(this, 15_000L)
             }
-            cacheDiagHandler.postDelayed(this, 15_000L)
         }
     }
 
     private fun startCacheDiagTimer() {
-        cacheDiagHandler.postDelayed(cacheDiagRunnable, 15_000L)
+        ensureCacheDiagTimer()
+    }
+
+    /** 设置页运行时开启日志落盘时调用;关闭时调用 [stopCacheDiagTimer]。 */
+    fun ensureCacheDiagTimer() {
+        if (!LOG.diskEnabled) return
+        val shouldStart = synchronized(this) {
+            if (cacheDiagScheduled) false else {
+                cacheDiagScheduled = true
+                true
+            }
+        }
+        if (shouldStart) cacheDiagHandler.postDelayed(cacheDiagRunnable, 15_000L)
+    }
+
+    fun stopCacheDiagTimer() {
+        val shouldStop = synchronized(this) {
+            if (!cacheDiagScheduled) false else {
+                cacheDiagScheduled = false
+                true
+            }
+        }
+        if (shouldStop) cacheDiagHandler.removeCallbacks(cacheDiagRunnable)
     }
 
     /**
@@ -180,8 +214,10 @@ abstract class KtApp : Application() {
     private fun initParams() {
         Hawk.init(this).build()
         LOG.diskEnabled = Hawk.get(HawkConfig.LOG_DISK, true)
-        Hawk.put(HawkConfig.DEBUG_OPEN, false)
-        Hawk.put(HawkConfig.PLAYER_IS_LIVE, false)
+        // 这两项每次冷启动都写一次 Hawk(加密+落盘),但它们只会被启动流程重置为 false。
+        // 仅在当前值确实为 true 时回写,最终状态不变,少两次同步 IO。
+        if (Hawk.get(HawkConfig.DEBUG_OPEN, false)) Hawk.put(HawkConfig.DEBUG_OPEN, false)
+        if (Hawk.get(HawkConfig.PLAYER_IS_LIVE, false)) Hawk.put(HawkConfig.PLAYER_IS_LIVE, false)
         if (!Hawk.contains(HawkConfig.PLAY_TYPE)) {
             Hawk.put(HawkConfig.PLAY_TYPE, 2)
         } else if (Hawk.get(HawkConfig.PLAY_TYPE, 2) == 0) {
@@ -220,12 +256,26 @@ abstract class KtApp : Application() {
     companion object {
         private lateinit var instance: KtApp
         private var p2p: com.p2p.P2PClass? = null
+        private var appCreateStartMs = 0L
+        private var firstActivityReadyMs = 0L
 
         @JvmField
         var burl: String? = null // p2p 当前播放地址(与旧版 App.burl 一致)
 
         @JvmStatic
         fun instance(): KtApp = instance
+
+        /** 启动可观测性:只记一次 Application.onCreate 起点,首屏就绪时由 BaseActivity 打点。 */
+        internal fun markAppCreateStart() {
+            appCreateStartMs = SystemClock.elapsedRealtime()
+            firstActivityReadyMs = 0L
+        }
+
+        internal fun logFirstActivityReady(tag: String) {
+            if (appCreateStartMs == 0L || firstActivityReadyMs != 0L) return
+            firstActivityReadyMs = SystemClock.elapsedRealtime()
+            LOG.i("DIAG startup first_activity=$tag elapsed=${firstActivityReadyMs - appCreateStartMs}ms")
+        }
 
         @JvmStatic
         @Synchronized // 防止并发首次调用重复初始化原生 p2p 引擎
