@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -206,40 +207,27 @@ fun HomeScreen(
 @Composable
 private fun QuickActionBar(onEntryClick: (String) -> Unit) {
     val metrics = LocalTvLayoutMetrics.current
-    // 7 个入口在窄窗口(如 MuMu 小窗)一行 SpaceEvenly 会溢出被裁,只剩"直播/搜索"两个可见。
-    // 按可用宽度与单个卡片宽度动态决定每行数量,分行后每行仍 SpaceEvenly 均匀分布,
-    // 保证任意宽度下所有入口完整可见;宽屏仍是一行 7 个。
-    val actionWidth = if (metrics.showActionLabels) 76.dp else 52.dp
-    val availableWidth = (metrics.width - metrics.horizontalGutter * 2).coerceAtLeast(120.dp)
-    val perRow = (availableWidth / (actionWidth + 8.dp)).toInt().coerceIn(2, HomeEntries.size)
-    Column(
+    // 用 Miuix TabRow 同款模式:LazyRow + 左 gutter + spacedBy + 固定卡片宽。
+    // 首项"直播"与分类栏"主页"共用 horizontalGutter 左起点,不再用 SpaceEvenly
+    // 把首项推到中间;入口数量任意(4/5/6...)都靠 LazyRow 承载,窄窗可横向滚动,
+    // 不再手写 chunked/perRow 适配计算。
+    LazyRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.55f))
-            .padding(metrics.contentPadding)
             .focusRestorer()
             .selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(if (metrics.compactHeight) 2.dp else 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        contentPadding = metrics.contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(metrics.contentGap),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        HomeEntries.chunked(perRow).forEachIndexed { rowIndex, rowEntries ->
-            key("quick-action-row-$rowIndex") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    rowEntries.forEach { entry ->
-                        key(entry.key) {
-                            TvQuickAction(
-                                icon = entry.icon,
-                                label = entry.label,
-                                onClick = { onEntryClick(entry.key) }
-                            )
-                        }
-                    }
-                }
-            }
+        items(HomeEntries.size, key = { HomeEntries[it].key }) { index ->
+            val entry = HomeEntries[index]
+            TvQuickAction(
+                icon = entry.icon,
+                label = entry.label,
+                onClick = { onEntryClick(entry.key) }
+            )
         }
     }
     Spacer(modifier = Modifier.height(if (metrics.compactHeight) 4.dp else 8.dp))

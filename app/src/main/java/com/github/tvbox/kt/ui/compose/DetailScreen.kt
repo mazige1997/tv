@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -256,74 +255,56 @@ fun DetailScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(bottom = 6.dp)
                     )
-                    InfoLine(state.site, state.year, state.area, state.lang, state.type)
-                    // 来源信息行之后依次是地址、简介、演职员，与移动端详情页顺序一致。
-                    // 播放地址:去掉 tvPointerClickable(避免触屏双触发),Button.onClick 已覆盖
-                    // 遥控器 OK 与触屏。Miuix Button 内容区固定 Arrangement.Center,必须给 Text
-                    // weight(1f) 占满内容行,否则长地址居中后起点右移,与"来源/简介"左对齐错位。
-                    Button(
-                        onClick = onPlayUrlClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        cornerRadius = TvSpec.CornerSm,
-                        minWidth = 0.dp,
-                        colors = ButtonColors(
-                            color = Color.Transparent,
-                            disabledColor = Color.Transparent,
-                            contentColor = TvColors.ValueText,
-                            disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
-                        ),
-                        insideMargin = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
-                    ) {
-                        Text(
-                            text = state.playUrl,
+                    // 来源/播放地址/简介统一走 DetailInfoRow(Miuix Button + Text)：
+                    // 同一个 insideMargin + Text.weight(1f),三行左边缘严格对齐。此前来源塞在
+                    // InfoLine 的 weight 分发、地址 margin=0、简介 margin=8dp,三种结构导致错位。
+                    DetailInfoRow(
+                        text = state.site,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = TvColors.ValueText,
+                    )
+                    // 年份/地区/语言/类型/演员/导演合并为次要信息行,与移动端详情页一致。
+                    val metadata = listOf(
+                        state.year, state.area, state.lang, state.type,
+                        state.actor, state.director,
+                    ).filter { it.isNotBlank() }.joinToString("  ·  ")
+                    if (metadata.isNotBlank()) {
+                        DetailInfoRow(
+                            text = metadata,
                             style = MiuixTheme.textStyles.footnote2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            color = TvColors.HintText,
                         )
                     }
+                    DetailInfoRow(
+                        text = state.playUrl,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = TvColors.ValueText,
+                        onClick = onPlayUrlClick,
+                    )
                     if (state.des.isNotBlank()) {
-                        // 简介可点击展开/收起：Miuix Button 的 clickable 已同时支持遥控器 OK
-                        // 与触屏点击。切勿再叠加 tvPointerClickable——触屏下两者各触发一次,
-                        // toggle 连切两次相互抵消,表现为"展开/收起毫无变化"。
+                        // 折叠态限 2 行(此前 3 行,简介恰好 3 行时展开看不出变化)。
+                        // 用 Miuix Text 的 onTextLayout 拿真实溢出:未溢出则不显示"展开",
+                        // 溢出才提供展开/收起,避免对短简介给出无效的展开入口。
                         var descExpanded by remember { mutableStateOf(false) }
-                        val collapsedLines = if (metrics.compactHeight) 1 else 3
-                        Button(
-                            onClick = { descExpanded = !descExpanded },
-                            modifier = Modifier.fillMaxWidth(),
-                            cornerRadius = TvSpec.CornerSm,
-                            minWidth = 0.dp,
-                            colors = ButtonColors(
-                                color = Color.Transparent,
-                                disabledColor = Color.Transparent,
-                                contentColor = TvColors.HintText,
-                                disabledContentColor = TvColors.HintText,
-                            ),
-                            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = state.des,
-                                    color = TvColors.HintText,
-                                    fontSize = TvSpec.Value,
-                                    maxLines = if (descExpanded) Int.MAX_VALUE else collapsedLines,
-                                    overflow = if (descExpanded) TextOverflow.Clip else TextOverflow.Ellipsis,
-                                    lineHeight = if (metrics.compactHeight) 20.sp else 24.sp
-                                )
-                                Text(
-                                    text = if (descExpanded) "收起" else "展开",
-                                    color = MiuixTheme.colorScheme.primary,
-                                    fontSize = TvSpec.Value,
-                                    modifier = Modifier.padding(top = 2.dp)
-                                )
-                            }
+                        var descOverflow by remember { mutableStateOf(false) }
+                        val collapsedLines = if (metrics.compactHeight) 1 else 2
+                        DetailInfoRow(
+                            text = state.des,
+                            style = MiuixTheme.textStyles.body2.copy(lineHeight = if (metrics.compactHeight) 20.sp else 24.sp),
+                            color = TvColors.HintText,
+                            maxLines = if (descExpanded) Int.MAX_VALUE else collapsedLines,
+                            overflow = if (descExpanded) TextOverflow.Clip else TextOverflow.Ellipsis,
+                            onTextLayout = { descOverflow = it.hasVisualOverflow },
+                            onClick = if (descOverflow) ({ descExpanded = !descExpanded }) else null,
+                        )
+                        if (descOverflow) {
+                            DetailInfoRow(
+                                text = if (descExpanded) "收起" else "展开",
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.primary,
+                                onClick = { descExpanded = !descExpanded },
+                            )
                         }
-                    }
-                    if (!metrics.compactHeight && metrics.height >= 600.dp) {
-                        InfoText(state.actor)
-                        InfoText(state.director)
                     }
                     ActionButtons(
                         playText = state.playText,
@@ -477,44 +458,50 @@ fun DetailScreen(
     }
 }
 
+/**
+ * 详情信息行:统一用 Miuix Button 承载,保证来源/地址/简介/次要信息起点与边距完全一致。
+ * Button 的 clickable 已覆盖遥控器 OK 与触屏;insideMargin 全行统一,Text 用 weight(1f)
+ * 占满内容行抵消 Miuix Button 默认的 Arrangement.Center,使左对齐可靠。
+ *
+ * @param onTextLayout 透传给 Miuix Text,用于 hasVisualOverflow 判断简介是否真正溢出。
+ */
 @Composable
-private fun InfoLine(site: String, year: String, area: String, lang: String, type: String) {
-    Row(
-        modifier = Modifier.padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+private fun DetailInfoRow(
+    text: String,
+    style: androidx.compose.ui.text.TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 1,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+    onTextLayout: ((androidx.compose.ui.text.TextLayoutResult) -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    if (text.isBlank()) return
+    Button(
+        onClick = onClick ?: {},
+        enabled = onClick != null,
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = TvSpec.CornerXs,
+        minWidth = 0.dp,
+        minHeight = 0.dp,
+        colors = ButtonColors(
+            color = Color.Transparent,
+            disabledColor = Color.Transparent,
+            contentColor = color,
+            disabledContentColor = color,
+        ),
+        insideMargin = PaddingValues(horizontal = TvSpec.SpaceSm, vertical = 2.dp),
     ) {
-        InfoSegment(site)
-        InfoSegment(year)
-        InfoSegment(area)
-        InfoSegment(lang)
-        InfoSegment(type)
+        Text(
+            text = text,
+            style = style,
+            color = color,
+            maxLines = maxLines,
+            overflow = overflow,
+            onTextLayout = onTextLayout,
+            modifier = Modifier.weight(1f),
+        )
     }
-}
-
-@Composable
-private fun RowScope.InfoSegment(text: String) {
-    if (text.isBlank()) return
-    Text(
-        text = text,
-        color = TvColors.HintText,
-        fontSize = TvSpec.Value,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f, fill = false)
-    )
-}
-
-@Composable
-private fun InfoText(text: String) {
-    if (text.isBlank()) return
-    Text(
-        text = text,
-        color = TvColors.HintText,
-        fontSize = TvSpec.Value,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(bottom = 4.dp)
-    )
 }
 
 @Composable

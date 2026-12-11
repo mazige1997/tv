@@ -3,6 +3,8 @@ package com.github.tvbox.kt.ui.compose
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -176,61 +176,58 @@ fun TvCategoryBar(
             )
         } else {
             val selectedIndex = selected.coerceIn(tabs.indices)
-            Row(
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .height(52.dp),
+            // 用 Miuix TabRow 同款模式:LazyRow + spacedBy + 固定 item 宽度。
+            // 分类数量 4/5/6 走同一套布局,左起点与下方入口栏/页面 gutter 一致。
+            // 保留 TV 焦点回调(聚焦即切分类、DPAD_UP 返回)——Miuix TabRow 用 selectable,
+            // 不提供 onFocus,故用 LazyRow 承载 item 并显式保留这些 TV 必需能力。
+            LazyRow(
+                modifier = Modifier.height(52.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                tabs.forEachIndexed { index, tab ->
-                    key(tab.id, index) {
-                        TvTab(
-                            selected = index == selectedIndex,
-                            onFocus = { onTabFocus(index) },
-                            onClick = { onTabClick(index) },
-                            modifier = Modifier
-                                .height(48.dp)
-                                .widthIn(min = TvSpec.TabMinWidth)
-                                .tvPointerClickable(onClick = { onTabClick(index) })
-                                .then(
-                                    if (index == 0) {
-                                        Modifier.focusRequester(firstFocus)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .onPreviewKeyEvent { event ->
-                                    val keyCode = event.nativeKeyEvent.keyCode
-                                    if (keyCode != KeyEvent.KEYCODE_DPAD_UP) {
-                                        false
-                                    } else if (event.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
-                                        true
-                                    } else if (event.nativeKeyEvent.action == KeyEvent.ACTION_UP) {
-                                        onTabUp()
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                },
-                        ) {
-                            Text(
-                                text = tab.name,
-                                style = MiuixTheme.textStyles.title3,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = TvSpec.SpaceLg)
+                items(tabs.size, key = { tabs[it].id }) { index ->
+                    val tab = tabs[index]
+                    TvTab(
+                        selected = index == selectedIndex,
+                        onFocus = { onTabFocus(index) },
+                        onClick = { onTabClick(index) },
+                        modifier = Modifier
+                            .height(48.dp)
+                            .widthIn(min = TvSpec.TabMinWidth)
+                            .tvPointerClickable(onClick = { onTabClick(index) })
+                            .then(
+                                if (index == 0) Modifier.focusRequester(firstFocus) else Modifier
                             )
-                            if (tab.filterCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(start = 7.dp)
-                                        .size(6.dp)
-                                        .background(
-                                            MiuixTheme.colorScheme.primary,
-                                            CircleShape
-                                        )
-                                )
-                            }
+                            .onPreviewKeyEvent { event ->
+                                val keyCode = event.nativeKeyEvent.keyCode
+                                if (keyCode != KeyEvent.KEYCODE_DPAD_UP) {
+                                    false
+                                } else if (event.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
+                                    true
+                                } else if (event.nativeKeyEvent.action == KeyEvent.ACTION_UP) {
+                                    onTabUp()
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
+                    ) {
+                        Text(
+                            text = tab.name,
+                            style = MiuixTheme.textStyles.title3,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = TvSpec.SpaceLg)
+                        )
+                        if (tab.filterCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 7.dp)
+                                    .size(6.dp)
+                                    .background(
+                                        MiuixTheme.colorScheme.primary,
+                                        CircleShape
+                                    )
+                            )
                         }
                     }
                 }
