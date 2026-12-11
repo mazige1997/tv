@@ -119,7 +119,8 @@ class LivePlayActivity : BaseActivity() {
     private var exitingLivePlay = false
     private val mLoadEpgRun: Runnable = object : Runnable {
         override fun run() {
-            if (channel_Name != null && liveEpgDateAdapter != null && liveEpgDateAdapter!!.getSelectedIndex() >= 0) {
+            val epgDateAdapter = liveEpgDateAdapter
+            if (channel_Name != null && epgDateAdapter != null && epgDateAdapter.getItem(epgDateAdapter.getSelectedIndex()) != null) {
                 getEpg(Date())
             }
         }
@@ -498,8 +499,8 @@ class LivePlayActivity : BaseActivity() {
         day = formatDate.format(Date())
         nowday = Date()
 
-        initEpgDateView()
         initDayList()
+        initEpgDateView()
         initVideoView()
         initLiveChannelList()
         initLiveSettingGroupList()
@@ -644,7 +645,7 @@ class LivePlayActivity : BaseActivity() {
         val url: String
         url = EpgParser.buildEpgUrl(epgStringAddress, epgQueryNames[0], date, timeFormat)
 
-        val savedEpgKey = channelName + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.getSelectedIndex())!!).datePresented
+        val savedEpgKey = channelName + "_" + currentEpgDatePresented()
         val cachedEpg = hsEpg.get(savedEpgKey)
         if (cachedEpg != null) {
             showEpg(date, cachedEpg)
@@ -777,8 +778,9 @@ class LivePlayActivity : BaseActivity() {
 
 
     private fun isCurrentEpgRequest(savedEpgKey: String): Boolean {
-        if (channel_Name == null || liveEpgDateAdapter == null || liveEpgDateAdapter!!.getSelectedIndex() < 0) return false
-        val currentEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.getSelectedIndex())!!).datePresented
+        val epgDateAdapter = liveEpgDateAdapter
+        if (channel_Name == null || epgDateAdapter == null || epgDateAdapter.getItem(epgDateAdapter.getSelectedIndex()) == null) return false
+        val currentEpgKey = channel_Name!!.getChannelName() + "_" + currentEpgDatePresented()
         return savedEpgKey == currentEpgKey
     }
 
@@ -793,7 +795,7 @@ class LivePlayActivity : BaseActivity() {
             tip_chname!!.text = channel_Name!!.getChannelName()
             tv_channelnum!!.text = "" + channel_Name!!.channelNum
             setDefaultBottomEpg(tv_current_program_name!!, tv_next_program_name!!)
-            val savedEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.getSelectedIndex())!!).datePresented
+            val savedEpgKey = channel_Name!!.getChannelName() + "_" + currentEpgDatePresented()
             val arrayList = hsEpg.get(savedEpgKey)
             if (arrayList != null) {
                 if (arrayList.size > 0) {
@@ -1442,8 +1444,9 @@ class LivePlayActivity : BaseActivity() {
     }
 
     private fun hasCurrentEpgCache(): Boolean {
-        if (channel_Name == null || liveEpgDateAdapter == null || liveEpgDateAdapter!!.getSelectedIndex() < 0) return false
-        val currentEpgKey = channel_Name!!.getChannelName() + "_" + (liveEpgDateAdapter!!.getItem(liveEpgDateAdapter!!.getSelectedIndex())!!).datePresented
+        val epgDateAdapter = liveEpgDateAdapter
+        if (channel_Name == null || epgDateAdapter == null || epgDateAdapter.getItem(epgDateAdapter.getSelectedIndex()) == null) return false
+        val currentEpgKey = channel_Name!!.getChannelName() + "_" + currentEpgDatePresented()
         return hsEpg.get(currentEpgKey) != null
     }
 
@@ -1512,7 +1515,8 @@ class LivePlayActivity : BaseActivity() {
     /** EPG 节目点击:正在直播则回到直播流,已播节目构造回看地址(逻辑与原 XML 版一致)。 */
     private fun clickEpgItem(position: Int) {
         if (position == currentLiveLookBackIndex) return
-        val date = if (liveEpgDateAdapter!!.getSelectedIndex() < 0) Date() else liveEpgDateAdapter!!.data[liveEpgDateAdapter!!.getSelectedIndex()].dateParamVal
+        val epgDateAdapter = liveEpgDateAdapter
+        val date = epgDateAdapter?.getItem(epgDateAdapter.getSelectedIndex())?.dateParamVal ?: Date()
         val selectedData: Epginfo? = epgListAdapter!!.getItem(position)
         if (selectedData == null || selectedData.startdateTime == null || selectedData.enddateTime == null) return
         val now = Date()
@@ -1576,13 +1580,29 @@ class LivePlayActivity : BaseActivity() {
         daylist.groupIndex = 0
         daylist.groupName = day
         liveDayList.add(daylist)
+        // Compose 代理适配器不会像原 RecyclerView.Adapter 那样从 XML 自带数据源,
+        // 必须显式灌入,否则 initEpgDateView() 选中的 0 取不到 item,showBottomEpg() 会 NPE。
+        liveEpgDateAdapter?.setNewData(liveDayList)
     }
 
     //kens 7天回放数据绑定和展示
     //kens 7天回放数据绑定和展示(Compose 版:仅保留单一日期选择状态)
     private fun initEpgDateView() {
-        liveEpgDateAdapter!!.setSelectedIndex(0)
+        if (liveEpgDateAdapter?.data.isNullOrEmpty()) {
+            liveEpgDateAdapter?.setNewData(liveDayList)
+        }
+        liveEpgDateAdapter?.setSelectedIndex(if (liveEpgDateAdapter?.data.isNullOrEmpty()) -1 else 0)
         mEpgDateGridView!!.visibility = View.GONE
+    }
+
+    /**
+     * 当前选中的 EPG 日期可能因为配置重载、数据未灌入或索引越界而缺失。
+     * 旧代码在多处直接 `getItem(index)!!`,直播配置加载后第一帧就会崩;这里统一回退到当天。
+     */
+    private fun currentEpgDatePresented(): String {
+        val adapter = liveEpgDateAdapter ?: return formatDate1.format(Date())
+        val item = adapter.getItem(adapter.getSelectedIndex())
+        return item?.datePresented?.takeIf { it.isNotEmpty() } ?: formatDate1.format(Date())
     }
 
 
