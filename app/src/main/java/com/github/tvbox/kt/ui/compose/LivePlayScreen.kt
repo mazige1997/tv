@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,7 +108,7 @@ fun LivePlayScreen(
         // 换台逐帧截图遮罩(切台瞬间保留上一帧,缓冲完成后隐藏)
         if (state.showSnapshot) {
             Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-                val bitmap by androidx.compose.runtime.rememberUpdatedState(state.snapshotBitmap)
+                val bitmap = state.snapshotBitmap
                 if (bitmap != null) {
                     AndroidView(
                         factory = { ctx -> ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },

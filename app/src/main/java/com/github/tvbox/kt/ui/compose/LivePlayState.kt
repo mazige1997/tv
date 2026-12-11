@@ -1,8 +1,10 @@
 package com.github.tvbox.kt.ui.compose
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /** 直播频道分组 UI 快照。 */
 data class LiveGroupUi(

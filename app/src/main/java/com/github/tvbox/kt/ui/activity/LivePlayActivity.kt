@@ -385,7 +385,7 @@ class LivePlayActivity : BaseActivity() {
         tvChannelInfo = LiveTextProxy({ ui.channelBigInfoText = it }, { ui.showChannelBigInfo = it })
         tvTime = LiveTextProxy({ ui.timeText = it }, { ui.showTime = it })
         tvNetSpeed = LiveTextProxy({ ui.netSpeedText = it }, { ui.showNetSpeed = it })
-        tvTopStatus = LiveViewProxy { ui.showTopStatus = it }
+        tvTopStatus = LiveViewProxy({ ui.showTopStatus = it })
         tvResolution = LiveTextProxy({ ui.resolutionText = it }, { ui.showResolution = it })
 
         tip_chname = LiveTextProxy({ ui.channelBarName = it })
@@ -402,24 +402,24 @@ class LivePlayActivity : BaseActivity() {
         tv_right_top_epg_name = LiveTextProxy()
         iv_circle_bg = LiveImageProxy()
         tv_shownum = LiveTextProxy()
-        txtNoEpg = LiveViewProxy { ui.epgHasData = !it }
+        txtNoEpg = LiveViewProxy({ ui.epgHasData = !it })
         ll_right_top_loading = LiveViewProxy({ ui.showRightTopLoading = it })
         ll_right_top_huikan = LiveViewProxy({ ui.showRightTopHuikan = it })
         // divLoadEpg=频道列容器，divEpg=节目单列容器；仅在各自显示时切换 tab，
         // 隐藏回调不覆盖，避免 divLoadEpgRight/Left 里连续设置时相互反向覆盖。
-        divLoadEpg = LiveViewProxy { if (it) ui.showEpgInPanel = false }
+        divLoadEpg = LiveViewProxy({ if (it) ui.showEpgInPanel = false })
         divLoadEpgDivider = LiveViewProxy()
         divLoadEpgleft = LiveViewProxy()
-        divEpg = LiveViewProxy { if (it) ui.showEpgInPanel = true }
+        divEpg = LiveViewProxy({ if (it) ui.showEpgInPanel = true })
 
-        mChannelGroupView = LiveListProxy { ui.requestScrollGroup(it) }
-        mLiveChannelView = LiveListProxy { ui.requestScrollChannel(it) }
-        mSettingGroupView = LiveListProxy { ui.requestScrollSettingGroup(it) }
-        mSettingItemView = LiveListProxy { ui.requestScrollSettingItem(it) }
+        mChannelGroupView = LiveListProxy({ ui.requestScrollGroup(it) })
+        mLiveChannelView = LiveListProxy({ ui.requestScrollChannel(it) })
+        mSettingGroupView = LiveListProxy({ ui.requestScrollSettingGroup(it) })
+        mSettingItemView = LiveListProxy({ ui.requestScrollSettingItem(it) })
         mEpgDateGridView = LiveListProxy()
-        mRightEpgList = LiveListProxy { ui.requestScrollEpg(it) }
+        mRightEpgList = LiveListProxy({ ui.requestScrollEpg(it) })
         imgLiveIcon = LiveImageProxy({ _ -> /* 台标由 bindLogo 单独绑定 */ Unit }, { if (it) ui.showLogo = true else ui.showLogo = false })
-        liveIconNullBg = LiveViewProxy { ui.showLogoFallback = it }
+        liveIconNullBg = LiveViewProxy({ ui.showLogoFallback = it })
         liveIconNullText = LiveTextProxy({ ui.logoFallbackText = it })
 
         backcontroller = LiveViewProxy({ ui.showProgressControls = it })
@@ -1129,13 +1129,13 @@ class LivePlayActivity : BaseActivity() {
                     while (size >= 0) {
                         if (date.after(arrayList[size].startdateTime) and date.before(arrayList[size].enddateTime)) {
                             tip_epg1!!.text = arrayList[size].start + "-" + arrayList[size].end
-                            tv_current_program_name.text = arrayList[size].title
+                            tv_current_program_name!!.text = arrayList[size].title ?: ""
                             if (size != arrayList.size - 1) {
                                 tip_epg2!!.text = arrayList[size + 1].start + "-" + arrayList[size + 1].end
-                                tv_next_program_name.text = arrayList[size + 1].title
+                                tv_next_program_name!!.text = arrayList[size + 1].title ?: ""
                             } else {
                                 tip_epg2!!.text = arrayList[size].end + "-23:59"
-                                tv_next_program_name.text = "精彩节目-暂无节目预告信息"
+                                tv_next_program_name!!.text = "精彩节目-暂无节目预告信息"
                             }
                             hasInfo = true
                             break
