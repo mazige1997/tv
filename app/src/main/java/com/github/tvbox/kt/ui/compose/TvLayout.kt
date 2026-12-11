@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ data class TvLayoutMetrics(
     val width: Dp,
     val height: Dp,
     val widthSizeClass: WindowWidthSizeClass,
+    val heightSizeClass: WindowHeightSizeClass,
     val horizontalGutter: Dp,
     val verticalGutter: Dp,
     val contentGap: Dp,
@@ -42,6 +44,7 @@ val LocalTvLayoutMetrics = compositionLocalOf {
         width = 960.dp,
         height = 540.dp,
         widthSizeClass = WindowWidthSizeClass.Expanded,
+        heightSizeClass = WindowHeightSizeClass.Medium,
         horizontalGutter = 48.dp,
         verticalGutter = 20.dp,
         contentGap = 16.dp,
@@ -77,10 +80,15 @@ private fun rememberTvLayoutMetrics(width: Dp, height: Dp): TvLayoutMetrics {
         WindowSizeClass.calculateFromSize(DpSize(width, height))
     }
     return remember(width, height, windowSizeClass) {
+        // 屏幕档位判断统一走 Material3 WindowSizeClass（Miuix 官方跨端 sample 同款响应式能力，
+        // KMP 全平台通用）。此前 widthSizeClass 算了却从未被消费，档位全靠手写阈值。
+        val widthSizeClass = windowSizeClass.widthSizeClass
+        val heightSizeClass = windowSizeClass.heightSizeClass
+        // HeightSizeClass.Compact 的官方断点正是 480dp，与原先手写 height < 480.dp 完全等价。
+        val compactHeight = heightSizeClass == WindowHeightSizeClass.Compact
         val horizontalGutter = (width * 0.05f).coerceIn(24.dp, 72.dp)
         val verticalGutter = (height * 0.045f).coerceIn(12.dp, 32.dp)
         val contentWidth = (width - horizontalGutter * 2).coerceAtLeast(240.dp)
-        val compactHeight = height < 480.dp
         val contentGap = when {
             contentWidth < 600.dp -> 12.dp
             contentWidth < 1_000.dp -> 16.dp
@@ -107,7 +115,8 @@ private fun rememberTvLayoutMetrics(width: Dp, height: Dp): TvLayoutMetrics {
         TvLayoutMetrics(
             width = width,
             height = height,
-            widthSizeClass = windowSizeClass.widthSizeClass,
+            widthSizeClass = widthSizeClass,
+            heightSizeClass = heightSizeClass,
             horizontalGutter = horizontalGutter,
             verticalGutter = verticalGutter,
             contentGap = contentGap,
@@ -116,7 +125,8 @@ private fun rememberTvLayoutMetrics(width: Dp, height: Dp): TvLayoutMetrics {
             cardHeight = cardWidth * 1.5f,
             gridColumns = columns,
             heroHeight = heroHeight,
-            showActionLabels = width >= 640.dp,
+            // 用宽度档位替代手写 width >= 640.dp：Compact(<600dp) 隐藏文字标签，Medium/Expanded 显示。
+            showActionLabels = widthSizeClass != WindowWidthSizeClass.Compact,
             compactHeight = compactHeight
         )
     }
