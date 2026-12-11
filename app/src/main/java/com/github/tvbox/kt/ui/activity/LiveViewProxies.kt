@@ -14,18 +14,24 @@ import android.widget.SeekBar
  * Adapter 字段:业务代码里 `view.text = x` / `view.visibility = VISIBLE` /
  * `adapter.setNewData(list)` 等写法保持不变,代理内部把变化写入 Compose 状态,
  * 由 [com.github.tvbox.kt.ui.compose.LivePlayScreen] 订阅重组。
+ *
+ * 注意:不要用 `var` 属性去生成与手写方法同名的 JVM 签名。Kotlin 的 `var visibility`
+ * 会生成 setVisibility(I),若再手写 `fun setVisibility(Int)` 就会 platform declaration clash。
+ * 因此凡是需要自定义 setter 逻辑的,一律用私有 backing 字段 + 显式方法/属性。
  */
 open class LiveViewProxy(
     private val onVisible: ((Boolean) -> Unit)? = null,
     initialVisible: Boolean = false,
 ) {
-    var visibility: Int = if (initialVisible) View.VISIBLE else View.INVISIBLE
+    private var _visibility: Int = if (initialVisible) View.VISIBLE else View.INVISIBLE
+
+    /** 业务侧统一用属性式 `view.visibility = View.VISIBLE`。 */
+    var visibility: Int
+        get() = _visibility
         set(value) {
-            field = value
+            _visibility = value
             onVisible?.invoke(value == View.VISIBLE)
         }
-
-    fun setVisibility(v: Int) { visibility = v }
 
     open fun requestFocus() {}
 
@@ -50,13 +56,15 @@ class LiveTextProxy(
     onVisible: ((Boolean) -> Unit)? = null,
     initialVisible: Boolean = false,
 ) : LiveViewProxy(onVisible, initialVisible) {
-    var text: CharSequence = ""
+    private var _text: CharSequence = ""
+
+    /** 业务侧统一用属性式 `view.text = "xxx"`;setter 兼容可空值。 */
+    var text: CharSequence
+        get() = _text
         set(value) {
-            field = value
+            _text = value
             onText?.invoke(value.toString())
         }
-
-    fun setText(value: CharSequence?) { text = value ?: "" }
 }
 
 /** 图片代理:bitmap / visibility / background 写入状态,其余为无害桩。 */
@@ -124,6 +132,9 @@ class ViewHolderProxy {
 /**
  * 通用适配器代理,持有业务数据并回调 state。
  * 泛型 T 保持与业务一致(List<Epginfo> / List<LiveChannelItem> 等),确保类型安全。
+ *
+ * selected/focused 索引一律用私有字段 + 显式方法暴露,避免 `var` 属性自动生成的
+ * getXxx()/setXxx(I) 与手写方法产生 JVM 签名冲突。业务侧原本就只调用方法式。
  */
 class LiveAdapterProxy<T>(
     private val onData: ((List<T>) -> Unit)? = null,
@@ -134,25 +145,16 @@ class LiveAdapterProxy<T>(
     var data: MutableList<T> = ArrayList()
         private set
 
-    var selectedGroupIndex: Int = -1
-        set(value) { field = value; onSelected?.invoke(value) }
-    var selectedChannelIndex: Int = -1
-        set(value) { field = value; onSelected?.invoke(value) }
-    var selectedEpgIndex: Int = -1
-        set(value) { field = value; onSelected?.invoke(value) }
-    var selectedItemIndex: Int = -1
-        set(value) { field = value; onSelected?.invoke(value) }
-    var selectedIndex: Int = -1
-        set(value) { field = value; onSelected?.invoke(value) }
+    private var selectedGroupIndex: Int = -1
+    private var selectedChannelIndex: Int = -1
+    private var selectedEpgIndex: Int = -1
+    private var selectedItemIndex: Int = -1
+    private var selectedIndex: Int = -1
 
-    var focusedGroupIndex: Int = -1
-        set(value) { field = value; onFocused?.invoke(value) }
-    var focusedChannelIndex: Int = -1
-        set(value) { field = value; onFocused?.invoke(value) }
-    var focusedEpgIndex: Int = -1
-        set(value) { field = value; onFocused?.invoke(value) }
-    var focusedItemIndex: Int = -1
-        set(value) { field = value; onFocused?.invoke(value) }
+    private var focusedGroupIndex: Int = -1
+    private var focusedChannelIndex: Int = -1
+    private var focusedEpgIndex: Int = -1
+    private var focusedItemIndex: Int = -1
 
     fun setNewData(list: List<T>?) {
         data = ArrayList(list ?: emptyList())
@@ -167,23 +169,28 @@ class LiveAdapterProxy<T>(
     fun getItem(i: Int): T? = data.getOrNull(i)
     fun isEmpty(): Boolean = data.isEmpty()
 
-    fun setSelectedGroupIndex(i: Int) { selectedGroupIndex = i }
+    fun setSelectedGroupIndex(i: Int) { selectedGroupIndex = i; onSelected?.invoke(i) }
     fun getSelectedGroupIndex(): Int = selectedGroupIndex
-    fun setSelectedChannelIndex(i: Int) { selectedChannelIndex = i }
+    fun setSelectedChannelIndex(i: Int) { selectedChannelIndex = i; onSelected?.invoke(i) }
     fun getSelectedChannelIndex(): Int = selectedChannelIndex
-    fun setSelectedEpgIndex(i: Int) { selectedEpgIndex = i }
-    fun setSelectedItemIndex(i: Int) { selectedItemIndex = i }
+    fun setSelectedEpgIndex(i: Int) { selectedEpgIndex = i; onSelected?.invoke(i) }
+    fun getSelectedEpgIndex(): Int = selectedEpgIndex
+    fun setSelectedItemIndex(i: Int) { selectedItemIndex = i; onSelected?.invoke(i) }
     fun getSelectedItemIndex(): Int = selectedItemIndex
-    fun setSelectedIndex(i: Int) { selectedIndex = i }
+    fun setSelectedIndex(i: Int) { selectedIndex = i; onSelected?.invoke(i) }
 
-    fun setFocusedGroupIndex(i: Int) { focusedGroupIndex = i }
+    fun setFocusedGroupIndex(i: Int) { focusedGroupIndex = i; onFocused?.invoke(i) }
     fun getFocusedGroupIndex(): Int = focusedGroupIndex
-    fun setFocusedChannelIndex(i: Int) { focusedChannelIndex = i }
-    fun setFocusedEpgIndex(i: Int) { focusedEpgIndex = i }
-    fun setFocusedItemIndex(i: Int) { focusedItemIndex = i }
+    fun setFocusedChannelIndex(i: Int) { focusedChannelIndex = i; onFocused?.invoke(i) }
+    fun getFocusedChannelIndex(): Int = focusedChannelIndex
+    fun setFocusedEpgIndex(i: Int) { focusedEpgIndex = i; onFocused?.invoke(i) }
+    fun getFocusedEpgIndex(): Int = focusedEpgIndex
+    fun setFocusedItemIndex(i: Int) { focusedItemIndex = i; onFocused?.invoke(i) }
+    fun getFocusedItemIndex(): Int = focusedItemIndex
 
     fun selectItem(i: Int, selected: Boolean, focus: Boolean) {
         selectedItemIndex = i
+        onSelected?.invoke(i)
     }
 
     fun canBack(b: Boolean) { onCanBack?.invoke(b) }
@@ -191,8 +198,8 @@ class LiveAdapterProxy<T>(
     fun notifyDataSetChanged() { onData?.invoke(data) }
 
     fun clearGroupState() {
-        selectedGroupIndex = -1
-        focusedGroupIndex = -1
+        setSelectedGroupIndex(-1)
+        setFocusedGroupIndex(-1)
         onData?.invoke(data)
     }
 
