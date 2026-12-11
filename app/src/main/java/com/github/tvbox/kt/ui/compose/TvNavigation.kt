@@ -176,13 +176,17 @@ fun TvCategoryBar(
             )
         } else {
             val selectedIndex = selected.coerceIn(tabs.indices)
-            // 用 Miuix TabRow 同款模式:LazyRow + spacedBy + 固定 item 宽度。
-            // 分类数量 4/5/6 走同一套布局,左起点与下方入口栏/页面 gutter 一致。
+            // 间距由框架 Arrangement.SpaceBetween 按可用宽度自动分配：首项"主页"贴左
+            // gutter、末项"动漫"贴右 gutter、中间均分,随屏幕尺寸自适应。此前 spacedBy(6dp)
+            // 导致末项停在内容宽度处、右侧大片留白。分类数量 4/5/6 走同一套布局。
+            // fillMaxWidth 是 SpaceBetween 生效的前提(外层 Row 已含左右 gutter padding)。
             // 保留 TV 焦点回调(聚焦即切分类、DPAD_UP 返回)——Miuix TabRow 用 selectable,
             // 不提供 onFocus,故用 LazyRow 承载 item 并显式保留这些 TV 必需能力。
             LazyRow(
-                modifier = Modifier.height(52.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .height(52.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 items(tabs.size, key = { tabs[it].id }) { index ->
                     val tab = tabs[index]

@@ -282,19 +282,19 @@ fun DetailScreen(
                         onClick = onPlayUrlClick,
                     )
                     if (state.des.isNotBlank()) {
-                        // 折叠态限 2 行(此前 3 行,简介恰好 3 行时展开看不出变化)。
-                        // 用 Miuix Text 的 onTextLayout 拿真实溢出:未溢出则不显示"展开",
-                        // 溢出才提供展开/收起,避免对短简介给出无效的展开入口。
+                        // 默认只显示 1 行。"是否需要展开"由折叠态的真实溢出决定,且该标志
+                        // 一旦为 true 就保持:展开后 onTextLayout 的 hasVisualOverflow 会变 false
+                        // (全文已显示自然不溢出),若用它当显示条件会导致展开后"收起"消失。
                         var descExpanded by remember { mutableStateOf(false) }
                         var descOverflow by remember { mutableStateOf(false) }
-                        val collapsedLines = if (metrics.compactHeight) 1 else 2
                         DetailInfoRow(
                             text = state.des,
                             style = MiuixTheme.textStyles.body2.copy(lineHeight = if (metrics.compactHeight) 20.sp else 24.sp),
                             color = TvColors.HintText,
-                            maxLines = if (descExpanded) Int.MAX_VALUE else collapsedLines,
+                            maxLines = if (descExpanded) Int.MAX_VALUE else 1,
                             overflow = if (descExpanded) TextOverflow.Clip else TextOverflow.Ellipsis,
-                            onTextLayout = { descOverflow = it.hasVisualOverflow },
+                            // 只在折叠态更新溢出标志,展开态不覆盖,保证"收起"始终可见。
+                            onTextLayout = { if (!descExpanded) descOverflow = it.hasVisualOverflow },
                             onClick = if (descOverflow) ({ descExpanded = !descExpanded }) else null,
                         )
                         if (descOverflow) {

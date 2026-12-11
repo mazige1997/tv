@@ -207,10 +207,10 @@ fun HomeScreen(
 @Composable
 private fun QuickActionBar(onEntryClick: (String) -> Unit) {
     val metrics = LocalTvLayoutMetrics.current
-    // 用 Miuix TabRow 同款模式:LazyRow + 左 gutter + spacedBy + 固定卡片宽。
-    // 首项"直播"与分类栏"主页"共用 horizontalGutter 左起点,不再用 SpaceEvenly
-    // 把首项推到中间;入口数量任意(4/5/6...)都靠 LazyRow 承载,窄窗可横向滚动,
-    // 不再手写 chunked/perRow 适配计算。
+    // 间距由框架的 Arrangement.SpaceBetween 按可用宽度自动分配：首项贴左 gutter、
+    // 末项贴右 gutter、中间均分,随屏幕尺寸自适应,充分利用整行宽度。此前用
+    // spacedBy(固定) 导致末项"传输"停在内容宽度处、右侧大片留白。入口数量任意
+    // (4/5/6...)都由 LazyRow 承载,窄窗内容溢出时自动退化为可横向滚动。
     LazyRow(
         modifier = Modifier
             .fillMaxWidth()
@@ -218,7 +218,7 @@ private fun QuickActionBar(onEntryClick: (String) -> Unit) {
             .focusRestorer()
             .selectableGroup(),
         contentPadding = metrics.contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(metrics.contentGap),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items(HomeEntries.size, key = { HomeEntries[it].key }) { index ->
