@@ -201,17 +201,19 @@ fun DetailScreen(
         userScrollEnabled = !state.fullScreen
     ) {
         item(key = "detail-info") {
+            // 信息区高度必须由内容撑开:此前用固定 height(infoHeight) + 子项 fillMaxHeight(),
+            // 标题/来源/地址(48dp)/简介/演职员/按钮合计约 320dp 远超 infoHeight≈247dp,
+            // 导致展开简介多出的行被裁(看似"展开无变化")、底部操作按钮被挤出(显示不全)。
+            // 改为外层自适应高度,海报单独固定 infoHeight 保证预览浮层 bounds 稳定。
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(infoHeight),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
             ) {
-                // 海报始终铺满信息区,原生预览播放器覆盖在其上,避免空黑框和 mm 尺寸溢出。
+                // 海报固定高度(不再 fillMaxHeight,否则外层 wrap 时会塌陷),原生预览播放器覆盖其上。
                 Box(
                     modifier = Modifier
                         .width(posterWidth)
-                        .fillMaxHeight()
+                        .height(infoHeight)
                         .clip(RoundedCornerShape(TvSpec.CornerCard))
                         .background(TvColors.PanelIdle, RoundedCornerShape(TvSpec.CornerCard))
                         .onGloballyPositioned { coordinates ->
@@ -242,7 +244,6 @@ fun DetailScreen(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
                         .padding(start = metrics.contentGap + 8.dp),
                     verticalArrangement = Arrangement.Top
                 ) {
@@ -281,15 +282,14 @@ fun DetailScreen(
                         )
                     }
                     if (state.des.isNotBlank()) {
-                        // 简介可点击展开/收起：用 Button 承载以获得遥控器焦点/OK 键响应，
-                        // tvPointerClickable 补充触屏/鼠标点击。折叠态限行并显示"展开"。
+                        // 简介可点击展开/收起：Miuix Button 的 clickable 已同时支持遥控器 OK
+                        // 与触屏点击。切勿再叠加 tvPointerClickable——触屏下两者各触发一次,
+                        // toggle 连切两次相互抵消,表现为"展开/收起毫无变化"。
                         var descExpanded by remember { mutableStateOf(false) }
                         val collapsedLines = if (metrics.compactHeight) 1 else 3
                         Button(
                             onClick = { descExpanded = !descExpanded },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .tvPointerClickable(onClick = { descExpanded = !descExpanded }),
+                            modifier = Modifier.fillMaxWidth(),
                             cornerRadius = TvSpec.CornerSm,
                             minWidth = 0.dp,
                             colors = ButtonColors(
@@ -527,24 +527,25 @@ private fun ActionButtons(
     modifier: Modifier = Modifier
 ) {
     val metrics = LocalTvLayoutMetrics.current
-    LazyRow(
+    // 仅 4 个固定按钮,用 Row 即可;LazyRow 在自适应高度容器里测量不可预测,
+    // 且信息区已由外层撑开,不再需要懒加载。
+    Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceSm)
+        horizontalArrangement = Arrangement.spacedBy(TvSpec.SpaceSm),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        item(key = "play") {
-            TvActionButton(
-                text = playText,
-                onClick = onPlay,
-                emphasized = true,
-                modifier = Modifier
-                    .width(if (metrics.compactHeight) 144.dp else 176.dp)
-                    .focusRequester(playFocusRequester)
-            )
-        }
-        item(key = "search") { TvActionButton("快速搜索", onQuickSearch) }
+        TvActionButton(
+            text = playText,
+            onClick = onPlay,
+            emphasized = true,
+            modifier = Modifier
+                .width(if (metrics.compactHeight) 144.dp else 176.dp)
+                .focusRequester(playFocusRequester)
+        )
+        TvActionButton("快速搜索", onQuickSearch)
         // 简介已在详情信息区展示,这里不再重复放"简介"按钮。
-        item(key = "collect") { TvActionButton(collectText, onCollect) }
-        item(key = "source") { TvActionButton("切源", onChangeSource) }
+        TvActionButton(collectText, onCollect)
+        TvActionButton("切源", onChangeSource)
     }
 }
 
