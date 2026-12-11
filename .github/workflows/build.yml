@@ -120,8 +120,22 @@ jobs:
       - name: 赋予 Gradle Wrapper 执行权限
         run: chmod +x ./gradlew
 
-      - name: 编译 Rust 核心并打包 TV/Mobile Release APK
-        run: ./gradlew assembleTvRelease assembleMobileRelease --no-daemon --stacktrace
+      - name: 性能卫生静态校验
+        run: |
+          # 数据层热路径禁止再出现"每次请求 newSingleThreadExecutor"造成的线程抖动。
+          if grep -n 'Executors\.newSingleThreadExecutor()' app/src/main/java/com/github/tvbox/kt/viewmodel/SourceViewModel.kt; then
+            echo "::error::SourceViewModel 热路径禁止裸 newSingleThreadExecutor(),请复用 spCallExecutor"
+            exit 1
+          fi
+          # 诊断线程必须懒创建:默认关闭日志落盘的设备不应常驻 cache-diag 线程。
+          if grep -n 'private val cacheDiagThread =' app/src/main/java/com/github/tvbox/kt/KtApp.kt; then
+            echo "::error::cacheDiagThread 必须 by lazy,避免冷启动常驻无用线程"
+            exit 1
+          fi
+          echo "OK  性能卫生校验通过"
+
+      - name: 运行 JVM 单元测试并打包 TV/Mobile Release APK
+        run: ./gradlew testTvReleaseUnitTest testMobileReleaseUnitTest assembleTvRelease assembleMobileRelease --no-daemon --stacktrace
 
       # TV 产出 v7a/arm64 两个 APK;Mobile 仅产出 arm64 一个 APK。
       - name: 校验三个 APK 的 ABI、包名与 native 库
