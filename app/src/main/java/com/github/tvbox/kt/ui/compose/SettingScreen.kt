@@ -105,6 +105,9 @@ fun SettingScreen(activity: BaseActivity) {
     val ijkCache = remember { mutableStateOf(boolText(Hawk.get(HawkConfig.IJK_CACHE_PLAY, false))) }
     val playCache = remember { mutableStateOf(boolText(Hawk.get(HawkConfig.PLAY_CACHE, false))) }
     val logDisk = remember { mutableStateOf(boolText(Hawk.get(HawkConfig.LOG_DISK, true))) }
+    val themeMode = remember {
+        mutableStateOf(Hawk.get(HawkConfig.THEME_MODE, ThemeMode.AUTO).coerceIn(ThemeMode.AUTO, ThemeMode.DARK))
+    }
 
     // 线路选择行是否显示 + 折叠状态
     val showLine = remember { mutableStateOf(HistoryHelper.isApiLineUrl(Hawk.get(HawkConfig.API_URL, ""))) }
@@ -223,6 +226,19 @@ fun SettingScreen(activity: BaseActivity) {
                     SettingGroupHeader("界面与弹幕", collapsed["display"] == true) { toggleSection("display") }
                     if (collapsed["display"] != true) {
                         SettingRowGroup {
+                            SettingRow("主题模式", ThemeMode.label(themeMode.value)) {
+                                showSingleChoice(
+                                    context,
+                                    "请选择主题模式",
+                                    listOf(ThemeMode.AUTO, ThemeMode.LIGHT, ThemeMode.DARK),
+                                    themeMode.value,
+                                    SettingDiff.int,
+                                    { ThemeMode.label(it) },
+                                ) { v ->
+                                    ThemeMode.set(v)
+                                    themeMode.value = v
+                                }
+                            }
                             SettingRow("首页推荐", homeRec.value) {
                                 showSingleChoice(context, "请选择首页列表数据", listOf(0, 1, 2),
                                     Hawk.get(HawkConfig.HOME_REC, HawkConfig.DEFAULT_HOME_REC), SettingDiff.int,

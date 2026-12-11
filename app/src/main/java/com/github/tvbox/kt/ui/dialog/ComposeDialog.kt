@@ -27,7 +27,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.ButtonColors
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +49,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.kt.R
+import com.github.tvbox.kt.ui.compose.AppTheme
 import com.github.tvbox.kt.ui.compose.TvColors
 import com.github.tvbox.kt.util.PlatformInput
 
@@ -121,12 +121,10 @@ abstract class ComposeDialog(
     abstract fun Content()
 }
 
-// 对话框是独立 ComposeView，拿不到 Activity 的 MiuixTheme，故自带一套标准 Miuix 深色配色。
-private val DialogColors = darkColorScheme()
-
+// 对话框是独立 ComposeView，但同样从 AppTheme 读取全局主题模式，避免与页面深浅色不一致。
 @Composable
 private fun DialogTheme(content: @Composable () -> Unit) {
-    MiuixTheme(colors = DialogColors, content = content)
+    AppTheme(content = content)
 }
 
 /**

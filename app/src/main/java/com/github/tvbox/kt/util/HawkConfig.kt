@@ -71,6 +71,7 @@ object HawkConfig {
     const val DANMU_RANDOM_COLOR = "danmu_random_color"
     const val DANMU_API = "danmu_api"
     const val SETTING_GROUP_COLLAPSED_PREFIX = "setting_group_collapsed_" // 设置页分组折叠状态
+    const val THEME_MODE = "theme_mode" // 0 自动 1 浅色 2 深色
 
     @JvmField
     var hotVodDelete = false

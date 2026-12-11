@@ -2,7 +2,10 @@ package com.github.tvbox.kt.ui.compose
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.PlatformInput
+import com.orhanobut.hawk.Hawk
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.defaultTextStyles
@@ -13,9 +16,35 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
  *
  * - 主色为 Miuix 标准蓝（深色 primary 0xFF277AF7 / 浅色 primary 0xFF3482FF），
  *   不再沿用旧 TVBox 的青绿强调色。
- * - TV 界面按深色设计（大屏远距离观看），因此 TV 永远深色；Mobile 跟随系统深浅色。
+ * - 主题模式由设置页统一控制：自动沿用旧规则（TV 深色 / Mobile 跟随系统），
+ *   手动浅色或深色时 TV 与 Mobile 都按用户选择生效。
  * - 字阶用 Miuix 默认 [defaultTextStyles]，与 Miuix 组件的默认排版一致。
  */
+
+/** 主题模式：0 自动、1 浅色、2 深色。全局 Compose 状态保证切换后所有页面立即重组。 */
+object ThemeMode {
+    const val AUTO = 0
+    const val LIGHT = 1
+    const val DARK = 2
+
+    private val currentState = mutableStateOf(
+        Hawk.get(HawkConfig.THEME_MODE, AUTO).coerceIn(AUTO, DARK)
+    )
+
+    val mode: Int get() = currentState.value
+
+    fun label(mode: Int): String = when (mode) {
+        LIGHT -> "浅色"
+        DARK -> "深色"
+        else -> "自动"
+    }
+
+    fun set(mode: Int) {
+        val safe = mode.coerceIn(AUTO, DARK)
+        Hawk.put(HawkConfig.THEME_MODE, safe)
+        currentState.value = safe
+    }
+}
 
 private val AppDarkColors = darkColorScheme()
 private val AppLightColors = lightColorScheme()
@@ -23,7 +52,12 @@ private val AppTextStyles = defaultTextStyles()
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    val useDark = PlatformInput.isTv || isSystemInDarkTheme()
+    val systemDark = isSystemInDarkTheme()
+    val useDark = when (ThemeMode.mode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        else -> PlatformInput.isTv || systemDark
+    }
     MiuixTheme(
         colors = if (useDark) AppDarkColors else AppLightColors,
         textStyles = AppTextStyles,
