@@ -1,7 +1,9 @@
 package com.github.tvbox.kt.ui.compose
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import com.github.tvbox.kt.util.HawkConfig
 import com.github.tvbox.kt.util.PlatformInput
@@ -61,8 +63,14 @@ fun AppTheme(content: @Composable () -> Unit) {
     MiuixTheme(
         colors = if (useDark) AppDarkColors else AppLightColors,
         textStyles = AppTextStyles,
-        content = content,
-    )
+    ) {
+        // 用高对比焦点 Indication 覆盖 Miuix 默认的弱反馈（焦点 alpha 仅 0.08~0.12）。
+        // 放在 MiuixTheme 内部,才能读到当前 colorScheme 派生焦点色。
+        // 所有 Miuix 组件与标准 clickable 统一响应遥控/鼠标/触摸三种输入。
+        CompositionLocalProvider(LocalIndication provides rememberTvFocusIndication()) {
+            content()
+        }
+    }
 }
 
 @Composable

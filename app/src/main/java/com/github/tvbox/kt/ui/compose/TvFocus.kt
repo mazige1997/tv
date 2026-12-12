@@ -1,120 +1,200 @@
 package com.github.tvbox.kt.ui.compose
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.HoverInteraction
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawOutline
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * TV 焦点视觉规范。
+ * TV 焦点交互规范——完全复用 Miuix 的 [Indication] 交互模型。
  *
- * 遥控器上下左右移动时，Miuix 的 Button/Card 只有 press indication（ripple），
- * D-pad 聚焦不会触发，因此过去"焦点在动但屏幕看不出来"。这里统一提供焦点态视觉：
- * 高对比描边 + 轻度提亮 + 轻微放大与阴影，让用户在 3~5 米观看距离也能明确知道当前项。
+ * 背景：Miuix 的 Button/Card 默认 Indication 同时响应 Focus(遥控/键盘)、
+ * Hover(鼠标)、Press(触摸/鼠标按下),但焦点 alpha 仅 0.08~0.12,在 TV 上
+ * 看不出焦点移动。这里提供同款交互模型、但对比度显著增强的 Indication,
+ * 通过 AppTheme 的 LocalIndication 全局注入——所有 Miuix 组件与标准
+ * clickable 组件自动统一,无需逐组件处理,三种输入方式视觉一致。
  *
- * 所有颜色从当前 Miuix 主题派生，深浅色/自定义主题自动生效；不写死色值、不做手写尺寸适配。
+ * 绘制只用 DrawScope.drawRect（成员函数,无 import 风险）与 Modifier 层,
+ * 不依赖 drawOutline。
  */
 object TvFocusSpec {
-    val RingWidth: Dp = 4.dp
-    val ScrimAlpha = 0.18f
-    const val Scale = 1.035f
-    val Elevation: Dp = 12.dp
+    /** 焦点态叠加透明度（深色/浅色），明显高于 Miuix 默认 0.08~0.12。 */
+    const val FocusAlphaDark = 0.30f
+    const val FocusAlphaLight = 0.22f
+    const val HoverAlpha = 0.12f
+    const val PressAlpha = 0.16f
+
+    /** 直播各面板 state 驱动的焦点描边宽度与提亮。 */
+    val StateRingWidth: Dp = 3.dp
+    const val StateScrimAlpha = 0.22f
 }
 
-/**
- * 给任意 TV 可聚焦项加统一的焦点视觉，并复用一次 onFocusChanged 回调。
- *
- * @param shape 与组件圆角保持一致，描边才不会错位。
- * @param onFocus 聚焦时回调业务层（分类切换、索引记录等），仅在从未聚焦变为聚焦时触发一次。
- */
-@Composable
-fun Modifier.tvFocusVisual(
-    shape: Shape,
-    onFocus: (() -> Unit)? = null,
-    enabled: Boolean = true,
-): Modifier = composed {
-    val currentOnFocus by rememberUpdatedState(onFocus)
-    var focused by remember { mutableStateOf(false) }
-    val ringColor = TvColors.FocusRing
-    val scrimColor = TvColors.FocusScrim
+private val FocusEnterSpring: SpringSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 380f)
+private val FocusExitSpring: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f)
 
-    this
-        .onFocusChanged { state ->
-            val nowFocused = enabled && state.isFocused
-            if (nowFocused != focused) {
-                focused = nowFocused
-                if (nowFocused) currentOnFocus?.invoke()
-            }
+/** 焦点交互色：深色主题提亮主色,浅色主题用主色,保证两种主题都高对比。 */
+private val TvFocusOverlay: Color
+    @Composable get() {
+        val scheme = MiuixTheme.colorScheme
+        return if (scheme.background.luminance() < 0.5f) {
+            lerp(scheme.primary, Color.White, 0.5f)
+        } else {
+            scheme.primary
         }
-        .graphicsLayer {
-            val targetScale = if (focused) TvFocusSpec.Scale else 1f
-            scaleX = targetScale
-            scaleY = targetScale
-            shadowElevation = if (focused) TvFocusSpec.Elevation.toPx() else 0f
-            this.shape = shape
-            clip = false
+    }
+
+/**
+ * 全局焦点 Indication。基于 MiuixIndication 同款交互收集逻辑,
+ * 对焦点/悬停/按压分别叠加主色,焦点最亮、按压次之,松手后归零。
+ */
+@Immutable
+class TvFocusIndication(
+    private val color: Color,
+    private val focusAlpha: Float,
+    private val hoverAlpha: Float,
+    private val pressAlpha: Float,
+) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode =
+        TvFocusIndicationNode(interactionSource, color, focusAlpha, hoverAlpha, pressAlpha)
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is TvFocusIndication) return false
+        return color == other.color &&
+            focusAlpha == other.focusAlpha &&
+            hoverAlpha == other.hoverAlpha &&
+            pressAlpha == other.pressAlpha
+    }
+
+    override fun hashCode(): Int {
+        var result = color.hashCode()
+        result = 31 * result + focusAlpha.hashCode()
+        result = 31 * result + hoverAlpha.hashCode()
+        result = 31 * result + pressAlpha.hashCode()
+        return result
+    }
+
+    private class TvFocusIndicationNode(
+        private val interactionSource: InteractionSource,
+        private val color: Color,
+        private val focusAlpha: Float,
+        private val hoverAlpha: Float,
+        private val pressAlpha: Float,
+    ) : Modifier.Node(), DrawModifierNode {
+        private var focused = false
+        private var hovered = false
+        private var pressed = false
+        private var animationJob: Job? = null
+        private val animatedAlpha = Animatable(0f)
+
+        private fun targetAlpha(): Float {
+            var alpha = 0f
+            if (focused) alpha += focusAlpha
+            if (hovered) alpha += hoverAlpha
+            if (pressed) alpha += pressAlpha
+            return alpha.coerceIn(0f, 1f)
         }
-        .drawWithContent {
-            drawContent()
-            if (focused) {
-                val outline = shape.createOutline(size, layoutDirection, this)
-                drawOutline(outline, color = scrimColor)
-                drawOutline(
-                    outline = outline,
-                    color = ringColor,
-                    style = Stroke(width = TvFocusSpec.RingWidth.toPx()),
+
+        private fun animateToTarget(entering: Boolean) {
+            animationJob?.cancel()
+            animationJob = coroutineScope.launch {
+                animatedAlpha.animateTo(
+                    targetValue = targetAlpha(),
+                    animationSpec = if (entering) FocusEnterSpring else FocusExitSpring,
                 )
             }
         }
+
+        override fun onAttach() {
+            coroutineScope.launch {
+                interactionSource.interactions.collect { interaction ->
+                    val wasActive = focused || hovered || pressed
+                    when (interaction) {
+                        is FocusInteraction.Focus -> focused = true
+                        is FocusInteraction.Unfocus -> focused = false
+                        is HoverInteraction.Enter -> hovered = true
+                        is HoverInteraction.Exit -> hovered = false
+                        is PressInteraction.Press -> pressed = true
+                        is PressInteraction.Release, is PressInteraction.Cancel -> pressed = false
+                        else -> return@collect
+                    }
+                    val nowActive = focused || hovered || pressed
+                    animateToTarget(entering = nowActive || !wasActive && !nowActive)
+                }
+            }
+        }
+
+        override fun ContentDrawScope.draw() {
+            val alpha = animatedAlpha.value
+            if (alpha > 0f) {
+                drawRect(color = color, alpha = alpha, size = size)
+            }
+            drawContent()
+        }
+    }
+}
+
+/** 在 AppTheme 中记住全局焦点 Indication,颜色随主题变化自动重建。 */
+@Composable
+fun rememberTvFocusIndication(): TvFocusIndication {
+    val overlay = TvFocusOverlay
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    return remember(overlay, isDark) {
+        TvFocusIndication(
+            color = overlay,
+            focusAlpha = if (isDark) TvFocusSpec.FocusAlphaDark else TvFocusSpec.FocusAlphaLight,
+            hoverAlpha = TvFocusSpec.HoverAlpha,
+            pressAlpha = TvFocusSpec.PressAlpha,
+        )
+    }
 }
 
 /**
- * 业务状态驱动的焦点视觉（直播面板专用）。
+ * 业务 state 驱动的焦点视觉（直播面板专用,按键被 Activity 消费,无 Compose focus）。
  *
- * 直播页的 D-pad 由 Activity 的 dispatchKeyEvent 消费，Compose 收不到 focus 事件，
- * 只能由 Activity 通过 [LivePlayUiState] 回写焦点索引。这里把同一套焦点外观
- * 应用在"被业务 state 标记为当前焦点"的项上，避免遥控器操作没有视觉反馈。
+ * 用 drawWithContent + drawRect 叠加提亮与描边,全部是稳定公开 API,不依赖 drawOutline。
+ *
+ * @param active 是否被业务状态标记为当前焦点项。
  */
 @Composable
-fun Modifier.tvFocusVisualState(
-    focused: Boolean,
-    shape: Shape,
-    enabled: Boolean = true,
-): Modifier {
-    val ringColor = TvColors.FocusRing
-    val scrimColor = TvColors.FocusScrim
-    return this
-        .graphicsLayer {
-            val active = focused && enabled
-            val targetScale = if (active) TvFocusSpec.Scale else 1f
-            scaleX = targetScale
-            scaleY = targetScale
-            shadowElevation = if (active) TvFocusSpec.Elevation.toPx() else 0f
-            this.shape = shape
-            clip = false
-        }
-        .drawWithContent {
-            drawContent()
-            if (focused && enabled) {
-                val outline = shape.createOutline(size, layoutDirection, this)
-                drawOutline(outline, color = scrimColor)
-                drawOutline(
-                    outline = outline,
-                    color = ringColor,
-                    style = Stroke(width = TvFocusSpec.RingWidth.toPx()),
-                )
-            }
-        }
+fun Modifier.tvFocusVisualState(active: Boolean): Modifier {
+    if (!active) return this
+    val scheme = MiuixTheme.colorScheme
+    val ringColor = if (scheme.background.luminance() < 0.5f) {
+        lerp(scheme.primary, Color.White, 0.5f)
+    } else {
+        scheme.primary
+    }
+    val scrimColor = scheme.primary.copy(alpha = TvFocusSpec.StateScrimAlpha)
+    return this.drawWithContent {
+        drawContent()
+        drawRect(color = scrimColor, size = size)
+        drawRect(
+            color = ringColor,
+            size = size,
+            style = Stroke(width = TvFocusSpec.StateRingWidth.toPx()),
+        )
+    }
 }

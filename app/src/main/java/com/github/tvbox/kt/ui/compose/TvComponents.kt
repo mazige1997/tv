@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -113,7 +114,6 @@ fun TvActionButton(
 
         modifier = modifier
             .height(TvSpec.ActionHeight)
-            .tvFocusVisual(shape = RoundedCornerShape(50), enabled = enabled)
             .tvPointerClickable(onClick = onClick, enabled = enabled),
         insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         cornerRadius = 50.dp,
@@ -134,7 +134,6 @@ fun TvIconButton(
 
         modifier = modifier
             .size(48.dp)
-            .tvFocusVisual(shape = RoundedCornerShape(50), enabled = true)
             .tvPointerClickable(onClick = onClick),
         insideMargin = PaddingValues(0.dp),
         cornerRadius = TvSpec.CornerMd,
@@ -162,7 +161,7 @@ fun TvListItem(
         modifier = modifier
             .fillMaxWidth()
             .height(if (compactHeight) 56.dp else 68.dp)
-            .tvFocusVisual(shape = RoundedCornerShape(TvSpec.CornerMd), onFocus = onFocus)
+            .onFocusChanged { if (it.isFocused) onFocus() }
             .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .tvPointerClickable(onClick = onClick),
@@ -228,7 +227,7 @@ fun TvFilterChip(
 
         modifier = modifier
             .height(if (compactHeight) 40.dp else TvSpec.ChipHeight)
-            .tvFocusVisual(shape = RoundedCornerShape(12.dp), onFocus = onFocus)
+            .onFocusChanged { if (it.isFocused) onFocus() }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .tvPointerClickable(onClick = onClick)) {
         Text(text = text, style = MiuixTheme.textStyles.button, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -257,7 +256,7 @@ fun TvMediaCard(
         modifier = Modifier
             .width(cardWidth)
             .height(cardHeight)
-            .tvFocusVisual(shape = PosterShape, onFocus = onFocus)
+            .onFocusChanged { if (it.isFocused) onFocus() }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .semantics {
                 contentDescription = description
@@ -376,7 +375,7 @@ fun TvPosterCard(
         modifier = modifier
             .width(cardWidth)
             .height(cardHeight)
-            .tvFocusVisual(shape = PosterShape, onFocus = onFocus)
+            .onFocusChanged { if (it.isFocused) onFocus() }
             .semantics {
                 contentDescription = description
                 role = Role.Button
@@ -476,7 +475,6 @@ fun TvFeaturedContent(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .tvFocusVisual(shape = RoundedCornerShape(TvSpec.CornerLg))
             .semantics {
                 contentDescription = name
                 role = Role.Button
@@ -597,7 +595,6 @@ fun TvQuickAction(
         modifier = modifier
             .width(if (showLabel) 76.dp else 52.dp)
             .height(if (compactHeight) 56.dp else 64.dp)
-            .tvFocusVisual(shape = RoundedCornerShape(TvSpec.CornerMd))
             .semantics {
                 contentDescription = label
                 role = Role.Button

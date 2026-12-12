@@ -2,7 +2,6 @@ package com.github.tvbox.kt.ui.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,20 +90,13 @@ object TvColors {
     val HintText: Color
         @Composable get() = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
-    /** 焦点描边：深色主题提亮主色，浅色主题用主色，保证遥控焦点在两种主题下都清晰。 */
-    val FocusRing: Color
-        @Composable get() {
-            val scheme = MiuixTheme.colorScheme
-            return if (scheme.background.luminance() < 0.5f) {
-                androidx.compose.ui.graphics.lerp(scheme.primary, Color.White, 0.45f)
-            } else {
-                scheme.primary
-            }
-        }
-
-    /** 焦点提亮：主色低透明度叠加，不遮挡海报/文字。 */
-    val FocusScrim: Color
-        @Composable get() = MiuixTheme.colorScheme.primary.copy(alpha = TvFocusSpec.ScrimAlpha)
+    // ---- 视频浮层专用色 ----
+    // 直播浮层压在明暗不定的视频画面上,必须用深色半透明底 + 白字保证可读性,
+    // 因此不跟随浅色主题。集中在此统一管理,避免各页面各自写死色值。
+    val VideoScrim: Color get() = Color(0xB3000000)
+    val VideoPanel: Color get() = Color(0xE6121418)
+    val VideoBadge: Color get() = Color(0x99000000)
+    val OnVideo: Color get() = Color.White
 }
 
 /** 分隔线：走 Miuix 的 dividerLine。 */

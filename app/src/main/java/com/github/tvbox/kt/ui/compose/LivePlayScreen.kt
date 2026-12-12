@@ -68,10 +68,6 @@ data class LivePlayCallbacks(
     val onPasswordCancel: () -> Unit,
 )
 
-private val LiveScrim = Color(0xB3000000)
-private val LivePanelBg = Color(0xE6121418)
-private val LiveBadgeBg = Color(0x99000000)
-
 /**
  * 直播播放页(Compose + Miuix):全屏播放器 + 频道/节目面板 + 设置面板 +
  * 底部节目条 + 时移控制条 + 换台遮罩 + 数字选台 + 密码弹窗。
@@ -149,7 +145,7 @@ fun LivePlayScreen(
                     .padding(top = 20.dp, start = 20.dp)
                     .tvPointerClickable(onClick = cb.onOpenChannelPanel),
                 cornerRadius = 10.dp,
-                colors = CardColors(color = LiveBadgeBg, contentColor = Color.White),
+                colors = CardColors(color = TvColors.VideoBadge, contentColor = Color.White),
             ) {
                 Text(
                     text = state.channelBigInfoText,
@@ -177,7 +173,7 @@ fun LivePlayScreen(
                     .align(Alignment.TopCenter)
                     .padding(top = 20.dp),
                 cornerRadius = 20.dp,
-                colors = CardColors(color = LiveBadgeBg, contentColor = Color.White),
+                colors = CardColors(color = TvColors.VideoBadge, contentColor = Color.White),
             ) {
                 Text(
                     text = state.rightTopChannelName + if (state.showRightTopHuikan) " · 回看中" else "",
@@ -211,7 +207,7 @@ private fun LiveTopStatus(state: LivePlayUiState, modifier: Modifier) {
         modifier = modifier
             .padding(top = 12.dp, end = 20.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(LiveBadgeBg)
+            .background(TvColors.VideoBadge)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -244,7 +240,7 @@ private fun LiveChannelPanel(
         modifier = modifier
             .fillMaxHeight()
             .width(if (state.showEpgInPanel) groupW + epgW else groupW + listW)
-            .background(LivePanelBg)
+            .background(TvColors.VideoPanel)
             .padding(vertical = 12.dp)
     ) {
         // 顶部 tab:频道列表 / 节目单
@@ -336,7 +332,7 @@ private fun LiveSettingPanel(
         modifier = modifier
             .fillMaxHeight()
             .width(groupW + itemW)
-            .background(LivePanelBg)
+            .background(TvColors.VideoPanel)
             .padding(vertical = 12.dp)
     ) {
         val groupListState = rememberLazyListState()
@@ -392,7 +388,6 @@ private fun LiveTabButton(text: String, selected: Boolean, onClick: () -> Unit) 
         onClick = onClick,
         modifier = Modifier
             .height(38.dp)
-            .tvFocusVisual(shape = RoundedCornerShape(8.dp))
             .tvPointerClickable(onClick = onClick),
         cornerRadius = 8.dp,
         minWidth = 0.dp,
@@ -422,7 +417,7 @@ private fun LiveSelectableRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (compact) 40.dp else 48.dp)
-            .tvFocusVisualState(focused = focused, shape = RoundedCornerShape(8.dp))
+            .tvFocusVisualState(active = focused)
             .tvPointerClickable(onClick = onClick),
         cornerRadius = 8.dp,
         colors = CardColors(
@@ -461,7 +456,7 @@ private fun LiveChannelRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (large) 46.dp else 42.dp)
-            .tvFocusVisualState(focused = focused, shape = RoundedCornerShape(8.dp))
+            .tvFocusVisualState(active = focused)
             .tvPointerClickable(onClick = onClick),
         cornerRadius = 8.dp,
         colors = CardColors(color = c.surfaceVariant, contentColor = c.onSurfaceVariantSummary),
@@ -505,7 +500,7 @@ private fun LiveEpgRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (large) 52.dp else 46.dp)
-            .tvFocusVisualState(focused = focused, shape = RoundedCornerShape(8.dp))
+            .tvFocusVisualState(active = focused)
             .tvPointerClickable(onClick = onClick),
         cornerRadius = 8.dp,
         colors = CardColors(color = bg, contentColor = c.onSurfaceVariantSummary),
@@ -544,7 +539,7 @@ private fun LiveBottomBar(
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 16.dp),
         cornerRadius = 14.dp,
-        colors = CardColors(color = LivePanelBg, contentColor = Color.White),
+        colors = CardColors(color = TvColors.VideoPanel, contentColor = Color.White),
     ) {
         Row(
             modifier = Modifier
@@ -646,7 +641,7 @@ private fun LiveProgressControls(
             .fillMaxWidth()
             .padding(horizontal = 40.dp, vertical = 20.dp),
         cornerRadius = 14.dp,
-        colors = CardColors(color = LivePanelBg, contentColor = Color.White),
+        colors = CardColors(color = TvColors.VideoPanel, contentColor = Color.White),
     ) {
         Row(
             modifier = Modifier
