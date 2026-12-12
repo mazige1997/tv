@@ -1,6 +1,7 @@
 package com.github.tvbox.kt.ui.compose
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,12 +42,14 @@ fun SettingRow(
             title = label,
             checked = checked,
             onCheckedChange = { onClick() },
+            modifier = Modifier.tvFocusVisual(shape = RoundedCornerShape(TvSpec.CornerSm)),
             insideMargin = margins,
         )
     } else {
         ArrowPreference(
             title = label,
             onClick = onClick,
+            modifier = Modifier.tvFocusVisual(shape = RoundedCornerShape(TvSpec.CornerSm)),
             insideMargin = margins,
             endActions = {
                 if (!value.isNullOrBlank()) {
@@ -86,6 +89,7 @@ fun SettingGroupHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .tvFocusVisual(shape = RoundedCornerShape(TvSpec.CornerSm))
             .tvPointerClickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically

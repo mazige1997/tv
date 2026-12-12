@@ -297,7 +297,7 @@ private fun LiveChannelPanel(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     itemsIndexed(state.epgs, key = { _, e -> e.index }) { _, e ->
-                        LiveEpgRow(e, large) { cb.onEpgClick(e.index) }
+                        LiveEpgRow(e, large, state.focusedEpg == e.index) { cb.onEpgClick(e.index) }
                     }
                 }
             } else {
@@ -315,7 +315,7 @@ private fun LiveChannelPanel(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     itemsIndexed(state.channels, key = { _, ch -> ch.index }) { _, ch ->
-                        LiveChannelRow(ch, large) { cb.onChannelClick(ch.index) }
+                        LiveChannelRow(ch, large, state.focusedChannel == ch.index) { cb.onChannelClick(ch.index) }
                     }
                 }
             }
@@ -355,7 +355,7 @@ private fun LiveSettingPanel(
                 LiveSelectableRow(
                     text = g.name,
                     selected = g.index == state.selectedSettingGroup,
-                    focused = false,
+                    focused = state.focusedSettingGroup == g.index,
                     compact = !large,
                     onClick = { cb.onSettingGroupClick(g.index) },
                 )
@@ -377,7 +377,7 @@ private fun LiveSettingPanel(
                 LiveSelectableRow(
                     text = i.name,
                     selected = i.index == state.selectedSettingItem || i.selected,
-                    focused = false,
+                    focused = state.focusedSettingItem == i.index,
                     compact = !large,
                     onClick = { cb.onSettingItemClick(i.index) },
                 )
@@ -392,6 +392,7 @@ private fun LiveTabButton(text: String, selected: Boolean, onClick: () -> Unit) 
         onClick = onClick,
         modifier = Modifier
             .height(38.dp)
+            .tvFocusVisual(shape = RoundedCornerShape(8.dp))
             .tvPointerClickable(onClick = onClick),
         cornerRadius = 8.dp,
         minWidth = 0.dp,
@@ -421,6 +422,7 @@ private fun LiveSelectableRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (compact) 40.dp else 48.dp)
+            .tvFocusVisualState(focused = focused, shape = RoundedCornerShape(8.dp))
             .tvPointerClickable(onClick = onClick),
         cornerRadius = 8.dp,
         colors = CardColors(
@@ -447,13 +449,19 @@ private fun LiveSelectableRow(
 }
 
 @Composable
-private fun LiveChannelRow(ch: LiveChannelUi, large: Boolean, onClick: () -> Unit) {
+private fun LiveChannelRow(
+    ch: LiveChannelUi,
+    large: Boolean,
+    focused: Boolean,
+    onClick: () -> Unit,
+) {
     val c = MiuixTheme.colorScheme
     Card(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .height(if (large) 46.dp else 42.dp)
+            .tvFocusVisualState(focused = focused, shape = RoundedCornerShape(8.dp))
             .tvPointerClickable(onClick = onClick),
         cornerRadius = 8.dp,
         colors = CardColors(color = c.surfaceVariant, contentColor = c.onSurfaceVariantSummary),
@@ -481,7 +489,12 @@ private fun LiveChannelRow(ch: LiveChannelUi, large: Boolean, onClick: () -> Uni
 }
 
 @Composable
-private fun LiveEpgRow(e: LiveEpgUi, large: Boolean, onClick: () -> Unit) {
+private fun LiveEpgRow(
+    e: LiveEpgUi,
+    large: Boolean,
+    focused: Boolean,
+    onClick: () -> Unit,
+) {
     val c = MiuixTheme.colorScheme
     val bg = when {
         e.isPlaying -> c.primaryContainer
@@ -492,6 +505,7 @@ private fun LiveEpgRow(e: LiveEpgUi, large: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(if (large) 52.dp else 46.dp)
+            .tvFocusVisualState(focused = focused, shape = RoundedCornerShape(8.dp))
             .tvPointerClickable(onClick = onClick),
         cornerRadius = 8.dp,
         colors = CardColors(color = bg, contentColor = c.onSurfaceVariantSummary),

@@ -68,14 +68,17 @@ class LivePlayUiState {
     // ---- EPG ----
     val epgs = mutableStateListOf<LiveEpgUi>()
     var selectedEpg by mutableStateOf(-1)
+    var focusedEpg by mutableStateOf(-1)
     var epgHasData by mutableStateOf(false)
     var epgCanBack by mutableStateOf(false)
 
     // ---- 设置面板 ----
     val settingGroups = mutableStateListOf<LiveSettingGroupUi>()
     var selectedSettingGroup by mutableStateOf(-1)
+    var focusedSettingGroup by mutableStateOf(-1)
     val settingItems = mutableStateListOf<LiveSettingItemUi>()
     var selectedSettingItem by mutableStateOf(-1)
+    var focusedSettingItem by mutableStateOf(-1)
 
     // ---- 面板可见性 ----
     var showChannelPanel by mutableStateOf(false)

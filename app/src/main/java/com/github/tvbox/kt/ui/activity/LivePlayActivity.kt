@@ -451,18 +451,21 @@ class LivePlayActivity : BaseActivity() {
             }) },
             onSelected = { ui.selectedEpg = it; refreshEpgSnapshot() },
             onCanBack = { ui.epgCanBack = it },
+            onFocused = { ui.focusedEpg = it },
         )
         liveSettingGroupAdapter = LiveAdapterProxy(
             onData = { list -> ui.settingGroups.clear(); ui.settingGroups.addAll(list.map { g ->
                 com.github.tvbox.kt.ui.compose.LiveSettingGroupUi(g.groupIndex, g.groupName ?: "")
             }) },
             onSelected = { ui.selectedSettingGroup = it },
+            onFocused = { ui.focusedSettingGroup = it },
         )
         liveSettingItemAdapter = LiveAdapterProxy(
             onData = { list -> ui.settingItems.clear(); ui.settingItems.addAll(list.mapIndexed { idx, item ->
                 com.github.tvbox.kt.ui.compose.LiveSettingItemUi(idx, item.itemName ?: "", item.isItemSelected())
             }) },
             onSelected = { ui.selectedSettingItem = it },
+            onFocused = { ui.focusedSettingItem = it },
         )
 
         // ---- 播放器(真实 View) ----

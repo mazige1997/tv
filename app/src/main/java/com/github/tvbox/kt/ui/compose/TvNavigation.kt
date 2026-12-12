@@ -29,7 +29,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -76,6 +75,7 @@ fun TvHomeStatusBar(
             onClick = onSiteClick,
             modifier = Modifier
                 .widthIn(max = 360.dp)
+                .tvFocusVisual(shape = RoundedCornerShape(TvSpec.CornerMd))
                 .tvPointerClickable(onClick = onSiteClick, onLongClick = onSiteLongClick),
             cornerRadius = TvSpec.CornerMd,
             minWidth = 0.dp,
@@ -258,7 +258,10 @@ private fun TvTab(
     val colors = MiuixTheme.colorScheme
     Button(
         onClick = onClick,
-        modifier = modifier.onFocusChanged { if (it.isFocused) onFocus() },
+        modifier = modifier.tvFocusVisual(
+            shape = RoundedCornerShape(TvSpec.CornerMd),
+            onFocus = onFocus,
+        ),
         cornerRadius = TvSpec.CornerMd,
         minWidth = 0.dp,
         minHeight = 0.dp,

@@ -2,6 +2,7 @@ package com.github.tvbox.kt.ui.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,6 +90,21 @@ object TvColors {
         @Composable get() = MiuixTheme.colorScheme.errorContainer
     val HintText: Color
         @Composable get() = MiuixTheme.colorScheme.onSurfaceVariantSummary
+
+    /** 焦点描边：深色主题提亮主色，浅色主题用主色，保证遥控焦点在两种主题下都清晰。 */
+    val FocusRing: Color
+        @Composable get() {
+            val scheme = MiuixTheme.colorScheme
+            return if (scheme.background.luminance() < 0.5f) {
+                androidx.compose.ui.graphics.lerp(scheme.primary, Color.White, 0.45f)
+            } else {
+                scheme.primary
+            }
+        }
+
+    /** 焦点提亮：主色低透明度叠加，不遮挡海报/文字。 */
+    val FocusScrim: Color
+        @Composable get() = MiuixTheme.colorScheme.primary.copy(alpha = TvFocusSpec.ScrimAlpha)
 }
 
 /** 分隔线：走 Miuix 的 dividerLine。 */
