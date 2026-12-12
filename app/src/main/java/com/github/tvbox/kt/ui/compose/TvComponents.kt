@@ -256,7 +256,7 @@ fun TvMediaCard(
         modifier = Modifier
             .width(cardWidth)
             .height(cardHeight)
-            .onFocusChanged { if (it.isFocused) onFocus() }
+            .tvFocusRing(onFocus = onFocus)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .semantics {
                 contentDescription = description
@@ -375,7 +375,7 @@ fun TvPosterCard(
         modifier = modifier
             .width(cardWidth)
             .height(cardHeight)
-            .onFocusChanged { if (it.isFocused) onFocus() }
+            .tvFocusRing(onFocus = onFocus)
             .semantics {
                 contentDescription = description
                 role = Role.Button
@@ -475,6 +475,7 @@ fun TvFeaturedContent(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
+            .tvFocusRing()
             .semantics {
                 contentDescription = name
                 role = Role.Button

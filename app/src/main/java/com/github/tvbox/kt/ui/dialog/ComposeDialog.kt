@@ -140,8 +140,10 @@ private fun DialogSurface(scrollable: Boolean = true, content: @Composable () ->
     val shape = RoundedCornerShape(16.dp)
     val widthModifier = if (PlatformInput.isTv) Modifier.width(480.dp) else Modifier.fillMaxWidth()
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    // TV 屏幕高、观看距离远，面板上限只按屏高 90% 约束，不再压到 600dp,
+    // 否则配置弹窗的二维码 + 输入框 + 按钮总高超限，二维码会被底部裁切。
     val maxHeight = if (screenHeightDp > 0) {
-        minOf(600.dp, screenHeightDp.dp * 0.9f)
+        screenHeightDp.dp * 0.9f
     } else {
         600.dp
     }

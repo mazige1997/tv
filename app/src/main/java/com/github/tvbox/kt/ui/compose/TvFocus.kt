@@ -11,10 +11,16 @@ import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.lerp
@@ -197,4 +203,54 @@ fun Modifier.tvFocusVisualState(active: Boolean): Modifier {
             style = Stroke(width = TvFocusSpec.StateRingWidth.toPx()),
         )
     }
+}
+
+/**
+ * 图片卡专用的焦点视觉——描边必须画在内容"之上"。
+ *
+ * 全局 [TvFocusIndication] 的提亮层画在 drawContent() 之前（内容下面）,
+ * 对纯色按钮/列表项有效,但海报卡内容是一张铺满的图片,会把提亮层完全盖住,
+ * 导致遥控器焦点"看不见"。此函数把高对比描边与提亮画在内容之上,并轻微放大,
+ * 由 Compose 焦点状态驱动,专供海报/剧集等铺满图片的卡片使用。
+ *
+ * @param onFocus 聚焦时的业务回调（首页用它回写当前索引）,保持与原 onFocusChanged 一致。
+ */
+@Composable
+fun Modifier.tvFocusRing(onFocus: () -> Unit = {}): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    val scheme = MiuixTheme.colorScheme
+    val ringColor = if (scheme.background.luminance() < 0.5f) {
+        lerp(scheme.primary, Color.White, 0.55f)
+    } else {
+        scheme.primary
+    }
+    return this
+        .onFocusChanged { state ->
+            focused = state.isFocused
+            if (state.isFocused) onFocus()
+        }
+        .graphicsLayer {
+            val scale = if (focused) 1.035f else 1f
+            scaleX = scale
+            scaleY = scale
+        }
+        .drawWithContent {
+            drawContent()
+            if (focused) {
+                val radius = CornerRadius(TvSpec.CornerCard.toPx())
+                // 内容之上的提亮层：让暗色海报也能明显变亮。
+                drawRoundRect(
+                    color = ringColor.copy(alpha = TvFocusSpec.StateScrimAlpha),
+                    size = size,
+                    cornerRadius = radius,
+                )
+                // 高对比圆角描边：贴合卡片圆角，明确框出当前焦点项的边界。
+                drawRoundRect(
+                    color = ringColor,
+                    size = size,
+                    cornerRadius = radius,
+                    style = Stroke(width = TvFocusSpec.StateRingWidth.toPx() * 1.5f),
+                )
+            }
+        }
 }

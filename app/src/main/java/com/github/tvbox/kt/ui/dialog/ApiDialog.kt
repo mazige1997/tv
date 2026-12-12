@@ -143,21 +143,22 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
         val bitmap = remember(address, qrPx) {
             QRCodeGen.generateBitmap(address + "api.html", qrPx, qrPx)
         }
+        // 二维码放到说明文字上方，与小窗高度无关，不会再被面板底部裁掉。
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "配置二维码",
+                modifier = Modifier.size(144.dp)
+            )
+        } else {
+            DialogText("二维码生成失败", hint = true)
+        }
         Text(
             text = "手机/电脑扫描上方二维码或者直接浏览器访问地址\n$address",
             color = TvColors.HintText,
             style = MiuixTheme.textStyles.footnote2,
             lineHeight = 18.sp
         )
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = "配置二维码",
-                modifier = Modifier.size(160.dp)
-            )
-        } else {
-            DialogText("二维码生成失败", hint = true)
-        }
     }
 
     private fun showHistory() {
