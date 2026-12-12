@@ -453,8 +453,20 @@ object DanmakuApi {
         return -1
     }
 
+    /**
+     * 弹幕服务异常时可能返回 HTTP 200 + HTML 错误页(如 <!DOCTYPE html>)、限流文本等。
+     * 直接 JSONObject(body) 会抛 JSONException,上层 catch 打日志并触发无意义的降级
+     * 请求,造成错误日志刷屏 + 网络往返浪费(真机日志里同一错误重复几十次)。
+     * 只有以 { 或 [ 开头的内容才交给 JSON 解析,其余一律按"无数据"处理。
+     */
+    private fun looksLikeJson(body: String?): Boolean {
+        if (body.isNullOrBlank()) return false
+        val trimmed = body.trim()
+        return trimmed.startsWith("{") || trimmed.startsWith("[")
+    }
+
     private fun findAnimeId(body: String): String {
-        if (body.isBlank()) return ""
+        if (!looksLikeJson(body)) return ""
         val `object` = JSONObject(body)
         var array = `object`.optJSONArray("animes")
         if (array == null) array = `object`.optJSONArray("anime")
@@ -471,9 +483,10 @@ object DanmakuApi {
     }
 
     private fun findEpisode(body: String, episode: String?, allowMovieFallback: Boolean): EpisodeMatch? {
-        // 弹幕服务可能返回 HTTP 200 + 空 body(限流/被拦截),JSONObject("") 会抛
-        // "End of input at character 0",这里直接视为未匹配,不制造解析错误日志。
-        if (body.isBlank()) return null
+        // 弹幕服务可能返回 HTTP 200 + 空 body / HTML 错误页 / 限流文本,
+        // 直接 JSONObject(body) 会抛异常并被外层 catch 转成错误日志 + 降级请求。
+        // 这里统一在入口识别,非 JSON 一律视为未匹配,不制造异常。
+        if (!looksLikeJson(body)) return null
         val `object` = JSONObject(body)
         val episodeList = findEpisodeList(`object`)
         val episodes = episodeList?.episodes
@@ -502,7 +515,7 @@ object DanmakuApi {
     }
 
     private fun findEpisodeFromSearchEpisodes(body: String, episode: String?): EpisodeMatch? {
-        if (body.isBlank()) return null
+        if (!looksLikeJson(body)) return null
         val match = findEpisode(body, episode, false)
         if (match != null) return match
         val movieFallback = findMovieFallback(JSONObject(body), episode)
@@ -571,6 +584,7 @@ object DanmakuApi {
     }
 
     private fun isSearchEpisodesMovieResult(body: String): Boolean {
+        if (!looksLikeJson(body)) return false
         try {
             val `object` = JSONObject(body)
             var animes = `object`.optJSONArray("animes")
@@ -779,7 +793,7 @@ object DanmakuApi {
     }
 
     private fun parseBuiltinSearchList(body: String, baseUrl: String): List<DanmuSearchResult> {
-        if (body.isBlank()) return ArrayList()
+        if (!looksLikeJson(body)) return ArrayList()
         if (NativeCore.available) {
             try {
                 val parsed = resultsFromRustJson(NativeCore.parseBuiltinDanmuSearchList(body, baseUrl))
