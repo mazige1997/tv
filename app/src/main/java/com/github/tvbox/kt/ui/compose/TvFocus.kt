@@ -47,14 +47,17 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  */
 object TvFocusSpec {
     /** 焦点态叠加透明度（深色/浅色），明显高于 Miuix 默认 0.08~0.12。 */
-    const val FocusAlphaDark = 0.30f
-    const val FocusAlphaLight = 0.22f
-    const val HoverAlpha = 0.12f
-    const val PressAlpha = 0.16f
+    const val FocusAlphaDark = 0.38f
+    const val FocusAlphaLight = 0.32f
+    const val HoverAlpha = 0.14f
+    const val PressAlpha = 0.18f
+
+    /** 全局 Indication 画在内容之上的焦点描边宽度——浅色主题下也必须看清边界。 */
+    val GlobalRingWidth: Dp = 3.dp
 
     /** 直播各面板 state 驱动的焦点描边宽度与提亮。 */
-    val StateRingWidth: Dp = 3.dp
-    const val StateScrimAlpha = 0.22f
+    val StateRingWidth: Dp = 4.dp
+    const val StateScrimAlpha = 0.30f
 }
 
 private val FocusEnterSpring: SpringSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 380f)
@@ -155,9 +158,21 @@ class TvFocusIndication(
         override fun ContentDrawScope.draw() {
             val alpha = animatedAlpha.value
             if (alpha > 0f) {
-                drawRect(color = color, alpha = alpha, size = size)
+                // 内容之下的提亮（轻量，不遮挡文字）。
+                drawRect(color = color, alpha = alpha * 0.4f, size = size)
             }
             drawContent()
+            if (alpha > 0f) {
+                // 内容之上的醒目描边——浅色主题下也能看清焦点边界。
+                // 用焦点强度驱动描边 alpha：focus 时接近不透明，hover/press 逐级减弱。
+                val ringAlpha = (alpha / focusAlpha).coerceIn(0f, 1f)
+                drawRect(
+                    color = color,
+                    alpha = ringAlpha,
+                    size = size,
+                    style = Stroke(width = TvFocusSpec.GlobalRingWidth.toPx()),
+                )
+            }
         }
     }
 }
