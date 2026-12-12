@@ -140,10 +140,10 @@ private fun DialogSurface(scrollable: Boolean = true, content: @Composable () ->
     val shape = RoundedCornerShape(16.dp)
     val widthModifier = if (PlatformInput.isTv) Modifier.width(480.dp) else Modifier.fillMaxWidth()
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
-    // TV 屏幕高、观看距离远，面板上限只按屏高 90% 约束，不再压到 600dp,
-    // 否则配置弹窗的二维码 + 输入框 + 按钮总高超限，二维码会被底部裁切。
+    // 面板上限放宽到屏高 96%：配合 ApiDialog 二维码横排，
+    // 配置弹窗全部内容一屏放得下，不再触发 verticalScroll 压缩/裁切二维码。
     val maxHeight = if (screenHeightDp > 0) {
-        screenHeightDp.dp * 0.9f
+        screenHeightDp.dp * 0.96f
     } else {
         600.dp
     }
@@ -161,7 +161,7 @@ private fun DialogSurface(scrollable: Boolean = true, content: @Composable () ->
         .border(1.dp, TvColors.StrokeIdle, shape)
         .padding(20.dp)
     if (scrollable) modifier = modifier.verticalScroll(rememberScrollState())
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         content()
     }
 }

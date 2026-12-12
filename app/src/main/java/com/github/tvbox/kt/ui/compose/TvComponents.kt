@@ -28,7 +28,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -161,7 +160,7 @@ fun TvListItem(
         modifier = modifier
             .fillMaxWidth()
             .height(if (compactHeight) 56.dp else 68.dp)
-            .onFocusChanged { if (it.isFocused) onFocus() }
+            .tvFocusRing(onFocus = onFocus)
             .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .tvPointerClickable(onClick = onClick),
@@ -227,7 +226,7 @@ fun TvFilterChip(
 
         modifier = modifier
             .height(if (compactHeight) 40.dp else TvSpec.ChipHeight)
-            .onFocusChanged { if (it.isFocused) onFocus() }
+            .tvFocusRing(onFocus = onFocus)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .tvPointerClickable(onClick = onClick)) {
         Text(text = text, style = MiuixTheme.textStyles.button, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -596,6 +595,7 @@ fun TvQuickAction(
         modifier = modifier
             .width(if (showLabel) 76.dp else 52.dp)
             .height(if (compactHeight) 56.dp else 64.dp)
+            .tvFocusRing()
             .semantics {
                 contentDescription = label
                 role = Role.Button

@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.text.KeyboardActions
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
@@ -139,26 +142,31 @@ class ApiDialog(context: Context) : ComposeDialog(context) {
     @Composable
     private fun QRCodeBlock() {
         val address = ControlManager.get().getAddress(false)
-        val qrPx = with(LocalDensity.current) { 240.dp.roundToPx() }.coerceAtLeast(480)
+        val qrPx = with(LocalDensity.current) { 112.dp.roundToPx() }.coerceAtLeast(360)
         val bitmap = remember(address, qrPx) {
             QRCodeGen.generateBitmap(address + "api.html", qrPx, qrPx)
         }
-        // 二维码放到说明文字上方，与小窗高度无关，不会再被面板底部裁掉。
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = "配置二维码",
-                modifier = Modifier.size(144.dp)
+        // 二维码与说明横排,把这一块的高度从 ~184dp 压到 112dp,
+        // 让整个配置面板一屏放得下,不再触发 verticalScroll 把二维码裁掉/压扁。
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "配置二维码",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(112.dp)
+                )
+            } else {
+                DialogText("二维码生成失败", hint = true)
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = "扫码配置或浏览器访问:\n$address",
+                color = TvColors.HintText,
+                style = MiuixTheme.textStyles.footnote2,
+                lineHeight = 20.sp
             )
-        } else {
-            DialogText("二维码生成失败", hint = true)
         }
-        Text(
-            text = "手机/电脑扫描上方二维码或者直接浏览器访问地址\n$address",
-            color = TvColors.HintText,
-            style = MiuixTheme.textStyles.footnote2,
-            lineHeight = 18.sp
-        )
     }
 
     private fun showHistory() {

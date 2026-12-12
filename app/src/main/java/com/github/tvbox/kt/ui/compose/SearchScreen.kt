@@ -416,7 +416,7 @@ private fun SearchPosterCard(video: SearchVideoUi, onClick: () -> Unit) {
             .clip(shape)
             .background(if (focused) MiuixTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
             .border(
-                width = if (focused) 2.dp else 0.dp,
+                width = if (focused) 3.dp else 0.dp,
                 color = if (focused) MiuixTheme.colorScheme.primary else Color.Transparent,
                 shape = shape
             )
@@ -464,7 +464,7 @@ private fun SearchListRow(video: SearchVideoUi, onClick: () -> Unit) {
             .clip(shape)
             .background(if (focused) MiuixTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
             .border(
-                width = if (focused) 2.dp else 0.dp,
+                width = if (focused) 3.dp else 0.dp,
                 color = if (focused) MiuixTheme.colorScheme.primary else Color.Transparent,
                 shape = shape
             )
