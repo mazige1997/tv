@@ -2417,11 +2417,13 @@ class LivePlayActivity : BaseActivity() {
         return null
     }
 
-    private fun getNextChannel(direction: Int): Array<Int> {
-        var channelGroupIndex = currentChannelGroupIndex
-        var liveChannelIndex = currentLiveChannelIndex
-
-        //跨选分组模式下跳过加密频道分组（遥控器上下键换台/超时换源）
+    /**
+     * 从给定位置沿 direction 推进一个频道条目，保留原有的分组边界回绕、跨组与加密分组跳过逻辑。
+     * 起点组 [group] 同时作为跨组遍历一圈的终止参照（等价于原实现里的 currentChannelGroupIndex）。
+     */
+    private fun advanceChannel(group: Int, index: Int, direction: Int): Array<Int> {
+        var channelGroupIndex = group
+        var liveChannelIndex = index
         if (direction > 0) {
             liveChannelIndex++
             if (liveChannelIndex >= getLiveChannels(channelGroupIndex).size) {
@@ -2434,10 +2436,10 @@ class LivePlayActivity : BaseActivity() {
                         if (channelGroupIndex >= liveChannelGroupList.size) channelGroupIndex = 0
                         if (++loopCount >= liveChannelGroupList.size) {
                             // 已遍历全部分组仍未找到无密码分组，回退到不跨组行为
-                            channelGroupIndex = currentChannelGroupIndex
+                            channelGroupIndex = group
                             break
                         }
-                    } while (!liveChannelGroupList[channelGroupIndex].groupPassword.isNullOrEmpty() || channelGroupIndex == currentChannelGroupIndex)
+                    } while (!liveChannelGroupList[channelGroupIndex].groupPassword.isNullOrEmpty() || channelGroupIndex == group)
                 }
             }
         } else {
@@ -2451,16 +2453,45 @@ class LivePlayActivity : BaseActivity() {
                         if (channelGroupIndex < 0) channelGroupIndex = liveChannelGroupList.size - 1
                         if (++loopCount >= liveChannelGroupList.size) {
                             // 已遍历全部分组仍未找到无密码分组，回退到不跨组行为
-                            channelGroupIndex = currentChannelGroupIndex
+                            channelGroupIndex = group
                             break
                         }
-                    } while (!liveChannelGroupList[channelGroupIndex].groupPassword.isNullOrEmpty() || channelGroupIndex == currentChannelGroupIndex)
+                    } while (!liveChannelGroupList[channelGroupIndex].groupPassword.isNullOrEmpty() || channelGroupIndex == group)
                 }
                 liveChannelIndex = getLiveChannels(channelGroupIndex).size - 1
             }
         }
-
         return arrayOf(channelGroupIndex, liveChannelIndex)
+    }
+
+    private fun getNextChannel(direction: Int): Array<Int> {
+        val startGroup = currentChannelGroupIndex
+        val startIndex = currentLiveChannelIndex
+        val currentName = currentLiveChannelItem?.getChannelName()
+        // 无当前台名时退化为原始的单步推进
+        if (currentName.isNullOrEmpty()) return advanceChannel(startGroup, startIndex, direction)
+
+        // 用户诉求：一个台有多个线路时，上下键应切到"下一个台"，而不是同台的下一个线路。
+        // 若数据源未把同名台的多线路合并（拆成多个同名频道条目），逐条推进就会停在同台上，
+        // 因此这里连续跳过与当前同名的条目，直到遇到不同名的台。数据已正确合并时，
+        // 下一个条目本就不同名，行为与原实现完全一致。
+        var channelGroupIndex = startGroup
+        var liveChannelIndex = startIndex
+        var totalChannels = 0
+        for (g in liveChannelGroupList.indices) totalChannels += getLiveChannels(g).size
+        val firstStep = advanceChannel(startGroup, startIndex, direction)
+        var guard = 0
+        while (guard++ < maxOf(totalChannels, 1)) {
+            val next = advanceChannel(channelGroupIndex, liveChannelIndex, direction)
+            channelGroupIndex = next[0]
+            liveChannelIndex = next[1]
+            val channel = getLiveChannels(channelGroupIndex).getOrNull(liveChannelIndex) ?: continue
+            if (channel.getChannelName() != currentName) {
+                return arrayOf(channelGroupIndex, liveChannelIndex)
+            }
+        }
+        // 兜底：极端情况下所有条目都同名，返回第一步结果，保证按上下键仍有响应
+        return firstStep
     }
 
     private fun getFirstNoPasswordChannelGroup(): Int {
