@@ -1580,16 +1580,21 @@ class LivePlayActivity : BaseActivity() {
         daylist.groupIndex = 0
         daylist.groupName = day
         liveDayList.add(daylist)
-        // Compose 代理适配器不会像原 RecyclerView.Adapter 那样从 XML 自带数据源,
-        // 必须显式灌入,否则 initEpgDateView() 选中的 0 取不到 item,showBottomEpg() 会 NPE。
-        liveEpgDateAdapter?.setNewData(liveDayList)
     }
 
     //kens 7天回放数据绑定和展示
     //kens 7天回放数据绑定和展示(Compose 版:仅保留单一日期选择状态)
     private fun initEpgDateView() {
+        // 还原重构前逻辑:EPG 日期代理要的是 LiveEpgDate(不是回放日期 LiveDayListGroup)。
+        // 这里只保留"当天"一项,灌入后 getItem(0) 才有值,showBottomEpg()/key 计算不会 NPE。
         if (liveEpgDateAdapter?.data.isNullOrEmpty()) {
-            liveEpgDateAdapter?.setNewData(liveDayList)
+            val calendar = Calendar.getInstance()
+            calendar.time = Date()
+            val epgDate = LiveEpgDate()
+            epgDate.index = 0
+            epgDate.datePresented = formatDate1.format(calendar.time)
+            epgDate.dateParamVal = calendar.time
+            liveEpgDateAdapter?.addData(epgDate)
         }
         liveEpgDateAdapter?.setSelectedIndex(if (liveEpgDateAdapter?.data.isNullOrEmpty()) -1 else 0)
         mEpgDateGridView!!.visibility = View.GONE
